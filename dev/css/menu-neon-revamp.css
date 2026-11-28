@@ -1,0 +1,1150 @@
+/* ==========================================================================
+   Neon Menu Revamp — Portrait-First Workflow Redesign
+   Scoped strictly to html[data-menu-style="neon-revamp"].
+   Theme-aware across all 12 themes (including Arctic light theme),
+   preserving the private DEV home screen, scoreboards, and saved state.
+   ========================================================================== */
+
+html[data-menu-style="neon-revamp"] {
+    --nmr-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'DejaVu Sans', sans-serif;
+    --nmr-surface: var(--color-surface, #1a1a1a);
+    --nmr-surface-alt: var(--color-surface-alt, #111111);
+    --nmr-surface-raised: var(--color-surface-elevated, #232323);
+    --nmr-bg: var(--color-bg, #000000);
+    --nmr-ink: var(--color-text, #ffffff);
+    --nmr-muted: color-mix(in srgb, var(--color-text, #ffffff) 74%, var(--color-surface, #1a1a1a));
+    --nmr-line: color-mix(in srgb, var(--color-text, #ffffff) 14%, transparent);
+    --nmr-line-strong: color-mix(in srgb, var(--color-text, #ffffff) 26%, transparent);
+    --nmr-accent: var(--color-primary-light, var(--color-primary, #00aaff));
+    --nmr-primary: var(--color-primary, #0066cc);
+    --nmr-on-primary: var(--color-on-primary, #ffffff);
+    --nmr-success: var(--color-success, #00aa00);
+    --nmr-on-success: var(--color-on-success, #ffffff);
+    --nmr-undo: var(--color-undo, #cc6600);
+    --nmr-danger: var(--color-danger, #cc0000);
+    --nmr-danger-bg: color-mix(in srgb, var(--color-danger, #cc0000) 16%, var(--color-surface-alt, #111111));
+    --nmr-danger-border: color-mix(in srgb, var(--color-danger, #cc0000) 56%, var(--color-text, #ffffff));
+    --nmr-danger-ink: color-mix(in srgb, var(--color-danger, #cc0000) 24%, var(--color-text, #ffffff));
+    --nmr-focus: var(--color-primary-light, #00aaff);
+    --nmr-scrim: rgba(4, 7, 14, 0.72);
+    --nmr-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+}
+
+/* Theme-specific WCAG AA contrast calibration (matches home-next discipline) */
+html[data-menu-style="neon-revamp"]:not([data-theme]),
+html[data-menu-style="neon-revamp"][data-theme="blue"] {
+    --nmr-success: #0c7d2b;
+    --nmr-on-success: #ffffff;
+}
+html[data-menu-style="neon-revamp"][data-theme="red"] {
+    --nmr-success: #2c7a35;
+    --nmr-on-success: #ffffff;
+    --nmr-focus: #ff9c9c;
+}
+html[data-menu-style="neon-revamp"][data-theme="neon"] {
+    --nmr-on-primary: #00161c;
+    --nmr-on-success: #00161c;
+}
+html[data-menu-style="neon-revamp"][data-theme="arctic"] {
+    --nmr-focus: #1d4fae;
+    --nmr-muted: #3d4d66;
+    --nmr-line: rgba(12, 21, 36, 0.14);
+    --nmr-line-strong: rgba(12, 21, 36, 0.28);
+    --nmr-danger-bg: #fff1f2;
+    --nmr-danger-border: #dc2626;
+    --nmr-danger-ink: #991b1b;
+    --nmr-scrim: rgba(12, 21, 36, 0.52);
+    --nmr-shadow: 0 16px 44px rgba(12, 21, 36, 0.24);
+}
+
+/* ==========================================================================
+   MODAL BACKDROP & SHEET GEOMETRY (Portrait-First Bottom Sheet)
+   ========================================================================== */
+html[data-menu-style="neon-revamp"] #gameMenuModal,
+html[data-menu-style="neon-revamp"] #settingsModal:has(> .modal-content.nmr-settings-sheet) {
+    background: var(--nmr-scrim);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px));
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+    html[data-menu-style="neon-revamp"] #gameMenuModal,
+    html[data-menu-style="neon-revamp"] #settingsModal:has(> .modal-content.nmr-settings-sheet) {
+        align-items: flex-end;
+        padding: max(16px, env(safe-area-inset-top, 0px)) 0 0;
+    }
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal > .modal-content,
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: min(100%, 460px);
+    max-width: min(100%, 460px) !important;
+    min-width: 0;
+    max-height: calc(100vh - 28px);
+    max-height: calc(100dvh - max(20px, env(safe-area-inset-top, 0px)) - max(16px, env(safe-area-inset-bottom, 0px)));
+    padding: 0 16px calc(18px + env(safe-area-inset-bottom, 0px));
+    margin: 0;
+    overflow-y: auto;
+    overflow-x: clip;
+    overscroll-behavior: contain;
+    scroll-padding-top: 96px;
+    scroll-padding-bottom: 24px;
+    box-sizing: border-box;
+    text-align: start;
+    font-family: var(--nmr-font);
+    color: var(--nmr-ink);
+    background: var(--nmr-surface);
+    border: 1px solid var(--nmr-line-strong);
+    border-radius: 22px;
+    box-shadow: var(--nmr-shadow);
+    letter-spacing: normal;
+}
+
+@media (max-width: 640px) {
+    html[data-menu-style="neon-revamp"] #gameMenuModal > .modal-content,
+    html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet {
+        width: 100%;
+        max-width: 100% !important;
+        max-height: calc(100dvh - max(16px, env(safe-area-inset-top, 0px)));
+        border-radius: 24px 24px 0 0;
+        border-left: 0;
+        border-right: 0;
+        border-bottom: 0;
+        padding: 0 14px calc(20px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal) > .modal-content,
+html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal) > .modal-content *,
+html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal) > .modal-content *::before,
+html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal) > .modal-content *::after {
+    box-sizing: border-box;
+}
+
+/* Global accessible focus ring inside revamped modals */
+html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal) :focus-visible {
+    outline: 3px solid var(--nmr-focus);
+    outline-offset: 2px;
+}
+
+html[data-menu-style="neon-revamp"] :is(#nmrMenuTitle, #nmrSettingsTitle):focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* ==========================================================================
+   STICKY HEADER & LIVE MATCH CONTEXT
+   ========================================================================== */
+html[data-menu-style="neon-revamp"] .nmr-header {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    margin: 0 -16px;
+    padding: 10px 16px 12px;
+    background: color-mix(in srgb, var(--nmr-surface) 95%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--nmr-line);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+@media (max-width: 640px) {
+    html[data-menu-style="neon-revamp"] .nmr-header {
+        margin: 0 -14px;
+        padding: 8px 14px 12px;
+    }
+}
+
+html[data-menu-style="neon-revamp"] .nmr-sheet-handle {
+    display: none;
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    margin: 0 auto 2px;
+    background: var(--nmr-line-strong);
+}
+
+@media (max-width: 640px) {
+    html[data-menu-style="neon-revamp"] .nmr-sheet-handle {
+        display: block;
+    }
+}
+
+html[data-menu-style="neon-revamp"] .nmr-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+}
+
+html[data-menu-style="neon-revamp"] .nmr-header-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+html[data-menu-style="neon-revamp"] .nmr-header h2 {
+    margin: 0;
+    font-family: var(--nmr-font);
+    font-size: clamp(1.25rem, 4.8vw, 1.45rem);
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    color: var(--nmr-ink);
+    text-align: start;
+    text-shadow: none;
+}
+
+html[data-menu-style="neon-revamp"] .nmr-match-meta {
+    margin: 3px 0 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--nmr-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html[data-menu-style="neon-revamp"] .nmr-icon-close {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid var(--nmr-line-strong);
+    background: var(--nmr-surface-alt);
+    color: var(--nmr-ink);
+    font: 700 1.125rem/1 var(--nmr-font);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
+}
+
+html[data-menu-style="neon-revamp"] .nmr-icon-close:active {
+    transform: scale(0.95);
+}
+
+html[data-menu-style="neon-revamp"] .nmr-back-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--nmr-line-strong);
+    background: var(--nmr-surface-alt);
+    color: var(--nmr-ink);
+    font: 700 0.875rem/1 var(--nmr-font);
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
+}
+
+html[data-menu-style="neon-revamp"] .nmr-back-btn[hidden] {
+    display: none;
+}
+
+/* Compact Live Score Pills in Menu Header */
+html[data-menu-style="neon-revamp"] .nmr-scores-strip {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+}
+
+html[data-menu-style="neon-revamp"] .nmr-scores-strip[hidden] {
+    display: none;
+}
+
+html[data-menu-style="neon-revamp"] .nmr-score-pill {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--nmr-line);
+    background: var(--nmr-surface-alt);
+    font-size: 0.8125rem;
+}
+
+html[data-menu-style="neon-revamp"] .nmr-score-pill.is-active {
+    border-color: var(--nmr-primary);
+    background: color-mix(in srgb, var(--nmr-primary) 16%, var(--nmr-surface-alt));
+}
+
+html[data-menu-style="neon-revamp"] .nmr-score-pill-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+    color: var(--nmr-muted);
+}
+
+html[data-menu-style="neon-revamp"] .nmr-score-pill.is-active .nmr-score-pill-name {
+    color: var(--nmr-ink);
+    font-weight: 700;
+}
+
+html[data-menu-style="neon-revamp"] .nmr-score-pill-val {
+    flex: 0 0 auto;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--nmr-ink);
+}
+
+/* ==========================================================================
+   IN-GAME MENU WORKFLOW SECTIONS
+   ========================================================================== */
+html[data-menu-style="neon-revamp"] #gameMenuModal > .modal-content > [hidden] {
+    display: none !important;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid var(--nmr-line);
+    background: color-mix(in srgb, var(--nmr-surface-alt) 82%, var(--nmr-surface));
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-card--danger {
+    margin-top: 6px;
+    border-color: color-mix(in srgb, var(--nmr-danger) 36%, var(--nmr-line));
+    background: color-mix(in srgb, var(--nmr-danger) 6%, var(--nmr-surface-alt));
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-card--utility {
+    border-style: dashed;
+    border-color: var(--nmr-line);
+    background: transparent;
+    padding: 12px 14px;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-section-label {
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--nmr-muted);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-card--danger .nmr-section-label {
+    color: var(--nmr-danger-ink);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-section-note {
+    margin: -4px 0 2px;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--nmr-muted);
+}
+
+/* Rich Action Buttons inside Menu Cards */
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-body .btn {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    min-height: 52px;
+    height: auto;
+    padding: 11px 14px;
+    border-radius: 13px;
+    border: 1px solid var(--nmr-line-strong);
+    background: var(--nmr-surface);
+    color: var(--nmr-ink);
+    font-family: var(--nmr-font);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: start;
+    white-space: normal;
+    text-shadow: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+    letter-spacing: normal;
+    transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-body .btn:active:not(:disabled) {
+    transform: scale(0.985);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-body .btn:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-btn-icon {
+    flex: 0 0 auto;
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--nmr-ink) 9%, transparent);
+    font-size: 1.05rem;
+    line-height: 1;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-btn-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-btn-title {
+    font-size: 1rem;
+    font-weight: 750;
+    line-height: 1.2;
+    color: inherit;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-btn-sub {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--nmr-muted);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-btn-chevron {
+    flex: 0 0 auto;
+    font-size: 1.35rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--nmr-muted);
+}
+
+/* 1. Hero Resume Button */
+html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuResumeBtn {
+    min-height: 58px;
+    padding: 12px 16px;
+    border-radius: 15px;
+    border: 0;
+    background: var(--nmr-success);
+    color: var(--nmr-on-success);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--nmr-success) 38%, transparent);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuResumeBtn .nmr-btn-icon {
+    background: color-mix(in srgb, var(--nmr-on-success) 18%, transparent);
+    color: var(--nmr-on-success);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuResumeBtn .nmr-btn-title {
+    font-size: 1.125rem;
+    font-weight: 800;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuResumeBtn .nmr-btn-sub {
+    color: color-mix(in srgb, var(--nmr-on-success) 84%, transparent);
+}
+
+/* Score Correction Block */
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-correction-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--nmr-line);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-correction-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-correction-label {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--nmr-ink);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-correction-status {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--nmr-muted);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-correction-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-correction-row > .btn {
+    flex: 1 1 140px;
+    min-height: 52px;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuUndoBtn:not(:disabled) {
+    border-color: color-mix(in srgb, var(--nmr-undo) 65%, var(--nmr-line-strong));
+    background: color-mix(in srgb, var(--nmr-undo) 14%, var(--nmr-surface));
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuUndoBtn:not(:disabled) .nmr-btn-icon {
+    background: color-mix(in srgb, var(--nmr-undo) 28%, transparent);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuRedoBtn:not(:disabled) {
+    border-color: color-mix(in srgb, var(--nmr-primary) 65%, var(--nmr-line-strong));
+    background: color-mix(in srgb, var(--nmr-primary) 14%, var(--nmr-surface));
+}
+
+/* Tournament Return slot */
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-tournament-slot[hidden] {
+    display: none;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal #tournamentReturn {
+    justify-content: center;
+    text-align: center;
+    min-height: 48px;
+}
+
+/* 2. Customize & Setup Emphasis */
+html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuVisualBtn {
+    border-color: color-mix(in srgb, var(--nmr-primary) 42%, var(--nmr-line-strong));
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuVisualBtn .nmr-btn-icon {
+    background: color-mix(in srgb, var(--nmr-primary) 18%, transparent);
+    color: var(--nmr-accent);
+}
+
+/* 3. Separated Destructive Actions */
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-danger-divider {
+    height: 1px;
+    margin: 2px 0;
+    background: color-mix(in srgb, var(--nmr-danger) 28%, transparent);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuExitBtn {
+    border-color: var(--nmr-danger-border);
+    background: var(--nmr-danger-bg);
+    color: var(--nmr-danger-ink);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuExitBtn .nmr-btn-icon {
+    background: color-mix(in srgb, var(--nmr-danger) 24%, transparent);
+    color: var(--nmr-danger-ink);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuExitBtn .nmr-btn-sub {
+    color: color-mix(in srgb, var(--nmr-danger-ink) 80%, transparent);
+}
+
+/* 4. Subordinate App Navigation & Updates */
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-nav-slot .dev-game-nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr));
+    gap: 6px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-nav-slot .dev-game-nav :is(a, button) {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 46px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--nmr-line-strong);
+    background: var(--nmr-surface);
+    color: var(--nmr-ink);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-nav-slot .dev-game-nav a[aria-current="page"] {
+    background: var(--nmr-primary);
+    border-color: var(--nmr-primary);
+    color: var(--nmr-on-primary);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-nav-slot .dev-game-nav .feature-nav-disabled {
+    border-style: dashed;
+    color: var(--nmr-muted);
+    background: var(--nmr-surface-alt);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuUpdateBtn {
+    min-height: 46px;
+    background: transparent;
+    border-color: var(--nmr-line);
+    box-shadow: none;
+}
+
+/* Quiet Escape-Hatch Disclosure inside #gameMenuModal */
+html[data-menu-style="neon-revamp"] #gameMenuModal > .modal-content > .menu-style-picker {
+    margin-top: 2px;
+    padding-top: 10px;
+    border-top: 1px solid var(--nmr-line);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-style-shortcut {
+    width: 100%;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-style-shortcut-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    color: var(--nmr-muted);
+    font-size: 0.84rem;
+    font-weight: 650;
+    list-style: none;
+    cursor: pointer;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-style-shortcut-summary::-webkit-details-marker {
+    display: none;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-style-shortcut-summary::after {
+    content: '▾';
+    font-size: 0.9rem;
+    transition: transform 140ms ease;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-style-shortcut[open] .nmr-style-shortcut-summary::after {
+    transform: rotate(180deg);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-style-shortcut-body {
+    padding: 8px 10px 4px;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-style-shortcut-body label {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--nmr-muted);
+    margin-bottom: 6px;
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-style-shortcut-body select {
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--nmr-line-strong);
+    background: var(--nmr-bg);
+    color: var(--nmr-ink);
+    font: 600 0.9375rem/1.2 var(--nmr-font);
+}
+
+html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-style-shortcut-body p {
+    font-size: 0.78rem;
+    color: var(--nmr-muted);
+}
+
+/* ==========================================================================
+   CUSTOMIZE / SETTINGS MODAL (Mid-Game Sheet + Home .hn-dialog Harmony)
+   ========================================================================== */
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.hn-dialog {
+    border: 1px solid var(--nmr-line-strong);
+    border-radius: 22px;
+    background: var(--nmr-surface);
+    color: var(--nmr-ink);
+    box-shadow: var(--nmr-shadow);
+    font-family: var(--nmr-font);
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .settings-section,
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .nmr-settings-style-card,
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.hn-dialog .hn-menu-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 14px;
+    min-width: 0;
+    border-radius: 16px;
+    border: 1px solid var(--nmr-line);
+    background: color-mix(in srgb, var(--nmr-surface-alt) 82%, var(--nmr-surface));
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .settings-section-label,
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .nmr-settings-style-card > label,
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.hn-dialog .hn-menu-card > label {
+    display: block;
+    margin: 0 0 2px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--nmr-muted);
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .theme-picker {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    max-width: none;
+}
+
+@media (max-width: 360px) {
+    html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .theme-picker {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .theme-swatch {
+    min-height: 50px;
+    min-width: 0;
+    justify-content: center;
+    border-radius: 12px;
+    background: var(--nmr-surface);
+    color: var(--nmr-ink);
+    border-color: var(--nmr-line-strong);
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .theme-swatch.active {
+    border-color: var(--nmr-primary);
+    background: color-mix(in srgb, var(--nmr-primary) 16%, var(--nmr-surface));
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .theme-swatch-dot {
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.15), 0 0 0 1px color-mix(in srgb, var(--nmr-ink) 38%, transparent);
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .wallpaper-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .wallpaper-choice {
+    min-height: 70px;
+    border-radius: 12px;
+    background: var(--nmr-surface);
+    border-color: var(--nmr-line-strong);
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .wallpaper-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--nmr-ink);
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .wallpaper-upload-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    border-radius: 12px;
+    border: 1px solid var(--nmr-line-strong);
+    background: var(--nmr-surface);
+    color: var(--nmr-ink);
+    font-weight: 700;
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .score-skin-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .score-skin-row > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .score-skin-choice {
+    min-height: 56px;
+    border-radius: 12px;
+    border: 1.5px solid var(--nmr-line-strong);
+    background: var(--nmr-surface);
+    color: var(--nmr-ink);
+    padding: 10px 12px;
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .score-skin-choice.active {
+    border-color: var(--nmr-primary);
+    background: color-mix(in srgb, var(--nmr-primary) 18%, var(--nmr-surface));
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .score-skin-choice.active .score-skin-label {
+    color: var(--nmr-ink);
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .score-skin-desc,
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet #cricketMarkColorHelp {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--nmr-muted);
+    margin: 0;
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet #cricketMarkColor,
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.hn-dialog #cricketMarkColor {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 48px !important;
+    padding: 0 40px 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--nmr-line-strong);
+    background-color: var(--nmr-bg);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238a93a3' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 12px 12px;
+    color: var(--nmr-ink);
+    font: 600 1rem/1.2 var(--nmr-font);
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet #uiScale {
+    min-height: 44px;
+    accent-color: var(--nmr-primary);
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet #uiScaleValue {
+    min-width: 3.2em;
+    text-align: end;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--nmr-ink);
+}
+
+/* Bottom Settings Menu Style Picker (All Model Names Visible) */
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content > .menu-style-picker {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal .menu-style-picker select.nmr-sr-select {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    border: 0;
+    white-space: nowrap;
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal .nmr-menu-style-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal .nmr-menu-style-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 340px) {
+    html[data-menu-style="neon-revamp"] #settingsModal .nmr-menu-style-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal .nmr-style-option {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
+    min-height: 58px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--nmr-line-strong);
+    background: var(--nmr-surface);
+    color: var(--nmr-ink);
+    font-family: var(--nmr-font);
+    text-align: start;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color 140ms ease, background-color 140ms ease, transform 90ms ease;
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal .nmr-style-option:active {
+    transform: scale(0.985);
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal .nmr-style-option.active {
+    border-color: var(--nmr-primary);
+    background: color-mix(in srgb, var(--nmr-primary) 18%, var(--nmr-surface));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--nmr-primary) 40%, transparent);
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal .nmr-style-option-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal .nmr-style-option-name {
+    font-size: 0.9375rem;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--nmr-ink);
+    overflow-wrap: anywhere;
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal .nmr-style-option-check {
+    flex: 0 0 auto;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--nmr-primary);
+    color: var(--nmr-on-primary);
+    font-size: 0.7rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal .nmr-style-option-check:empty {
+    display: none;
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal .nmr-style-option-desc {
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--nmr-muted);
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal .menu-style-picker p {
+    margin: 2px 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--nmr-muted);
+}
+
+html[data-menu-style="neon-revamp"] #settingsModal .menu-style-picker p:empty {
+    display: none;
+}
+
+/* Primary Done / Back to Game CTA at Bottom of Customize */
+html[data-menu-style="neon-revamp"] #settingsModal #settingsCloseBtn {
+    width: 100%;
+    min-height: 54px;
+    margin: 0 !important;
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 15px;
+    background: var(--nmr-success);
+    color: var(--nmr-on-success);
+    font-family: var(--nmr-font);
+    font-size: 1.0625rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--nmr-success) 34%, transparent);
+    cursor: pointer;
+}
+
+/* ==========================================================================
+   IN-PAGE CONFIRMATION DIALOG (confirmDialog() from confirm-dialog.js)
+   ========================================================================== */
+html[data-menu-style="neon-revamp"] .platform-confirm-host {
+    position: fixed;
+    inset: 0;
+    z-index: 12000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+html[data-menu-style="neon-revamp"] .platform-confirm {
+    width: min(92vw, 400px);
+    max-width: 100%;
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    margin: auto;
+    padding: 0;
+    border: 1.5px solid var(--nmr-line-strong);
+    border-radius: 20px;
+    background: var(--nmr-surface);
+    color: var(--nmr-ink);
+    font-family: var(--nmr-font);
+    box-shadow: var(--nmr-shadow);
+}
+
+html[data-menu-style="neon-revamp"] .platform-confirm::backdrop {
+    background: var(--nmr-scrim);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+}
+
+html[data-menu-style="neon-revamp"] .platform-confirm-fallback {
+    background: var(--nmr-scrim);
+}
+
+html[data-menu-style="neon-revamp"] .platform-confirm[data-opening] .platform-confirm-panel {
+    pointer-events: none;
+}
+
+html[data-menu-style="neon-revamp"] .platform-confirm-panel {
+    position: relative;
+    padding: 20px 18px 18px;
+    text-align: start;
+}
+
+html[data-menu-style="neon-revamp"] .platform-confirm-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--nmr-line-strong);
+    background: var(--nmr-surface-alt);
+    color: var(--nmr-ink);
+    font: 700 0.875rem/1 var(--nmr-font);
+    cursor: pointer;
+}
+
+html[data-menu-style="neon-revamp"] .platform-confirm-title {
+    margin: 0 68px 10px 0;
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.25;
+    color: var(--nmr-ink);
+}
+
+html[data-menu-style="neon-revamp"] .platform-confirm-message {
+    margin: 0 0 18px;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--nmr-muted);
+}
+
+html[data-menu-style="neon-revamp"] .platform-confirm-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+@media (min-width: 440px) {
+    html[data-menu-style="neon-revamp"] .platform-confirm-actions {
+        flex-direction: row;
+        justify-content: flex-end;
+    }
+}
+
+html[data-menu-style="neon-revamp"] .platform-confirm-actions button {
+    min-height: 48px;
+    padding: 10px 18px;
+    border-radius: 13px;
+    font: 800 0.9375rem/1.2 var(--nmr-font);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+html[data-menu-style="neon-revamp"] .platform-confirm-cancel {
+    border: 1.5px solid var(--nmr-line-strong);
+    background: var(--nmr-surface-raised);
+    color: var(--nmr-ink);
+}
+
+html[data-menu-style="neon-revamp"] .platform-confirm-accept {
+    border: 1.5px solid #dc2626;
+    background: #b91c1c;
+    color: #ffffff;
+}
+
+html[data-menu-style="neon-revamp"] .platform-confirm :focus-visible {
+    outline: 3px solid var(--nmr-focus);
+    outline-offset: 2px;
+}
+
+/* ==========================================================================
+   REDUCED MOTION & FORCED COLORS
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+    html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal, .platform-confirm-host),
+    html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal, .platform-confirm-host) *,
+    html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal, .platform-confirm-host) *::before,
+    html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal, .platform-confirm-host) *::after {
+        animation: none !important;
+        transition: none !important;
+        transform: none !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+@media (forced-colors: active) {
+    html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal) > .modal-content,
+    html[data-menu-style="neon-revamp"] .platform-confirm {
+        border: 2px solid CanvasText;
+    }
+    html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal, .platform-confirm) :focus-visible {
+        outline-color: Highlight;
+    }
+}

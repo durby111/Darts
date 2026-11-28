@@ -15,6 +15,7 @@ import { initTargetGameControls, updateTargetGameDisplay } from './target_game.j
 import { init121SummaryControls } from './game121.js';
 import { getGame, isCricketGame, isTargetGame, isX01Game } from './registry.js';
 import { initMenuStyles, registerMenuStyle } from './menu-style.js';
+import { initNeonMenuRevamp } from './menu-neon-revamp.js';
 import { initSettings } from './settings.js';
 import { initTicTacToeControls, updateTicTacToeDisplay } from './tictactoe.js';
 import { initDoubleDownControls, updateDoubleDownDisplay } from './doubledown.js';
@@ -227,6 +228,10 @@ function initGameMenuControls() {
 
     on('gameMenuExitBtn', 'click', () => {
         hideModal('gameMenuModal');
+        if (document.documentElement.dataset.menuStyle === 'neon-revamp' && !recordingSession()) {
+            // Retire the confirmed guest match before setup and unload can save it again.
+            game.players = [];
+        }
         clearActiveGame();
         showSetup();
     });
@@ -414,7 +419,9 @@ document.addEventListener('DOMContentLoaded', () => {
         registerMenuStyle('fable52', 'Fable 5.2');
         registerMenuStyle('astra62', 'Astra 6.2');
         registerMenuStyle('neon', 'Neon');
+        registerMenuStyle('neon-revamp', 'Neon Menu Revamp');
         initMenuStyles();
+        initNeonMenuRevamp();
     });
     safeInit('winnerModal', initWinnerModalControls);
     safeInit('chicagoEvents', initChicagoEvents);

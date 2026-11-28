@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blakeout-dev-v103-x01-miss-guard-20261124';
+const CACHE_NAME = 'blakeout-dev-v104-neon-menu-revamp-20261128';
 const APP_SCOPE_PATH = new URL('./', self.location.href).pathname;
 const IS_DEV_SCOPE = APP_SCOPE_PATH.endsWith('/dev/');
 const NESTED_DEV_PATH = new URL('./dev/', self.location.href).pathname;
@@ -14,10 +14,12 @@ function isOwnPath(url) {
 
 const ASSETS = [
     './js/menu-style.js',
+    './js/menu-neon-revamp.js',
     './css/menu-style-picker.css',
     './css/menu-astra62.css',
     './css/menu-fable52.css',
     './css/menu-neon.css',
+    './css/menu-neon-revamp.css',
     './',
     './index.html',
     './compat/',
