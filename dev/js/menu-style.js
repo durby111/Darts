@@ -1,7 +1,7 @@
 // DEV-only menu preference. Independent of game/scoreboard appearance and data.
 export const MENU_STYLE_KEY = 'blakeout_dev_menu_style_v1';
 const labels = new Map([['current', 'Current']]);
-const allowed = new Set(['astra62', 'fable52', 'neon']);
+const allowed = new Set(['astra62', 'fable52', 'neon', 'neon-revamp']);
 const pickers = [];
 let selected = 'current';
 let initialized = false;
@@ -13,6 +13,10 @@ function apply(value) {
     if (selected === 'current') delete document.documentElement.dataset.menuStyle;
     else document.documentElement.dataset.menuStyle = selected;
     for (const { select } of pickers) select.value = selected;
+    const Ev = document.defaultView?.CustomEvent || window.CustomEvent;
+    if (typeof Ev === 'function') {
+        document.dispatchEvent(new Ev('menustylechange', { detail: { style: selected } }));
+    }
 }
 // Register ONLY after a genuine variant's stylesheet is included in the build.
 // Safe before or after init; unknown/missing styles never become selectable.

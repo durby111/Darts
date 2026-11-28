@@ -15,9 +15,9 @@ assert.equal(document.querySelectorAll('.menu-style-picker').length,2);
 assert.equal(document.documentElement.dataset.menuStyle,undefined);
 assert.equal(document.querySelector('#gameMenuModalMenuStyle').options.length,1);
 assert.throws(()=>mod.registerMenuStyle('unknown','Bad'));
-for(const [id,label] of [['astra62','Astra 6.2'],['fable52','Fable 5.2'],['neon','Neon']]) mod.registerMenuStyle(id,label);
+for(const [id,label] of [['astra62','Astra 6.2'],['fable52','Fable 5.2'],['neon','Neon'],['neon-revamp','Neon Menu Revamp']]) mod.registerMenuStyle(id,label);
 const picker=document.querySelector('#gameMenuModalMenuStyle');
-for(const id of ['astra62','fable52','neon','current']) {
+for(const id of ['astra62','fable52','neon','neon-revamp','current']) {
  picker.value=id;picker.dispatchEvent(new window.Event('change'));
  assert.equal(localStorage.getItem(mod.MENU_STYLE_KEY),id);
  assert.equal(document.querySelector('#settingsModalMenuStyle').value,id);
