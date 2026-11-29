@@ -92,6 +92,17 @@
     color: var(--color-on-success);
 }
 
+.btn--resume,
+.btn--resume-colors {
+    --resume-bg: #475569;
+    --resume-ink: #ffffff;
+}
+
+.btn--resume {
+    background: var(--resume-bg);
+    color: var(--resume-ink);
+}
+
 .btn--success-dark {
     background: var(--color-success-dark);
     color: var(--color-text);
