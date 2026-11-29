@@ -467,14 +467,14 @@ html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuResumeBtn {
     padding: 12px 16px;
     border-radius: 15px;
     border: 0;
-    background: var(--nmr-success);
-    color: var(--nmr-on-success);
-    box-shadow: 0 6px 18px color-mix(in srgb, var(--nmr-success) 38%, transparent);
+    background: var(--resume-bg);
+    color: var(--resume-ink);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--resume-bg) 26%, transparent);
 }
 
 html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuResumeBtn .nmr-btn-icon {
-    background: color-mix(in srgb, var(--nmr-on-success) 18%, transparent);
-    color: var(--nmr-on-success);
+    background: color-mix(in srgb, var(--resume-ink) 18%, transparent);
+    color: var(--resume-ink);
 }
 
 html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuResumeBtn .nmr-btn-title {
@@ -483,7 +483,7 @@ html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuResumeBtn .nmr-btn-t
 }
 
 html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuResumeBtn .nmr-btn-sub {
-    color: color-mix(in srgb, var(--nmr-on-success) 84%, transparent);
+    color: color-mix(in srgb, var(--resume-ink) 84%, transparent);
 }
 
 /* Score Correction Block */
