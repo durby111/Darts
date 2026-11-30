@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="css/menu-neon.css">
 <link rel="stylesheet" href="css/menu-neon-revamp.css">
 <link rel="stylesheet" href="css/menu-style-picker.css">
+<link rel="stylesheet" href="css/appearance-profile.css">
 </head>
 <body class="dev-build">
     <!-- Kept inline and ES5: this must work even when the module graph cannot load. -->
@@ -433,16 +434,27 @@
             <!-- Credit footer -->
             <div class="setup-credit">
                 <div class="setup-credit-by">Created by Mike D.</div>
-                <a class="support-btn" id="supportBtn"
-                   href="https://cash.app/$MikeDurbin"
-                   target="_blank" rel="noopener noreferrer"
-                   aria-label="Buy me a Monster — tip $MikeDurbin on Cash App">
-                    <span class="support-btn-icon" aria-hidden="true">🥤</span>
-                    <span class="support-btn-text">
-                        <span class="support-btn-title">Buy me a Monster</span>
-                        <span class="support-btn-sub">Cash App · $MikeDurbin</span>
-                    </span>
-                </a>
+                <div class="setup-support-actions" role="group" aria-label="Support BlakeOut">
+                    <a class="support-btn" id="supportBtn"
+                       href="https://cash.app/$MikeDurbin"
+                       target="_blank" rel="noopener noreferrer"
+                       aria-label="Buy me a Monster — tip $MikeDurbin on Cash App">
+                        <span class="support-btn-icon" aria-hidden="true">🥤</span>
+                        <span class="support-btn-text">
+                            <span class="support-btn-title">Buy me a Monster</span>
+                            <span class="support-btn-sub">Cash App · $MikeDurbin</span>
+                        </span>
+                    </a>
+                    <a class="support-btn support-btn--venmo" id="supportVenmoBtn"
+                       href="https://venmo.com/u/Durby111"
+                       target="_blank" rel="noopener noreferrer"
+                       aria-label="Tip @Durby111 on Venmo">
+                        <span class="support-btn-text">
+                            <span class="support-btn-title">Venmo</span>
+                            <span class="support-btn-sub">@Durby111</span>
+                        </span>
+                    </a>
+                </div>
                 <div class="setup-credit-links">
                     <a href="mailto:DartsBlakeOut@gmail.com">DartsBlakeOut@gmail.com</a>
                 </div>
@@ -834,11 +846,35 @@
          setup header gear and from Game Menu → Visual Settings. -->
     <div class="modal" id="settingsModal" style="display:none;">
         <div class="modal-content settings-modal-content">
-            <h2>Settings</h2>
-
-            <div class="settings-section">
-                <div class="settings-section-label">Theme</div>
-                <div class="theme-picker" id="themePicker" aria-label="Theme"></div>
+            <h2>Customize</h2>
+            <div class="settings-section appearance-panel">
+                <div class="settings-section-label" id="appearanceThemeLabel">App theme</div>
+                <p class="appearance-hint">Choose one look for the whole app. Changes apply immediately.</p>
+                <div class="theme-picker" id="themePicker" role="group" aria-labelledby="appearanceThemeLabel"></div>
+                <details class="appearance-details">
+                    <summary>Customize individual screens</summary>
+                    <p class="appearance-hint">Pick an app theme first, then override only the screens you want to change.</p>
+                    <div id="appearanceAreas" class="appearance-areas"></div>
+                </details>
+                <details class="appearance-details">
+                    <summary>My theme presets</summary>
+                    <p class="appearance-hint">Presets save colors, layouts, Cricket marks and wallpaper on this device. Uploaded wallpaper uses this device’s current photo.</p>
+                    <div class="appearance-preset-controls">
+                        <label for="appearancePresetName">New preset name</label>
+                        <div class="appearance-preset-row">
+                            <input id="appearancePresetName" type="text" maxlength="36" autocomplete="off" placeholder="League night">
+                            <button class="btn btn--md btn--neutral" type="button" id="appearancePresetSave" disabled>Save new</button>
+                        </div>
+                        <label for="appearancePresetList">Saved presets</label>
+                        <select id="appearancePresetList"></select>
+                        <div class="appearance-preset-row">
+                            <button class="btn btn--md btn--neutral" type="button" id="appearancePresetLoad" disabled>Apply preset</button>
+                            <button class="btn btn--md btn--neutral" type="button" id="appearancePresetUpdate" disabled>Update preset</button>
+                            <button class="btn btn--md btn--neutral" type="button" id="appearancePresetDelete" disabled>Delete preset</button>
+                        </div>
+                    </div>
+                </details>
+                <p class="appearance-status" id="appearanceStatus" role="status"></p>
             </div>
 
             <div class="settings-section">
@@ -866,7 +902,7 @@
                     <option value="green">Green</option>
                     <option value="purple">Purple</option>
                 </select>
-                <p id="cricketMarkColorHelp">Scored slash, X and circle marks only. Pending darts and Brisket tattoo artwork keep their own colors.</p>
+                <p id="cricketMarkColorHelp">Changes slash, X and circle marks. In DC, a dashed outline distinguishes pending marks. Brisket tattoo artwork has its own colors.</p>
             </div>
 
             <div class="settings-section">

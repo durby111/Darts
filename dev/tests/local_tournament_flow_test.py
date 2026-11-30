@@ -77,15 +77,18 @@ async def play_match(page,winner,interrupt=False):
    };
   }''')
   await page.click('#tournamentSaveResult')
+  await page.get_by_role('dialog',name='Save match result?').get_by_role('button',name='Save result',exact=True).click()
   await page.wait_for_function("document.querySelector('#tournamentResultPanel').textContent.includes('Not saved')")
   result_id=(await state(page))['tournament']['resultId']
   await page.reload()
   await page.wait_for_selector('#tournamentSaveResult',state='visible')
   assert (await state(page))['tournament']['resultId']==result_id
  await page.locator('#tournamentSaveResult').dblclick(delay=40)
+ await page.get_by_role('dialog',name='Save match result?').get_by_role('button',name='Save result',exact=True).click()
  await page.wait_for_function("document.querySelector('#tournamentResultPanel').textContent.includes('Result saved')")
  await page.wait_for_timeout(460)
  await page.click('#tournamentResultReturn')
+ await page.get_by_role('dialog',name='Return to brackets?').get_by_role('button',name='Return to brackets',exact=True).click()
  await page.wait_for_url('**/local/brackets/?id=*');await ready(page)
  return page
 async def run(browser,base,people,reset):
@@ -106,8 +109,19 @@ async def run(browser,base,people,reset):
   await page.locator('#createPanel summary').click();await page.fill('#title',f'Acceptance {people} people')
   await page.select_option('#gameType','301');await page.fill('#bestOf','1')
   await page.locator('#createForm button[type=submit]').click();await ready(page)
+  assert await page.locator('#rosterHeading').evaluate('el => document.activeElement === el')
+  await page.get_by_role('button',name='Bracket',exact=True).click()
+  assert await page.locator('#bracketHeading').evaluate('el => document.activeElement === el')
+  await page.get_by_role('button',name='Roster setup',exact=True).click()
+  assert await page.locator('#rosterHeading').evaluate('el => document.activeElement === el')
   for i in range(people):
    await page.fill('#guestName',f'Player {i+1}');await page.locator('#addForm button').click()
+  roster_names=page.locator('#rosterRows [data-field=name]')
+  assert await roster_names.first.input_value()=='Player 1'
+  await page.locator('[data-roster-sort=name]').click(click_count=2, delay=100)
+  assert await roster_names.first.input_value()==f'Player {people}'
+  await page.locator('[data-roster-sort=order]').click()
+  assert await roster_names.first.input_value()=='Player 1'
   await page.check('[data-bulk-field=checkedIn]');await page.check('[data-bulk-field=paid]')
   await page.click('#drawPartners');await page.click('.platform-confirm-cancel')
   assert await page.locator('#rosterRows input[data-field=tag]').evaluate_all('(xs)=>xs.every(x=>!x.value)')
@@ -166,7 +180,8 @@ async def run(browser,base,people,reset):
   champion=(next(m for m in final['matches'] if m['code']==('GF2' if reset else 'GF1')))['winnerId']
   assert all(v==2 for k,v in losses.items() if k!=champion) and losses[champion]<=1
   await page.reload();await ready(page);assert (await event(page))==final
-  assert await page.locator('#champion').is_visible()
+  await page.locator('#champion').wait_for(state='visible')
+  assert (await page.locator('#champion').inner_text()).startswith('Champion: ')
   await page.screenshot(path=str(OUT/f'{people}-people-champion.png'),full_page=True)
   for k,v in sentinels.items():assert await page.evaluate('(k)=>localStorage.getItem(k)',k)==v,k
   assert not external,external
@@ -186,7 +201,7 @@ async def main():
  threading.Thread(target=server.serve_forever,daemon=True).start()
  try:
   async with async_playwright() as p:
-   browser=await p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+   browser=await p.chromium.launch(executable_path=os.environ.get('DARTS_CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
    for people in map(int,os.environ.get('DARTS_PEOPLE','12,16,22').split(',')):
     await run(browser,f'http://127.0.0.1:{server.server_port}',people,people!=16)
    await browser.close()

@@ -21,6 +21,14 @@ let latestCloud = null;
 let profileRequest = 0;
 const guestReceipts = new Map();
 let contextVersion = 0, pendingConfirmation = null;
+let rosterSort = { field: 'order', direction: 1 };
+const textSort = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const sortButtons = [...document.querySelectorAll('[data-roster-sort]')];
+const jumpButtons = [...document.querySelectorAll('[data-tournament-jump]')];
+const moveFocus = heading => {
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: 'nearest' });
+};
 
 const verified = () => {
     const user = platform.getAccount();
@@ -147,6 +155,9 @@ function controls() {
     const canAttemptStart = current && owner() && current.status === 'registration';
     $('startTournament').disabled = busy || needsAccountReload || !canAttemptStart;
     $('drawPartners').disabled = busy || pendingConfirmation || needsAccountReload || !canAttemptStart;
+    $('clearTeamNumbers').disabled = busy || pendingConfirmation || needsAccountReload || !canAttemptStart
+        || !draft.some(entry => entry.tag.trim());
+    for (const button of sortButtons) button.disabled = busy || pendingConfirmation || needsAccountReload || !canAttemptStart || draft.length < 2;
     $('saveFormat').disabled = busy || pendingConfirmation || needsAccountReload;
     $('saveRoster').disabled = busy || needsAccountReload || !rosterDirty;
     for (const input of document.querySelectorAll('[data-bulk-field]')) {
@@ -316,9 +327,51 @@ function markRosterDirty() {
     $('draftStatus').textContent = 'Unsaved changes · preview only.';
 }
 
+function visibleRoster() {
+    const rows = draft.map((entry, index) => ({ entry, index }));
+    const { field, direction } = rosterSort;
+    if (field === 'order') return rows;
+    return rows.sort((a, b) => {
+        const first = a.entry[field], second = b.entry[field];
+        if (field === 'tag') {
+            const firstMissing = !first.trim(), secondMissing = !second.trim();
+            // Unassigned rows follow assigned teams in either direction.
+            if (firstMissing !== secondMissing) return firstMissing ? 1 : -1;
+        }
+        const order = typeof first === 'boolean'
+            ? Number(first) - Number(second)
+            : textSort.compare(first.trim(), second.trim());
+        return order * direction || a.index - b.index;
+    });
+}
+
+function renderRosterSort() {
+    for (const button of sortButtons) {
+        const active = button.dataset.rosterSort === rosterSort.field;
+        const header = button.closest('th');
+        if (active) header.setAttribute('aria-sort', rosterSort.direction > 0 ? 'ascending' : 'descending');
+        else header.removeAttribute('aria-sort');
+        button.lastElementChild.textContent = active ? (rosterSort.direction > 0 ? ' ↑' : ' ↓') : ' ↕';
+    }
+}
+
+for (const button of sortButtons) button.addEventListener('click', () => {
+    if (button.disabled || busy || pendingConfirmation || needsAccountReload || !owner() || current.status !== 'registration') return;
+    const field = button.dataset.rosterSort;
+    rosterSort = { field, direction: field !== 'order' && rosterSort.field === field ? -rosterSort.direction : 1 };
+    renderRoster();
+    updateEventLabels();
+});
+
+for (const button of jumpButtons) button.addEventListener('click', () => {
+    const heading = $(button.dataset.tournamentJump);
+    if (!button.hidden) moveFocus(heading);
+});
+
 function renderRoster() {
     $('rosterRows').replaceChildren();
-    for (const [index, entry] of draft.entries()) {
+    renderRosterSort();
+    for (const { index, entry } of visibleRoster()) {
         const row = document.createElement('tr');
         row.dataset.registration = entry.id;
         const number = textElement('th', String(index + 1));
@@ -355,9 +408,9 @@ function renderRoster() {
             move.type = 'button';
             move.dataset.move = direction;
             move.setAttribute('aria-label', `Move row ${index + 1} (${entry.name}) ${direction}`);
-            move.disabled = index + offset < 0 || index + offset >= draft.length;
+            move.disabled = rosterSort.field !== 'order' || index + offset < 0 || index + offset >= draft.length;
             move.addEventListener('click', () => {
-                if (!owner() || busy || needsAccountReload || current.status !== 'registration') return;
+                if (rosterSort.field !== 'order' || !owner() || busy || needsAccountReload || current.status !== 'registration') return;
                 const from = draft.findIndex(item => item.id === entry.id);
                 const to = from + offset;
                 if (from < 0 || to < 0 || to >= draft.length) return;
@@ -409,6 +462,7 @@ function renderList() {
             link.href = `?id=${encodeURIComponent(tournament.id)}`;
             link.append(textElement('strong', tournament.title), textElement('span', `${tournament.date} · ${formatLabel(tournament)} · ${tournament.status}`));
             link.addEventListener('click', async event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 event.preventDefault();
                 if (busy || pendingConfirmation) return;
                 const confirmation = dirty() ? await confirmCurrent('Discard unsaved edits and open another tournament?')
@@ -422,6 +476,7 @@ function renderList() {
                     accept(next);
                     history.replaceState(null, '', `?id=${encodeURIComponent(next.id)}`);
                     notice('Tournament loaded from cloud.');
+                    moveFocus($('tournamentTitle'));
                 }, null, isCurrent);
             });
             host.append(link);
@@ -433,6 +488,7 @@ function accept(tournament) {
     invalidateConfirmation();
     clearStartFeedback();
     needsAccountReload = false;
+    if (current?.id !== tournament.id) rosterSort = { field: 'order', direction: 1 };
     current = tournament;
     latestCloud = tournament;
     draft = structuredClone(tournament.registrations);
@@ -453,6 +509,9 @@ function renderTournament() {
     $('tournamentMeta').textContent = `${current.date} · ${formatLabel(current)} · best of ${current.bestOf} · ${current.status} · revision ${current.revision}`;
     $('rosterPanel').hidden = !owner() || current.status !== 'registration';
     $('paymentPanel').hidden = !owner() || current.status === 'registration';
+    for (const [heading, panel] of [['rosterHeading', 'rosterPanel'], ['paymentHeading', 'paymentPanel'], ['formatHeading', 'formatPanel']]) {
+        jumpButtons.find(button => button.dataset.tournamentJump === heading).hidden = $(panel).hidden;
+    }
     $('paymentRows').replaceChildren();
     if (owner() && current.status !== 'registration') {
         for (const entry of current.registrations) {
@@ -558,7 +617,7 @@ async function openResult(matchId) {
     $('launchScorer').hidden = match.status !== 'ready';
     scoreControls();
     controls();
-    $('resultPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    moveFocus($('resultHeading'));
 }
 
 function scoreControls() {
@@ -596,6 +655,19 @@ $('formatForm').addEventListener('submit', event => {
         notice(`Game selection saved for ${key}: ${formatLabel(format)}, best of ${format.bestOf}. More specific overrides take priority.`);
     });
 });
+$('clearTeamNumbers').addEventListener('click', async () => {
+    if (busy || pendingConfirmation || needsAccountReload || !owner() || current.status !== 'registration'
+        || !draft.some(entry => entry.tag.trim())) return;
+    const confirmation = await confirmCurrent('Clear all team numbers in this draft? Names, payments, check-in and standby status will stay as they are.',
+        { requireOwner: true, confirmLabel: 'Clear team numbers' });
+    if (!confirmation?.answer || !confirmation.isCurrent()) return;
+    for (const entry of draft) entry.tag = '';
+    markRosterDirty();
+    renderRoster();
+    updatePreview();
+    notice('Team numbers cleared in the draft. Nothing is saved yet.');
+});
+
 $('drawPartners').addEventListener('click', async () => {
     if (!owner() || busy || pendingConfirmation || needsAccountReload || current.status !== 'registration') return;
     const confirmation = await confirmCurrent('Randomly draw two-person teams from every non-standby player in this draft? This replaces existing pairings. Review the roster before starting. Start saves the draft.', { requireOwner: true, confirmLabel: 'Draw partners' });
@@ -632,6 +704,7 @@ $('createForm').addEventListener('submit', async event => {
         $('date').value = new Date().toLocaleDateString('en-CA');
         $('createPanel').open = false;
         notice('Tournament created in cloud. Add players and pair team numbers.');
+        moveFocus($('rosterHeading'));
     }, null, isCurrent);
 });
 $('createForm').addEventListener('input', invalidateConfirmation);

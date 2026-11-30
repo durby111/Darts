@@ -202,13 +202,25 @@ export const collection=(db,...parts)=>({path:parts.join('/'),db});
 export const doc=(db,...parts)=>parts.length?{path:parts.join('/'),id:parts.at(-1),db}:{path:db.path+'/generated-id',id:'generated-id',db:db.db};
 export const getDocFromServer=async ref=>{readable();testReadPaths.push(ref.path);testReadsByApp.push({app:ref.db.appName,path:ref.path});const result=snap(ref);if(globalThis.afterServerRead)await globalThis.afterServerRead();return result;};
 export const getDocsFromServer=async ref=>{
- readable();const result={docs:[...docs].filter(([path,data])=>path.startsWith(ref.path+'/')
- &&(!ref.filter||(ref.filter.op==='array-contains'?data[ref.filter.field].includes(ref.filter.value):data[ref.filter.field]===ref.filter.value)))
- .map(([path])=>snap({path,id:path.split('/').at(-1)}))};
+ readable();const constraints=ref.constraints||[];
+ let rows=[...docs].filter(([path])=>path.startsWith(ref.path+'/')&&path.slice(ref.path.length+1).indexOf('/')===-1)
+ .map(([path,data])=>({path,data,id:path.split('/').at(-1)}));
+ for(const c of constraints){
+  if(c.type==='where')rows=rows.filter(({data})=>c.op==='array-contains'?data[c.field]?.includes(c.value):data[c.field]===c.value);
+  if(c.type==='order')rows=rows.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+  if(c.type==='after')rows=rows.filter(row=>row.id>c.value);
+ }
+ const limitConstraint=constraints.find(c=>c.type==='limit');
+ if(limitConstraint)rows=rows.slice(0,limitConstraint.n);
+ const result={docs:rows.map(({path,id})=>snap({path,id}))};
  if(globalThis.afterServerRead)await globalThis.afterServerRead();return result;
 };
-export const query=(col,filter)=>({...col,filter});
-export const where=(field,op,value)=>({field,op,value});
+export const query=(col,...constraints)=>({...col,constraints});
+export const where=(field,op,value)=>({type:'where',field,op,value});
+export const documentId=()=> '__name__';
+export const orderBy=field=>({type:'order',field});
+export const limit=n=>({type:'limit',n});
+export const startAfter=value=>({type:'after',value});
 export const runTransaction=async(db,callback)=>{
  online();
  if(globalThis.beforeTransaction)await globalThis.beforeTransaction();
@@ -248,7 +260,7 @@ API_TESTS = r"""async () => {
  const checks=[];
  const assert=(value,label)=>{if(!value)throw Error(label);checks.push(label);};
  const reject=async(fn,label)=>{let error;try{await fn();}catch(e){error=e;}assert(!!error,label);};
- assert(testPersistence.app==='blakeout-darts-dev-accounts'&&testPersistence.value==='LOCAL','secondary LOCAL auth');
+ assert(globalThis.testPersistence===undefined,'initialization preserves existing browser session persistence');
  let calls=0;const unsub=p.subscribeAccount(()=>calls++);unsub();
  assert(calls===1,'immediate account subscription');
  assert(p.requireVerifiedAccount().uid==='verified_owner','verified UID access');
@@ -443,6 +455,8 @@ NEW_FEATURE_TESTS = r"""async () => {
  assert(testDocs.get('blakeoutDevTournaments/join_event').status==='registration','failed start preserves registration state');
  t=await p.getTournament(t.id);
  assert(t.registrations.some(r=>r.playerId==='late_player'),'racing signup retained');
+ t=await p.updateTournament(t.id,t.revision,current=>e.saveRoster(current,current.registrations.filter(r=>r.playerId!=='late_player')));
+ assert(!t.registrations.some(r=>r.playerId==='late_player'),'organizer resolves the unpaired signup before starting');
  const ready=e.startTournament(t);
  t=await p.updateTournament(t.id,t.revision,()=>ready);
  assert(t.gameType==='minnesota'&&t.status==='live','Minnesota tournament persisted');
@@ -1356,6 +1370,8 @@ async def run():
             await page.wait_for_function("document.querySelector('#profilePanel').hidden === false")
             assert await page.evaluate("!Object.values(localStorage).some(value=>value.includes('BrowserTestPassword123!'))")
             await page.locator("#signOut").click()
+            await page.locator("#recoveryPanel summary").click()
+            await page.locator("#recoveryEmail").fill("new@example.com")
             await page.locator("#passwordReset").click()
             await page.wait_for_function("globalThis.sentReset?.email === 'new@example.com'")
             await page.locator("#accountEmail").fill("owner@example.com")

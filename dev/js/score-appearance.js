@@ -1,6 +1,8 @@
 /* Shared presentation preference only: no scorer UI, account, or network imports.
    Keep the legacy key and Modern default so existing installations retain their
    chosen appearance across scoring, player records, and brackets. */
+import { getAppearanceProfile, setAppearanceOverride } from './appearance-profile.js';
+
 const STORAGE_KEY = 'blakeout_x01_skin';
 const DEFAULT_SKIN = 'modern';
 
@@ -19,6 +21,8 @@ function isScoreSkin(skin) {
 }
 
 export function getScoreSkin() {
+    const profile = getAppearanceProfile();
+    if (profile) return profile.score || DEFAULT_SKIN;
     try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (isScoreSkin(saved)) return saved;
@@ -27,6 +31,11 @@ export function getScoreSkin() {
 }
 
 export function saveScoreSkin(skin) {
+    if (getAppearanceProfile()) {
+        if (skin !== 'inherit' && !isScoreSkin(skin)) return false;
+        setAppearanceOverride('score', skin === 'inherit' ? null : skin);
+        return true;
+    }
     if (!isScoreSkin(skin)) return false;
     try { localStorage.setItem(STORAGE_KEY, skin); } catch { /* non-fatal */ }
     return true;

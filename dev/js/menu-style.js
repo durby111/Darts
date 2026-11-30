@@ -1,4 +1,6 @@
 // DEV-only menu preference. Independent of game/scoreboard appearance and data.
+import { getAppearanceProfile, setAppearanceOverride } from './appearance-profile.js';
+
 export const MENU_STYLE_KEY = 'blakeout_dev_menu_style_v1';
 const labels = new Map([['current', 'Current']]);
 const allowed = new Set(['astra62', 'fable52', 'neon', 'neon-revamp']);
@@ -6,13 +8,15 @@ const pickers = [];
 let selected = 'current';
 let initialized = false;
 function stored() {
+    const profile = getAppearanceProfile();
+    if (profile) return profile.menu || 'neon-revamp';
     try { return localStorage.getItem(MENU_STYLE_KEY) || 'current'; } catch { return 'current'; }
 }
 function apply(value) {
     selected = labels.has(value) ? value : 'current';
     if (selected === 'current') delete document.documentElement.dataset.menuStyle;
     else document.documentElement.dataset.menuStyle = selected;
-    for (const { select } of pickers) select.value = selected;
+    for (const { select } of pickers) select.value = getAppearanceProfile() && !getAppearanceProfile().menu ? 'inherit' : selected;
     const Ev = document.defaultView?.CustomEvent || window.CustomEvent;
     if (typeof Ev === 'function') {
         document.dispatchEvent(new Ev('menustylechange', { detail: { style: selected } }));
@@ -27,8 +31,9 @@ export function registerMenuStyle(id, label) {
     if (initialized) apply(stored());
 }
 function options(select) {
-    select.replaceChildren(...[...labels].map(([value, label]) => new Option(label, value)));
-    select.value = selected;
+    const profile = getAppearanceProfile();
+    select.replaceChildren(...(profile ? [new Option('Follow app theme', 'inherit')] : []), ...[...labels].map(([value, label]) => new Option(label, value)));
+    select.value = profile && !profile.menu ? 'inherit' : selected;
 }
 export function initMenuStyles() {
     if (initialized) return;
@@ -44,11 +49,16 @@ export function initMenuStyles() {
         label.htmlFor = select.id;
         label.textContent = 'Menu Style';
         const note = document.createElement('p');
-        note.textContent = 'Menu and Customize only. Game styles stay unchanged.';
+        note.textContent = 'Optional layout override for the game menu and Customize.';
         const status = document.createElement('p');
         status.setAttribute('role', 'status');
         options(select);
         select.addEventListener('change', () => {
+            if (getAppearanceProfile()) {
+                const saved = setAppearanceOverride('menu', select.value === 'inherit' ? null : select.value);
+                status.textContent = saved ? '' : 'Applied for this visit only; browser storage is unavailable.';
+                return;
+            }
             apply(select.value);
             let saved = true;
             try { localStorage.setItem(MENU_STYLE_KEY, selected); } catch { saved = false; }
@@ -64,6 +74,12 @@ export function initMenuStyles() {
         }).observe(host, { childList: true });
     }
     apply(stored());
+    document.addEventListener('appearanceprofilechange', () => {
+        for (const { select } of pickers) options(select);
+        const next = stored();
+        if (next !== selected) apply(next);
+        else for (const { select } of pickers) select.value = getAppearanceProfile() && !getAppearanceProfile().menu ? 'inherit' : selected;
+    });
     window.addEventListener('storage', event => {
         if (event.key === MENU_STYLE_KEY || event.key === null) apply(stored());
     });

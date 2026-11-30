@@ -321,6 +321,86 @@ async def test_roster_counts(browser, base):
         await context.close()
 
 
+async def test_sort_roster_and_sections(browser, base):
+    context, page = await fresh(browser, base, touch=True)
+    try:
+        rows = page.locator('#rosterRows tr')
+        async def ids():
+            return await rows.evaluate_all('(rows)=>rows.map(r=>r.dataset.registration)')
+
+        initial = await ids()
+        assert await page.locator('#tournamentTitle').evaluate('el => document.activeElement === el')
+        await page.get_by_role('button', name='Roster setup').click()
+        assert await page.locator('#rosterHeading').evaluate('el => document.activeElement === el')
+        assert not await page.get_by_role('button', name='Payments').is_visible()
+        await page.get_by_role('button', name='All tournaments').click()
+        assert await page.locator('#directoryHeading').evaluate('el => document.activeElement === el')
+        assert await page.locator('#tournament').is_visible()
+
+        await rows.first.locator('[data-field="name"]').fill('Zulu')
+        await rows.nth(2).locator('[data-field="tag"]').fill('10')
+        await rows.nth(3).locator('[data-field="tag"]').fill('10')
+        await rows.nth(4).locator('[data-field="tag"]').fill('')
+        await rows.nth(5).locator('[data-field="tag"]').fill('')
+        await rows.first.locator('[data-field="paid"]').uncheck()
+        await rows.first.locator('[data-field="checkedIn"]').uncheck()
+        await rows.nth(7).locator('[data-field="standby"]').check()
+        await page.wait_for_function("document.querySelector('#rosterSummary').textContent.includes('1 standby')")
+        bracket_before = await page.locator('#diagram').inner_text()
+
+        name = page.get_by_role('button', name='Display name')
+        await name.click()
+        assert await ids() == initial[1:] + initial[:1]
+        assert await name.evaluate("el=>el.parentElement.getAttribute('aria-sort')") == 'ascending'
+        assert await name.evaluate('el => document.activeElement === el')
+        assert await rows.locator('[data-move]:enabled').count() == 0
+        assert await page.locator('#diagram').inner_text() == bracket_before
+        await name.press('Enter')
+        assert await ids() == initial[:1] + list(reversed(initial[1:]))
+        assert await name.evaluate("el=>el.parentElement.getAttribute('aria-sort')") == 'descending'
+
+        team = page.get_by_role('button', name='Team number', exact=True)
+        await team.click()
+        assert await ids() == initial[:2] + initial[6:8] + initial[2:6], '2-digit values are sorted numerically; empty last'
+        assert await page.locator('.roster-table th[aria-sort]').count() == 1
+        await team.click()
+        assert await ids() == initial[2:4] + initial[6:8] + initial[0:2] + initial[4:6]
+        for field, first in [('paid', initial[0]), ('checkedIn', initial[0]), ('standby', initial[0])]:
+            await page.locator(f'[data-roster-sort="{field}"]').click()
+            assert (await ids())[0] == first
+        assert await page.evaluate('__api.writes') == 0
+
+        await page.get_by_role('button', name='Draft order').click()
+        assert await ids() == initial
+        assert await rows.locator('[data-move]:enabled').count() == 14
+        # Clear is staged, can be canceled and cannot affect identity or tracking flags.
+        await click_with_confirmation(page, '#clearTeamNumbers', accept=False)
+        assert await rows.first.locator('[data-field="tag"]').input_value() == '1'
+        await click_with_confirmation(page, '#clearTeamNumbers')
+        assert not any(await rows.locator('[data-field="tag"]').evaluate_all('(fields)=>fields.map(f=>f.value)'))
+        assert await rows.first.locator('[data-field="name"]').input_value() == 'Zulu'
+        assert not await rows.first.locator('[data-field="paid"]').is_checked()
+        assert not await rows.first.locator('[data-field="checkedIn"]').is_checked()
+        assert await rows.last.locator('[data-field="standby"]').is_checked()
+        assert await page.evaluate('__api.writes') == 0
+
+        # A portrait tap uses native button semantics, and saving keeps original roster order.
+        await page.set_viewport_size({"width": 390, "height": 844})
+        await name.tap()
+        assert await ids() == initial[1:] + initial[:1]
+        assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+        await page.locator('#saveRoster').click()
+        await page.wait_for_function('__api.writes===1 && document.querySelector("#discard").hidden')
+        assert await ids() == initial[1:] + initial[:1]
+        assert await page.evaluate('__api.docs.demo.registrations.map(r=>r.id)') == initial
+        assert await page.evaluate('__api.docs.demo.registrations.every(r=>r.tag==="")')
+        await page.get_by_role('button', name='Bracket', exact=True).tap()
+        assert await page.locator('#bracketHeading').evaluate('el => document.activeElement === el')
+        return "mouse/keyboard/portrait sorts, stable draft order and bracket, draft-only clearing, section focus"
+    finally:
+        await context.close()
+
+
 async def test_bulk_flags_and_odd_warning(browser, base):
     context, page = await fresh(browser, base)
     try:
@@ -1293,6 +1373,7 @@ TESTS = {
     "roster_counts": test_roster_counts,
     "event_name_labels": test_event_name_labels,
     "roster_order": test_roster_order,
+    "sort_roster_and_sections": test_sort_roster_and_sections,
     "bulk_flags_and_odd_warning": test_bulk_flags_and_odd_warning,
     "failures_and_polling": test_failures_and_polling,
     "spectator_and_layout": test_spectator_and_layout,

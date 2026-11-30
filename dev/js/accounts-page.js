@@ -1,6 +1,6 @@
 import {
     initPlatform, subscribeAccount, getAccount, sendAccountLink, completeAccountLink,
-    isAccountLink, pendingAccountEmail, signOutAccount, saveProfile, getProfile, listMyResults,
+    isAccountLink, accountEmailLinkAvailable, signOutAccount, saveProfile, getProfile, listMyResults,
     registerAccount, signInAccount, sendAccountVerification, resetAccountPassword, refreshAccount, accountProviderAvailability,
     signInAccountProvider, completeAccountProviderRedirect
 } from './platform.js';
@@ -67,7 +67,7 @@ function accountForEmail(email) {
 }
 
 async function action(button, callback, nextAccount) {
-    const operation = beginOperation([button], nextAccount);
+    const operation = beginOperation(Array.isArray(button) ? button : [button], nextAccount);
     if (!operation) return;
     const isCurrent = () => isCurrentOperation(operation);
     try { await callback(isCurrent); }
@@ -267,11 +267,22 @@ $('passwordForm').addEventListener('submit', event => {
     passwordAuth(false);
 });
 $('passwordRegister').addEventListener('click', () => passwordAuth(true));
-$('passwordReset').addEventListener('click', () => {
-    if (!$('accountEmail').reportValidity()) return;
-    action($('passwordReset'), async isCurrent => {
-        await resetAccountPassword($('accountEmail').value);
-        if (isCurrent()) status('If this email has a password account, check its inbox for password-reset instructions.');
+$('recoveryPanel').addEventListener('toggle', () => {
+    if ($('recoveryPanel').open && !$('recoveryEmail').value) $('recoveryEmail').value = $('accountEmail').value;
+});
+$('recoveryForm').addEventListener('submit', event => {
+    event.preventDefault();
+    if ($('passwordReset').disabled || !$('recoveryForm').reportValidity()) return;
+    return action($('passwordReset'), async isCurrent => {
+        try {
+            await resetAccountPassword($('recoveryEmail').value);
+        } catch (error) {
+            if (isCurrent()) status(error?.code === 'auth/too-many-requests'
+                ? 'Too many password reset requests. Wait and try again.'
+                : 'Could not request a reset email right now. Check the address and try again.', true);
+            return;
+        }
+        if (isCurrent()) status('If this email has a password account, check its inbox and spam folder for reset instructions.');
     });
 });
 $('sendVerification').addEventListener('click', () => action($('sendVerification'), async isCurrent => {
@@ -288,20 +299,39 @@ document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') refreshVerificationOnReturn();
 });
 
+function setEmailLinkReturn(returning) {
+    $('sendLink').hidden = returning;
+    $('completeLink').hidden = !returning;
+    $('linkHelp').hidden = !returning;
+}
+
+async function emailLinkAuth(complete) {
+    if (!accountEmailLinkAvailable() || getAccount() || !$('emailForm').reportValidity()) return;
+    const email = $('linkEmail').value;
+    const finish = complete || isAccountLink();
+    if (finish && !isAccountLink()) return;
+    await action(signInButtons.map($), async isCurrent => {
+        try {
+            if (finish) {
+                await completeAccountLink(email, { remember: $('rememberAccount').checked === true });
+                if (isCurrent()) setEmailLinkReturn(false);
+            } else {
+                await sendAccountLink(email);
+                if (isCurrent()) status('Check your inbox for a sign-in link. Open it and confirm this email address.');
+            }
+        } catch {
+            if (isCurrent()) status(finish
+                ? 'This link could not sign you in. Use the email it was sent to, or request a new link.'
+                : 'Could not request a sign-in link. Try email and password or reset your password.', true);
+        }
+    }, finish ? accountForEmail(email) : undefined);
+}
+
 $('emailForm').addEventListener('submit', event => {
     event.preventDefault();
-    action($('sendLink'), async isCurrent => {
-        await sendAccountLink($('linkEmail').value);
-        if (isCurrent()) status('Sign-in link sent. Check your inbox and open the link to verify your address.');
-    });
+    return emailLinkAuth(false);
 });
-$('completeLink').addEventListener('click', () => action($('completeLink'), async isCurrent => {
-    await completeAccountLink($('linkEmail').value);
-    if (!isCurrent()) return;
-    $('completeLink').hidden = true;
-    $('linkHelp').hidden = true;
-    await renderAccount(getAccount());
-}, accountForEmail($('linkEmail').value)));
+$('completeLink').addEventListener('click', () => emailLinkAuth(true));
 $('profileForm').addEventListener('submit', event => {
     event.preventDefault();
     action(event.submitter || $('profileForm').querySelector('button[type="submit"]'), async isCurrent => {
@@ -329,16 +359,15 @@ try {
     const returningAccount = getAccount();
     try { await completeAccountProviderRedirect(); }
     catch (error) { if (getAccount() === returningAccount) status(error.message, true); }
-    $('sendLink').disabled = true;
-    $('sendLink').title = 'Email-link sign-in is unavailable; use email and password.';
+    $('emailLinkPanel').hidden = !accountEmailLinkAvailable();
+    $('sendLink').disabled = !accountEmailLinkAvailable();
     for (const id of ['passwordSignIn', 'passwordRegister', 'passwordReset']) $(id).disabled = false;
     renderProviders();
     if (isAccountLink()) {
-        $('signInPanel').hidden = false;
-        $('completeLink').hidden = false;
-        $('linkHelp').hidden = false;
-        $('emailLinkPanel').open = true;
-        $('linkEmail').value = pendingAccountEmail();
-        status('Email link detected. Confirm the receiving email address to finish sign-in.');
+        if (!getAccount()) {
+            setEmailLinkReturn(true);
+            $('emailLinkPanel').open = true;
+        }
+        if (!getAccount()) status('Email link detected. Confirm the receiving email address to finish sign-in.');
     } else await refreshVerificationOnReturn();
 } catch (error) { showError(error); }

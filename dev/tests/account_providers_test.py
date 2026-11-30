@@ -59,7 +59,7 @@ async def run():
                 elif name=='firebase-config.js':
                     await r.fulfill(content_type='text/javascript',body='export const firebaseConfig='+json.dumps({'apiKey':'mock-only','projectId':project,'authDomain':project+'.firebaseapp.com','appId':'1:901185136996:web:89d4f413520e66ff773271'})+';')
                 elif name=='account-provider-config.js':
-                    await r.fulfill(content_type='text/javascript',body="export const ACCOUNT_PROVIDER_PROJECT='blakeout-darts-dev';export const ACCOUNT_PROVIDERS="+json.dumps({'google':{'enabled':google,'redirectEnabled':redirect},'apple':{'enabled':apple,'redirectEnabled':redirect}})+';')
+                    await r.fulfill(content_type='text/javascript',body="export const ACCOUNT_EMAIL_LINK_ENABLED=false;export const ACCOUNT_PROVIDER_PROJECT='blakeout-darts-dev';export const ACCOUNT_PROVIDERS="+json.dumps({'google':{'enabled':google,'redirectEnabled':redirect},'apple':{'enabled':apple,'redirectEnabled':redirect}})+';')
                 elif url.startswith(base+'/'):await r.continue_()
                 else:await r.abort()
             await context.route('**/*',route);await enable_future_features(context)

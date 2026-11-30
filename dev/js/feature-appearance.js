@@ -4,3 +4,4 @@ import './theme.js';
 import { applyScoreAppearance } from './score-appearance.js';
 
 applyScoreAppearance();
+document.addEventListener('appearanceprofilechange', () => applyScoreAppearance());

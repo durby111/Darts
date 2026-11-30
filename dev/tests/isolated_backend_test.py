@@ -53,7 +53,7 @@ async def main():
     const added=apps.filter(a=>a.name!=='[DEFAULT]');
     if(added.length!==1||added[0].name!=='blakeout-darts-dev-accounts'||added[0].options.projectId!=='blakeout-darts-dev'||added[0].options.appId!=='1:901185136996:web:89d4f413520e66ff773271')throw Error('wrong app isolation');
     localStorage.blakeout_dev_email_link='old@example.com';localStorage.blakeout_dev_provider_return='old-state';
-    if(p.pendingAccountEmail())throw Error('old email identity reused');
+    if(p.accountEmailLinkAvailable() || p.isAccountLink())throw Error('disabled link sign-in exposed');
     changeTestUser({uid:'new',email:'new@example.com',emailVerified:false,isAnonymous:false});
     await p.sendAccountVerification();await p.resetAccountPassword('new@example.com');
     if(sentVerification.email!=='new@example.com'||!sentReset)throw Error('Firebase built-in mail not called');

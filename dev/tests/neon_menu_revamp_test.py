@@ -12,6 +12,7 @@ Covers guest 501 and Cricket in mobile portrait with synthetic players:
 import asyncio
 import functools
 import os
+import shutil
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -40,6 +41,8 @@ async def launch_chromium(pw):
             return await pw.chromium.launch()
         except Exception:
             continue
+    if executable := shutil.which("chromium"):
+        return await pw.chromium.launch(executable_path=executable, args=["--no-sandbox"])
     raise RuntimeError("No Chromium/Chrome/Edge browser binary available for Playwright")
 
 
@@ -360,7 +363,8 @@ async def main():
             await page.click("#gameMenuVisualBtn")
             await wait_modal_interactive(page, "settingsModal")
             await page.select_option("#cricketMarkColor", "yellow")
-            assert await page.evaluate("localStorage.getItem('blakeout_dev_cricket_mark_color')") == "yellow"
+            assert await page.evaluate("JSON.parse(localStorage.getItem('blakeout_dev_appearance_profiles_v1')).current.marks") == "yellow"
+            assert await page.evaluate("document.documentElement.style.getPropertyValue('--cricket-mark-color')") == '#ffe066'
             await page.click("#settingsCloseBtn")
             await page.locator("#settingsModal").wait_for(state="hidden")
             assert (await page.locator("#homeScore").text_content()).strip() == "20"
