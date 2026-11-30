@@ -1,3 +1,4 @@
+import { LOCAL_TOURNAMENT } from './build-context.js';
 import { isFeatureAvailable } from './feature-availability.js';
 import { requestSharedPlayer } from './shared-player-dialog.js';
 import { createPlayerVisit } from './shared-player-list.js';
@@ -5,6 +6,8 @@ import { createPlayerVisit } from './shared-player-list.js';
 // A named account session, separate from the scorer's anonymous device identity.
 // Additional player sign-in is explicit; no enrollment or game/history writes.
 export async function mountHomeAccount(document, load = () => import('./platform.js'), requestPlayer = requestSharedPlayer) {
+    // Device-local scorer routes never initialize the account provider.
+    if (LOCAL_TOURNAMENT) return () => {};
     const link = document.getElementById('homeAccountLink');
     if (!link || !isFeatureAvailable('accounts')) return () => {};
     const panel = document.createElement('details');

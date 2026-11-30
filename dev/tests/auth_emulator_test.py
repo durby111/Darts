@@ -79,6 +79,21 @@ def main():
         code, _ = api('resetPassword', {'oobCode': reset, 'newPassword': password})
         assert code == 400
         print('PASS actual Auth emulator prevents reset-code reuse')
+        success('sendOobCode', {
+            'requestType': 'EMAIL_SIGNIN', 'email': email, 'continueUrl': 'http://localhost/dev/accounts/',
+            'canHandleCodeInApp': True,
+        })
+        sign_in_code = action_code(email, 'EMAIL_SIGNIN')
+        linked = success('signInWithEmailLink', {'email': email, 'oobCode': sign_in_code})
+        token = linked['idToken']
+        assert linked['localId'] == signup['localId'] and linked.get('isNewUser') is False
+        account = success('lookup', {'idToken': token})['users'][0]
+        assert account['emailVerified'] and account['localId'] == signup['localId']
+        assert success('signInWithPassword', {
+            'email': email, 'password': replacement, 'returnSecureToken': True,
+        })['localId'] == signup['localId']
+        print('PASS actual Auth emulator email link preserves existing verified UID and password sign-in')
+
     finally:
         success('delete', {'idToken': token})
         print('PASS only this disposable emulator account deleted; no real mail or live writes')

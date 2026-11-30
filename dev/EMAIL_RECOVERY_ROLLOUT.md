@@ -46,3 +46,19 @@ reset or sign-in email for a real customer as an incidental test.
    portrait browsers. No production setting follows from DEV validation.
 
 [Firebase email-link docs](https://firebase.google.com/docs/auth/web/email-link-auth)
+
+## Local evidence
+
+- `BLAKEOUT_CHROMIUM=/path/to/chromium python dev/tests/account_recovery_browser_test.py`
+  drives actual Accounts markup on desktop and portrait, with synthetic mail
+  and a read-only history fixture. Tests verify the reset UI, default-off and
+  enabled-link branches, and the same profile, UID and recorded match stats
+  after password and link sign-in.
+- `auth_emulator_test.py` and `auth_sdk_emulator_test.py` run against the
+  Firebase Auth emulator on loopback in a `demo-` project. The browser suite
+  additionally needs a browser ESM bundle of the pinned Firebase SDK, as
+  documented in the test. These suites use disposable test users and no
+  real messages, verify that password reset and email-link sign-in preserve
+  the verified UID, and check that password sign-in still works afterward.
+  Neither suite validates actual mail delivery, deployed Firestore rules,
+  Google-to-email-link behavior or live Firebase provider/domain settings.
