@@ -42,5 +42,15 @@ const setup = document.querySelector('.setup-header');
 if (setup) setup.after(nav);
 const gameNav = nav.cloneNode(true);
 gameNav.classList.add('dev-game-nav');
+const currentScoring = gameNav.querySelector('a[aria-current="page"]');
+if (currentScoring) {
+    currentScoring.addEventListener('click', event => {
+        if (event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const gameScreen = document.getElementById('gameScreen');
+        if (!gameScreen || getComputedStyle(gameScreen).display === 'none') return;
+        event.preventDefault();
+        document.getElementById('gameMenuResumeBtn')?.click();
+    });
+}
 const gameMenu = document.querySelector('#gameMenuModal .modal-content');
 if (gameMenu) gameMenu.append(gameNav);

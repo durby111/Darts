@@ -367,7 +367,15 @@ export function renderTournamentControls(message = '') {
     if (!session) return;
     if (session.legComplete) {
         const winners = recordingWinnerIds();
-        document.getElementById('winnerName').textContent = `${session.teams.filter(t => winners.includes(t.id)).map(t => t.name).join(' & ')} wins — ${session.legWins.join(' – ')}`;
+        const winnerNameEl = document.getElementById('winnerName');
+        const winnerText = `${session.teams.filter(t => winners.includes(t.id)).map(t => t.name).join(' & ')} wins — ${session.legWins.join('\u00a0–\u00a0')}`;
+        winnerNameEl.textContent = winnerText;
+        if (winnerNameEl?.dataset) {
+            const maxWord = winnerText.split(/\s+/).reduce((max, w) => Math.max(max, w.length), 0);
+            if (winnerText.length >= 32 || maxWord >= 14) winnerNameEl.dataset.nameLength = 'xlong';
+            else if (winnerText.length >= 16 || maxWord >= 9) winnerNameEl.dataset.nameLength = 'long';
+            else delete winnerNameEl.dataset.nameLength;
+        }
     }
     controls.replaceChildren();
     const effectiveType = game.chicago?.currentGameType || game.type;

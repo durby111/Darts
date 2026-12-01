@@ -12,6 +12,11 @@ class Node {
     constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.dataset={};this.disabled=false;this.className='';this.classList={add:c=>{this.className+=' '+c;}};}
     setAttribute(k,v){this.attrs[k]=v;}
     append(...nodes){this.children.push(...nodes);}
+    querySelector(selector){
+        assert.equal(selector,'a[aria-current="page"]');
+        return this.children.find(node=>node.tag==='a'&&node.attrs['aria-current']==='page')??null;
+    }
+    addEventListener(name,handler){(this.events??={})[name]=handler;}
     cloneNode(deep){const n=new Node(this.tag);for(const k of ['textContent','type','href','disabled','className'])if(k in this)n[k]=this[k];n.attrs={...this.attrs};n.dataset={...this.dataset};if(deep)n.children=this.children.map(c=>c.cloneNode(true));return n;}
 }
 const attached=[];const menu=new Node('menu');
@@ -36,6 +41,8 @@ for(const row of [attached[0],menu.children[0]]){
     }
 }
 pass('setup and Game Menu link to DEV accounts and device-local tournaments');
+assert.equal(attached[0].children[0].events,undefined);
+assert.equal(typeof menu.children[0].children[0].events?.click,'function');
 for(const feature of ['accounts','brackets','unknown']){
     let dynamic=0,domAccess=0; const destinations=[];
     const ctx=vm.createContext({URL,location:{replace:url=>destinations.push(url)},document:{body:{dataset:{appFeature:feature}},getElementById(){domAccess++;throw Error('Locked page touched live feature DOM');}}});

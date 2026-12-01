@@ -1138,6 +1138,58 @@ html[data-menu-style="neon"] :is(#gameMenuModal,#settingsModal) > .modal-content
   transform: scale(0.98);
 }
 
+html[data-menu-style="neon"] #gameMenuModal #gameMenuResumeBtn {
+  border-color: var(--nm-cyan);
+  background: linear-gradient(90deg, rgba(28, 242, 255, 0.28), rgba(18, 28, 50, 0.94));
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(28, 242, 255, 0.2);
+}
+
+html[data-menu-style="neon"] #gameMenuModal #gameMenuResumeBtn::before {
+  background: var(--nm-cyan);
+  box-shadow: 0 0 8px var(--nm-cyan);
+}
+
+html[data-menu-style="neon"] #gameMenuModal #gameMenuExitBtn {
+  border-color: rgba(255, 64, 117, 0.65);
+  background: rgba(255, 64, 117, 0.16);
+  color: #ffd6e2;
+}
+
+html[data-menu-style="neon"] #gameMenuModal #gameMenuExitBtn::before {
+  background: var(--nm-crimson);
+  box-shadow: 0 0 8px var(--nm-crimson);
+}
+
+html[data-menu-style="neon"] #settingsModal .appearance-details {
+  background: var(--nm-item);
+  border-color: var(--nm-line);
+  color: var(--nm-ink);
+}
+
+html[data-menu-style="neon"] #settingsModal .appearance-details summary,
+html[data-menu-style="neon"] #settingsModal .appearance-status {
+  color: var(--nm-ink);
+}
+
+html[data-menu-style="neon"] #settingsModal :is(.appearance-hint, .wallpaper-label, .score-skin-desc, #cricketMarkColorHelp) {
+  color: var(--nm-ink-muted);
+}
+
+html[data-menu-style="neon"] #settingsModal :is(.theme-swatch, .score-skin-choice) {
+  background: var(--nm-item);
+  color: var(--nm-ink);
+  border-color: var(--nm-line);
+}
+
+html[data-menu-style="neon"] #settingsModal .score-skin-choice.active .score-skin-label {
+  color: var(--nm-cyan);
+}
+
+html[data-menu-style="neon"] #settingsModal > .modal-content > #settingsCloseBtn {
+  box-shadow: 0 0 0 3px var(--nm-bg), 0 5px 14px rgba(0, 0, 0, 0.55);
+}
+
 /* Menu Style Picker Dock (.menu-style-picker) — Anchored at the Very Bottom */
 html[data-menu-style="neon"] :is(#gameMenuModal,#settingsModal) > .modal-content .menu-style-picker {
   margin-top: auto;

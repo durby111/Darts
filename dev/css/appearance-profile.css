@@ -14,6 +14,7 @@
     border: 1px solid var(--color-border-light);
     border-radius: 10px;
     background: var(--color-surface-alt);
+    color: var(--color-text);
 }
 .appearance-details summary {
     min-height: 44px;
@@ -47,6 +48,23 @@
 .appearance-preset-row { display: flex; flex-wrap: wrap; gap: .5rem; }
 .appearance-preset-row input { flex: 1 1 8rem; }
 .appearance-preset-row button { flex: 1 0 auto; min-height: 44px; }
+#appearancePresetSave:not(:disabled),
+#appearancePresetLoad:not(:disabled) {
+    border: 1.5px solid var(--color-primary-light);
+    background: color-mix(in srgb, var(--color-primary) 18%, var(--color-surface));
+    color: var(--color-text);
+}
+#appearancePresetDelete:not(:disabled) {
+    border: 1.5px solid color-mix(in srgb, var(--color-danger) 68%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-danger) 14%, var(--color-surface));
+    color: var(--color-text);
+}
+:root[data-theme="arctic"] #appearancePresetDelete:not(:disabled),
+[data-appearance-palette="arctic"] #appearancePresetDelete:not(:disabled) {
+    background: #fff1f2;
+    border-color: #dc2626;
+    color: #991b1b;
+}
 .appearance-panel :is(summary, input, select, button):focus-visible,
 #settingsCloseBtn:focus-visible {
     outline: 3px solid var(--color-primary-light);

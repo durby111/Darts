@@ -37,22 +37,50 @@ html[data-menu-style="astra62"] #gameMenuModal #gameMenuExitBtn {
 }
 html[data-menu-style="astra62"] #gameMenuModal hr {border:0;border-top:1px dashed #718575;}
 html[data-menu-style="astra62"] #gameMenuModal .dev-game-nav {
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.2rem),1fr));
-  gap:5px;margin:12px 0;padding:10px 0;border-block:1px solid var(--am-line);background:none;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:5px;width:100%;margin:12px 0;padding:10px 0;border-block:1px solid var(--am-line);background:none;
 }
 html[data-menu-style="astra62"] #gameMenuModal .dev-game-nav > :is(a,button) {
   color:var(--am-ink);background:#e4e9db;min-height:44px;border:1px solid var(--am-line);
   border-radius:4px;white-space:normal;line-height:1.25;overflow-wrap:anywhere;
 }
 html[data-menu-style="astra62"] #gameMenuModal .dev-game-nav [aria-current="page"] {
-  text-decoration:underline;text-underline-offset:.18em;
+  background:var(--am-green);color:#fff;border-color:var(--am-green);text-decoration:none;
 }
 html[data-menu-style="astra62"] #settingsModal .settings-section {
   background:#fffdf3;color:var(--am-ink);border:1px solid var(--am-line);
   border-radius:4px;padding:12px;margin-block:8px;min-width:0;
 }
-html[data-menu-style="astra62"] #settingsModal :is(.settings-section-label,p,small) {
+html[data-menu-style="astra62"] #settingsModal :is(.settings-section-label,p,small,.wallpaper-label) {
   color:var(--am-ink);
+}
+html[data-menu-style="astra62"] #settingsModal .appearance-details {
+  background:#ece6d2;color:var(--am-ink);border-color:var(--am-line);
+}
+html[data-menu-style="astra62"] #settingsModal .appearance-details summary {
+  color:var(--am-ink);
+}
+html[data-menu-style="astra62"] #settingsModal .appearance-panel :is(select,input) {
+  background:#fffdf3;color:var(--am-ink);border-color:var(--am-line);
+}
+html[data-menu-style="astra62"] #settingsModal .appearance-panel .btn--neutral {
+  background:#e4e9db;color:var(--am-ink);border:1px solid var(--am-line);
+}
+html[data-menu-style="astra62"] #settingsModal .theme-swatch,
+html[data-menu-style="astra62"] #settingsModal .score-skin-choice {
+  background:#fffcf1;color:var(--am-ink);border-color:var(--am-line);
+}
+html[data-menu-style="astra62"] #settingsModal .score-skin-choice.active {
+  background:#dce8e1;border-color:var(--am-green);
+}
+html[data-menu-style="astra62"] #settingsModal .score-skin-choice.active .score-skin-label {
+  color:var(--am-green);
+}
+html[data-menu-style="astra62"] #settingsModal .score-skin-desc {
+  color:#35473e;
+}
+html[data-menu-style="astra62"] #settingsModal > .modal-content > #settingsCloseBtn {
+  box-shadow:0 0 0 3px var(--am-paper), 0 4px 12px rgb(9 20 15 / .24);
 }
 html[data-menu-style="astra62"] :is(#gameMenuModal,#settingsModal) :focus-visible {
   outline:3px solid #00649b;outline-offset:2px;

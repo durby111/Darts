@@ -321,6 +321,16 @@ export function hideModal(modalId) {
     }
 }
 
+function applyWinnerNameScale(el, text) {
+    if (!el?.dataset) return;
+    const clean = String(text ?? '').trim();
+    const words = clean.split(/\s+/).filter(Boolean);
+    const maxWord = words.reduce((max, w) => Math.max(max, w.length), 0);
+    if (clean.length >= 32 || maxWord >= 14) el.dataset.nameLength = 'xlong';
+    else if (clean.length >= 16 || maxWord >= 9) el.dataset.nameLength = 'long';
+    else delete el.dataset.nameLength;
+}
+
 export function showWinner(name, isBlakeout = false, isChicagoMatchWin = false,
     winnerIndex = recordingSession() ? game.currentPlayer : game.players.findIndex(p => p.name === name)) {
     if (!isChicagoMatchWin) {
@@ -336,7 +346,9 @@ export function showWinner(name, isBlakeout = false, isChicagoMatchWin = false,
         return;
     }
 
-    document.getElementById('winnerName').textContent = name;
+    const winnerNameEl = document.getElementById('winnerName');
+    winnerNameEl.textContent = name;
+    applyWinnerNameScale(winnerNameEl, name);
     const blakeoutMsg = document.getElementById('blakeoutMessage');
     blakeoutMsg.style.display = isBlakeout ? 'block' : 'none';
 
@@ -344,7 +356,7 @@ export function showWinner(name, isBlakeout = false, isChicagoMatchWin = false,
         const scoreText = game.players
             .map((p, i) => `${escapeHtml(p.name)}: ${game.chicago.legWins[i]}`)
             .join(' - ');
-        document.getElementById('winnerName').innerHTML =
+        winnerNameEl.innerHTML =
             `${escapeHtml(name)}<br><span style="font-size:1.2rem;color:var(--color-primary);">Chicago Match Winner!</span>` +
             `<br><span style="font-size:1rem;color:var(--color-text-muted);">${scoreText}</span>`;
     }

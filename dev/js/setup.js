@@ -1046,6 +1046,20 @@ export function launchTournamentScorer(tournament, scoringRecords = null) {
     beginMatch(tournament.teams.map(t => ({ name: t.name })), tournament.teams, tournament, scoringRecords);
 }
 
+function focusSetupControl(target) {
+    const apply = () => {
+        const setupScreen = document.getElementById('setupScreen');
+        if (!setupScreen || setupScreen.style.display === 'none' || document.querySelector('dialog[open], .platform-confirm-host')) return;
+        if (target?.isConnected && target.offsetParent !== null && !target.closest('[inert]') && typeof target.focus === 'function') {
+            target.focus({ preventScroll: true });
+        }
+    };
+    apply();
+    if (document.activeElement !== target && typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(apply);
+    }
+}
+
 export function showSetup() {
     // Reset overlay mode
     overlayMode = false;
@@ -1067,6 +1081,9 @@ export function showSetup() {
     updateSavedConfigsList();
     updateResumeButton();
     document.dispatchEvent(new CustomEvent('casualRecordingChanged'));
+    const landing = setupScreen.querySelector('#gameTypeGrid .game-card.active')
+        || document.getElementById('startGameBtn');
+    focusSetupControl(landing);
 }
 
 export function showSetupAsOverlay() {
@@ -1083,6 +1100,7 @@ export function showSetupAsOverlay() {
     setupScreen.style.display = 'flex';
     setupScreen.scrollTop = 0;
     updateResumeButton();
+    focusSetupControl(backBtn);
 }
 
 export async function playAgain() {
