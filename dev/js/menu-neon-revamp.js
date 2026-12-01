@@ -709,7 +709,7 @@ function mountMidGameSettingsChrome() {
 
     // Keep Menu Style at the bottom of settings (above the Done/Back to Game button)
     // without moving section.menu-style-picker out of lastElementChild.
-    if (picker && doneBtn && !document.documentElement.hasAttribute('data-appearance-unified')) {
+    if (picker && doneBtn && picker.contains(doneBtn)) {
         if (!settingsStyleCardEl) {
             settingsStyleCardEl = document.createElement('div');
             settingsStyleCardEl.className = 'nmr-settings-style-card';
@@ -760,7 +760,7 @@ function unmountMidGameSettingsChrome() {
         if (doneBtn) {
             restoreOriginalText(doneBtn);
             if (picker && doneBtn.nextElementSibling !== picker) {
-                picker.before(doneBtn);
+                picker.after(doneBtn);
             }
         }
         content.removeAttribute('role');
@@ -1086,7 +1086,7 @@ export function initNeonMenuRevamp() {
         const done = byId('settingsCloseBtn');
         const content = byId('settingsModal')?.querySelector('.modal-content');
         const picker = content?.querySelector(':scope > .menu-style-picker');
-        if (picker && done && picker.contains(done)) picker.before(done);
+        if (picker && done && picker.contains(done)) picker.after(done);
         if (mounted) syncRevampState();
     });
     document.addEventListener('scorerRestored', () => {

@@ -53,16 +53,16 @@
     outline-offset: 2px;
 }
 #settingsModal .modal-content { scroll-padding-bottom: 72px; }
-html[data-appearance-unified] #settingsModal > .modal-content > #settingsCloseBtn {
+#settingsModal > .modal-content > #settingsCloseBtn {
     position: sticky;
     bottom: 0;
     z-index: 4;
     flex: none;
 }
-html[data-appearance-unified] #settingsModal #settingsCloseBtn {
+html #settingsModal > .modal-content > #settingsCloseBtn {
     min-height: 48px;
-    background: var(--color-primary);
-    color: var(--color-on-primary, white);
+    background: var(--color-primary) !important;
+    color: var(--color-on-primary, white) !important;
     border-color: var(--color-primary-light);
     font-weight: 800;
     box-shadow: 0 0 0 3px var(--color-surface), 0 5px 12px var(--color-accent-glow);

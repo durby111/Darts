@@ -1,7 +1,7 @@
 // DEV-only presentation state. It never touches account, score, or game saves.
 export const PROFILE_KEY = 'blakeout_dev_appearance_profiles_v1';
 export const PALETTES = ['blue', 'red', 'neon', 'sunburst', 'volt', 'inferno', 'miami', 'grape', 'aqua', 'royal', 'shamrock', 'arctic'];
-export const AREAS = { home: 'Home', menu: 'Game menu', settings: 'Customize', game: 'Scoreboard', tournament: 'Tournament' };
+export const AREAS = { home: 'Home', menu: 'Game menu', settings: 'Customize screen', game: 'Scoreboard', tournament: 'Tournament' };
 const MENUS = ['current', 'astra62', 'fable52', 'neon', 'neon-revamp'];
 const SCORES = ['modern', 'classic', 'dc', 'dot-better', 'fable', 'astra', 'neon'];
 const MARKS = ['theme', 'white', 'blue', 'red', 'yellow', 'green', 'purple'];

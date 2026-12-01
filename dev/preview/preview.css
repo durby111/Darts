@@ -29,3 +29,7 @@
 }
 @media (forced-colors: active) { .preview-tools { border-color: CanvasText; } }
 .preview-settings > summary { cursor: pointer; min-height: 44px; padding: 10px 0 0; font-weight: 700; }
+
+#previewContent > .preview-tools { padding-block: 10px; margin-block: 12px; }
+#previewContent > .preview-tools > p { margin: 2px 0 4px; font-size: .9rem; }
+#previewContent .preview-settings > summary { padding-top: 8px; min-height: 40px; }

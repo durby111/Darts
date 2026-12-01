@@ -78,7 +78,7 @@ async def check(browser, base, width, height, mobile):
     await expect(page.locator('#gameMenuModal')).to_have_attribute('data-appearance-palette', 'red')
     await page.select_option('#settingsModalMenuStyle', 'inherit')
     await expect(root).to_have_attribute('data-menu-style', 'neon-revamp')
-    await scoped('Customize', '#settingsModal', 'royal')
+    await scoped('Customize screen', '#settingsModal', 'royal')
     await scoped('Scoreboard', '#gameScreen', 'aqua')
     await page.get_by_label('Tournament', exact=True).select_option('volt')
     assert await page.locator('#startGameBtn').evaluate("e=>getComputedStyle(e).backgroundColor") != 'rgb(7, 91, 183)'

@@ -172,6 +172,10 @@ const template = parsed.getElementById('featurePageTemplate');
 if (!template?.content || !template.content.querySelector('main')) throw Error('The current DEV template is missing.');
 $('previewContent').inert = true;
 $('previewContent').replaceChildren(prepareTemplate(template.content.cloneNode(true)));
+// Keep the shared branded shell first. The preview banner remains unmistakable
+// before any sample data, but its secondary controls no longer push down navigation.
+const previewHeader = $('previewContent').querySelector('.platform-header');
+if (previewHeader) previewHeader.after($('previewTools'));
 guardDOM();
 const observer = new MutationObserver(() => {
     // Disconnect while normalizing to avoid an attribute-observer feedback loop.

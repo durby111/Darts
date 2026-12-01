@@ -3,10 +3,10 @@ import * as availability from './feature-availability.js';
 const base = new URL('../', import.meta.url);
 const nav = document.createElement('nav');
 nav.className = 'dev-app-nav';
-nav.setAttribute('aria-label', 'BlakeOut apps');
+nav.setAttribute('aria-label', 'Main navigation');
 for (const [label, path, feature] of [
     ['Scoring', './', null],
-    ['Brackets', 'brackets/', 'brackets'],
+    ['Tournaments', 'local/brackets/', null],
     ['Players & Records', 'accounts/', 'accounts']
 ]) {
     const testPath = feature && !availability.isFeatureAvailable(feature) ? availability.featureTestPath?.(feature) : null;
