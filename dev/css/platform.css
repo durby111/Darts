@@ -210,17 +210,23 @@ body.platform-page { margin: 0; background: var(--color-bg); color: var(--color-
     .platform-card { padding: var(--space-lg); }
 }
 
-/* A unified profile supplies the same header colors as its app surfaces. */
-html[data-appearance-unified] .platform-page {
+/* A unified profile supplies the same header colors and surfaces across all
+   routes; scoreboard-only layouts must not flip light/dark or square corners. */
+html[data-appearance-unified][data-theme] .platform-page {
+    --platform-panel-radius: var(--radius-md);
+    --platform-control-radius: var(--radius-sm);
+    --platform-card-shadow: var(--shadow-sm);
     --platform-button-bg: var(--color-primary);
     --platform-button-ink: var(--color-on-primary);
     --platform-backdrop: var(--bg-image-overlay);
+    color-scheme: dark;
 }
+html[data-appearance-unified][data-theme="arctic"] .platform-page { color-scheme: light; }
 html[data-appearance-unified] .platform-header {
     background: linear-gradient(110deg, var(--color-surface-elevated), var(--color-surface));
     border-color: var(--color-border);
 }
 html[data-appearance-unified] .platform-header .platform-brand { color: var(--color-text); }
 html[data-appearance-unified] .platform-brand-subtitle { color: var(--color-accent); }
-html[data-appearance-unified] .platform-page[data-appearance-palette]:not([data-appearance-palette="arctic"]) { color-scheme: dark; }
-html[data-appearance-unified] .platform-page[data-appearance-palette="arctic"] { color-scheme: light; }
+html[data-appearance-unified][data-theme] .platform-page[data-appearance-palette] { color-scheme: dark; }
+html[data-appearance-unified][data-theme] .platform-page[data-appearance-palette="arctic"] { color-scheme: light; }

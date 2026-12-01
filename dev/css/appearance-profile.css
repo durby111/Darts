@@ -54,7 +54,9 @@
 }
 #settingsModal .modal-content { scroll-padding-bottom: 72px; }
 html:not([data-menu-style]) #settingsModal > .modal-content { padding-bottom: 12px; }
+#settingsModal > .modal-content > .menu-style-picker { order: 2147483646; }
 #settingsModal > .modal-content > #settingsCloseBtn {
+    order: 2147483647;
     position: sticky;
     bottom: 0;
     z-index: 4;
@@ -78,6 +80,52 @@ html[data-appearance-unified] .setup-screen #startGameBtn {
     box-shadow: 0 3px 12px var(--color-accent-glow);
 }
 html[data-appearance-unified] .setup-screen #startGameBtn:hover:not(:disabled) { filter: brightness(1.12); }
+/* Match platform.css unified header continuity across Scoring, Tournaments, and Accounts. */
+html[data-appearance-unified] .setup-screen .setup-header {
+    background: linear-gradient(110deg, var(--color-surface-elevated), var(--color-surface));
+    background-color: var(--color-surface);
+    border-bottom-color: var(--color-primary-light);
+}
+html[data-appearance-unified] .setup-screen .setup-header-text h1 { color: var(--color-text); }
+html[data-appearance-unified] .setup-screen .setup-subtitle { color: var(--color-accent); }
+html[data-appearance-unified] .setup-screen .setup-header-side .home-account-link { color: var(--color-text); }
+html[data-appearance-unified] .setup-screen .setup-header-side .btn {
+    background: var(--color-surface-alt);
+    border-color: var(--color-border-light);
+    color: var(--color-text);
+}
+/* Under a unified app theme, Scoreboard layout changes only the scoring board,
+   so result dialogs inherit the active global light/dark app theme. */
+html[data-appearance-unified][data-scoreboard-mode="dot-better"]:has(#gameScreen[data-scoreboard-family]) :is(#winnerModal, #chicagoLegModal, #game121SummaryModal):not([data-appearance-palette]) {
+    --color-bg: inherit;
+    --color-surface: inherit;
+    --color-surface-alt: inherit;
+    --color-surface-elevated: inherit;
+    --color-border: inherit;
+    --color-border-light: inherit;
+    --color-text: inherit;
+    --color-text-muted: inherit;
+    --color-text-dim: inherit;
+    --color-primary: inherit;
+    --color-primary-light: inherit;
+    --color-primary-dark: inherit;
+    --color-on-primary: inherit;
+    --color-success: inherit;
+    --color-success-dark: inherit;
+    --color-on-success: inherit;
+    --color-pending: inherit;
+    --color-warning: inherit;
+    --color-danger: inherit;
+    --color-undo: inherit;
+    --color-prev-turn: inherit;
+    --color-miss: inherit;
+    --color-bust: inherit;
+}
+html[data-appearance-unified][data-scoreboard-mode="dot-better"]:has(#gameScreen[data-scoreboard-family]) :is(#winnerModal, #chicagoLegModal) :is(#playAgainBtn, #chicagoContinueBtn, #tournamentSaveResult, #casualSaveResult, #tournamentNextLeg) {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-color: var(--color-primary);
+}
 /* Computed custom properties have to be rebound inside palette overrides. */
 html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal)[data-appearance-palette] {
     --nmr-surface: var(--color-surface);

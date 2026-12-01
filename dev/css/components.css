@@ -138,6 +138,11 @@
     color: var(--color-text);
 }
 
+:root[data-theme="arctic"] :is(.btn--success-dark, .btn--danger, .btn--danger-light, .btn--bust, .btn--undo),
+[data-appearance-palette="arctic"] :is(.btn--success-dark, .btn--danger, .btn--danger-light, .btn--bust, .btn--undo) {
+    color: #ffffff;
+}
+
 .btn--neutral {
     background: var(--color-border);
     color: var(--color-text);
@@ -237,6 +242,7 @@
 
 .modal-content {
     background: var(--color-surface);
+    color: var(--color-text);
     border-radius: var(--radius-lg);
     padding: var(--space-2xl);
     max-width: 500px;

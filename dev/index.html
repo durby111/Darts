@@ -117,6 +117,7 @@
         </defs>
     </svg>
 
+    <main id="appMain">
     <!-- Setup Screen -->
     <div class="setup-screen" id="setupScreen">
         <div class="setup-card">
@@ -186,13 +187,13 @@
                 <div class="setup-section-label">Game Options</div>
 
             <div class="form-group hidden" id="game121Options">
-                <label>Darts Per Leg</label>
+                <label for="dartsPerLeg">Darts Per Leg</label>
                 <select id="dartsPerLeg">
                     <option value="9">9 Darts</option>
                     <option value="12" selected>12 Darts</option>
                     <option value="15">15 Darts</option>
                 </select>
-                <label style="margin-top:10px;">Total Legs</label>
+                <label for="totalLegs121" style="margin-top:10px;">Total Legs</label>
                 <select id="totalLegs121">
                     <option value="5" selected>5 Legs</option>
                     <option value="10">10 Legs</option>
@@ -203,7 +204,7 @@
                     <input type="checkbox" id="game121SoloMode">
                     <span>Solo / Co-op (1 team, beat your last score)</span>
                 </label>
-                <label style="margin-top:10px;">Leg-Loss Penalty</label>
+                <label for="legLossPenalty121" style="margin-top:10px;">Leg-Loss Penalty</label>
                 <select id="legLossPenalty121">
                     <option value="1" selected>-1 point</option>
                     <option value="2">-2 points</option>
@@ -215,7 +216,7 @@
 
             <!-- Baseball options -->
             <div class="form-group hidden" id="baseballOptions">
-                <label>Baseball Variant</label>
+                <label for="baseballVariant">Baseball Variant</label>
                 <select id="baseballVariant">
                     <option value="standard" selected>Standard 9-inning</option>
                     <option value="extras">Extra-innings tiebreak</option>
@@ -228,7 +229,7 @@
 
             <!-- Golf options -->
             <div class="form-group hidden" id="golfOptions">
-                <label>Golf Variant</label>
+                <label for="golfVariant">Golf Variant</label>
                 <select id="golfVariant">
                     <option value="18hole" selected>18 holes (standard)</option>
                     <option value="9hole">9 holes (front nine)</option>
@@ -241,7 +242,7 @@
 
             <!-- Shanghai options -->
             <div class="form-group hidden" id="shanghaiOptions">
-                <label>Shanghai Variant</label>
+                <label for="shanghaiVariant">Shanghai Variant</label>
                 <select id="shanghaiVariant">
                     <option value="rounds17" selected>Rounds 1→7 (standard)</option>
                     <option value="rounds120">Rounds 1→20 (marathon)</option>
@@ -260,7 +261,7 @@
 
             <!-- Bermuda Triangle options -->
             <div class="form-group hidden" id="bermudaOptions">
-                <label>Bermuda Triangle Variant</label>
+                <label for="bermudaVariant">Bermuda Triangle Variant</label>
                 <select id="bermudaVariant">
                     <option value="halveit" selected>Halve-It (default)</option>
                     <option value="classic">Classic 13 targets</option>
@@ -290,7 +291,7 @@
                 <p class="form-hint">Always six numbered targets, plus Bull when selected. Points use each target’s face value.</p>
             </div>
             <div class="form-group hidden" id="teamCricketOptions">
-                <label>Team Cricket Rules</label>
+                <label for="teamCricketRules">Team Cricket Rules</label>
                 <select id="teamCricketRules">
                     <option value="traditional" selected>Traditional — both teammates close</option>
                     <option value="new">New — one teammate closes</option>
@@ -299,7 +300,7 @@
             </div>
 
             <div class="form-group" id="finishTypeOptions">
-                <label>Finish Type</label>
+                <label for="finishType">Finish Type</label>
                 <select id="finishType">
                     <option value="open">Open Out</option>
                     <option value="double-out" selected>Double Out</option>
@@ -419,8 +420,8 @@
                 <div class="roster-body">
                     <div class="roster-list" id="rosterList"></div>
                     <div class="roster-add-row">
-                        <input type="text" id="rosterAddName" placeholder="Player name" autocomplete="off">
-                        <input type="email" id="rosterAddEmail" placeholder="email@example.com" autocomplete="off">
+                        <input type="text" id="rosterAddName" placeholder="Player name" autocomplete="off" aria-label="New player name">
+                        <input type="email" id="rosterAddEmail" placeholder="email@example.com" autocomplete="off" aria-label="New player email">
                         <button class="btn btn--md btn--primary" id="rosterAddBtn">Add</button>
                     </div>
                     <div class="roster-hint">Your roster is private to this device. Use <strong>Share roster</strong> to let another device (a partner's phone, the bar tablet) use the same list — anyone with that link can view and edit it.</div>
@@ -481,7 +482,7 @@
                 <div class="team-section-label">Available Players</div>
                 <div class="team-tray" id="teamTray"></div>
                 <div class="team-add-row">
-                    <label>Bot skill level<select id="teamBotSkill"><option value="auto">Auto</option><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select></label><button class="btn btn--md btn--neutral" id="teamAddBotBtn">Add BotBlake</button><input type="text" id="teamAddName" placeholder="Add ad-hoc player" list="rosterDatalist" autocomplete="off">
+                    <label>Bot skill level<select id="teamBotSkill"><option value="auto">Auto</option><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select></label><button class="btn btn--md btn--neutral" id="teamAddBotBtn">Add BotBlake</button><input type="text" id="teamAddName" placeholder="Add ad-hoc player" aria-label="Add ad-hoc player" list="rosterDatalist" autocomplete="off">
                     <button class="btn btn--md btn--primary" id="teamAddBtn">Add</button>
                 </div>
             </div>
@@ -726,6 +727,7 @@
             </div>
         </div>
     </div>
+    </main>
 
     <!-- Winner Modal -->
     <div class="modal" id="winnerModal" role="dialog" aria-modal="true" aria-labelledby="winnerHeading winnerName">
@@ -758,9 +760,9 @@
     </div>
 
     <!-- Game Menu Modal -->
-    <div class="modal" id="gameMenuModal" style="display:none;">
+    <div class="modal" id="gameMenuModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="gameMenuTitle">
         <div class="modal-content" style="max-width:350px;">
-            <h2>Game Menu</h2>
+            <h2 id="gameMenuTitle">Game Menu</h2>
             <div style="display:flex;flex-direction:column;gap:var(--space-md);margin-top:var(--space-xl);">
                 <button class="btn btn--lg btn--undo btn--block" id="gameMenuUndoBtn">UNDO Last Action</button>
                 <button class="btn btn--lg btn--primary btn--block" id="gameMenuRedoBtn" style="display:none;">REDO</button>
@@ -778,7 +780,7 @@
     </div>
 
     <!-- Bermuda Triangle face-value picker (used on Doubles/Triples rings) -->
-    <div class="modal" id="bermudaFacePickerModal" style="display:none;">
+    <div class="modal" id="bermudaFacePickerModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="bermudaFacePickerTitle">
         <div class="modal-content" style="max-width:400px;">
             <h2 id="bermudaFacePickerTitle">Pick the number you hit</h2>
             <p style="color:var(--color-text-muted);margin-bottom:var(--space-md);" id="bermudaFacePickerHint">Tap the segment your dart landed on. Score is added at the ring's multiplier.</p>
@@ -788,9 +790,9 @@
     </div>
 
     <!-- 121 Match Summary Modal -->
-    <div class="modal" id="game121SummaryModal" style="display:none;">
+    <div class="modal" id="game121SummaryModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="game121SummaryTitle">
         <div class="modal-content" style="max-width:520px;">
-            <h2>121 Game Summary</h2>
+            <h2 id="game121SummaryTitle">121 Game Summary</h2>
             <div id="game121SummaryBody"></div>
             <div style="display:flex;gap:var(--space-md);margin-top:var(--space-xl);">
                 <button class="btn btn--lg btn--success" id="game121SummaryAgainBtn" style="flex:1;">Play Again</button>
@@ -800,7 +802,7 @@
     </div>
 
     <!-- Score Keypad Modal for Minnesota Cricket -->
-    <div class="modal" id="scoreKeypadModal" style="display:none;">
+    <div class="modal" id="scoreKeypadModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="scoreKeypadTitle">
         <div class="modal-content" style="max-width:400px;">
             <h2 id="scoreKeypadTitle">Enter Score</h2>
             <div class="keypad-display" id="keypadDisplay">0</div>
@@ -823,7 +825,7 @@
     </div>
 
     <!-- Chicago Game Selection Modal -->
-    <div class="modal" id="chicagoGameModal" style="display:none;">
+    <div class="modal" id="chicagoGameModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="chicagoGameTitle">
         <div class="modal-content" style="max-width:400px;">
             <h2 id="chicagoGameTitle">Choose Game</h2>
             <p id="chicagoPlayerPicking" style="color:var(--color-text-muted);margin-bottom:var(--space-xl);"></p>
@@ -848,9 +850,9 @@
 
     <!-- Unified Settings — themes, wallpaper, UI scale. Opened from the
          setup header gear and from Game Menu → Visual Settings. -->
-    <div class="modal" id="settingsModal" style="display:none;">
+    <div class="modal" id="settingsModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
         <div class="modal-content settings-modal-content">
-            <h2>Customize</h2>
+            <h2 id="settingsModalTitle">Customize</h2>
             <div class="settings-section appearance-panel">
                 <div class="settings-section-label" id="appearanceThemeLabel">App theme</div>
                 <p class="appearance-hint">Choose one look for the whole app. Changes apply immediately.</p>
@@ -911,7 +913,7 @@
             </div>
 
             <div class="settings-section">
-                <div class="settings-section-label">UI Scale</div>
+                <label class="settings-section-label" for="uiScale">UI Scale</label>
                 <div class="ui-scale-row">
                     <input type="range" id="uiScale" min="0.7" max="1.5" step="0.1" value="1.0">
                     <span id="uiScaleValue">1.0x</span>

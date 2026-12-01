@@ -70,7 +70,7 @@
 /* Fable: green baize, brass trim, cream ink. Every game on the game screen
    and the in-game dialogs; setup and feature pages keep the selected theme. */
 :root[data-scoreboard-mode="fable"] #gameScreen,
-:root[data-scoreboard-mode="fable"] :is(#winnerModal, #chicagoLegModal, #chicagoGameModal, #game121SummaryModal, #gameMenuModal, #scoreKeypadModal, #bermudaFacePickerModal) {
+:root:not([data-appearance-unified])[data-scoreboard-mode="fable"] :is(#winnerModal, #chicagoLegModal, #chicagoGameModal, #game121SummaryModal, #gameMenuModal, #scoreKeypadModal, #bermudaFacePickerModal) {
     --color-bg: #0b1d15;
     --color-surface: #11281d;
     --color-surface-alt: #173326;

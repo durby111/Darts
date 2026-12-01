@@ -742,8 +742,10 @@ export function resumeGame() {
     applyGameTypeScale(saved.type);
 
     // Switch screens
+    const gameScreen = document.getElementById('gameScreen');
+    if (gameScreen) gameScreen.inert = false;
     document.getElementById('setupScreen').style.display = 'none';
-    document.getElementById('gameScreen').style.display = 'flex';
+    gameScreen.style.display = 'flex';
     document.dispatchEvent(new CustomEvent('scorerRestored'));
 
     if (saved.chicago && resumeChicago()) return;
@@ -1022,8 +1024,10 @@ function beginMatch(playerSeeds, teams, tournament = null, scoringRecords = null
     const scale = parseFloat(scaleSlider?.value || '1.0');
     document.documentElement.style.setProperty('--ui-scale', scale);
 
+    const gameScreen = document.getElementById('gameScreen');
+    if (gameScreen) gameScreen.inert = false;
     document.getElementById('setupScreen').style.display = 'none';
-    document.getElementById('gameScreen').style.display = 'flex';
+    gameScreen.style.display = 'flex';
 
     if (isChicago) {
         showChicagoGameSelection();
@@ -1054,7 +1058,9 @@ export function showSetup() {
     }
     document.getElementById('winnerModal').style.display = 'none';
     document.getElementById('gameMenuModal').style.display = 'none';
-    document.getElementById('gameScreen').style.display = 'none';
+    const gameScreen = document.getElementById('gameScreen');
+    gameScreen.inert = false;
+    gameScreen.style.display = 'none';
     const setupScreen = document.getElementById('setupScreen');
     setupScreen.style.display = 'flex';
     setupScreen.scrollTop = 0;
@@ -1065,6 +1071,8 @@ export function showSetup() {
 
 export function showSetupAsOverlay() {
     overlayMode = true;
+    const gameScreen = document.getElementById('gameScreen');
+    if (gameScreen) gameScreen.inert = true;
     const backBtn = document.getElementById('backToGameBtn');
     if (backBtn) {
         const summary = formatGameSummary(loadActiveGame() || game);

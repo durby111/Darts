@@ -148,8 +148,8 @@ function initProfileControls() {
 
     function refreshActions() {
         const available = Boolean(select.value);
-        save.disabled = !getAppearanceProfile() || !name.value.trim();
-        update.disabled = !getAppearanceProfile() || !available;
+        save.disabled = !name.value.trim();
+        update.disabled = !available;
         load.disabled = !available;
         remove.disabled = !available;
     }
@@ -157,7 +157,7 @@ function initProfileControls() {
     function refresh() {
         const current = getAppearanceProfile();
         for (const [key, input] of Object.entries(inputs)) {
-            input.disabled = !current;
+            input.disabled = false;
             input.value = current?.palettes[key] || '';
         }
         const currentSelection = select.value;

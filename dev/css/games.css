@@ -748,6 +748,8 @@
 :root[data-x01-skin="modern"] .x01-input-row .btn {
     flex: 0 0 auto;
     border-radius: var(--radius-lg);
+    align-items: center;
+    justify-content: center;
 }
 
 :root[data-x01-skin="modern"] .input-display {
@@ -837,6 +839,12 @@
     transform: translateY(1px);
     background: color-mix(in srgb, var(--color-primary) 48%, var(--color-surface));
     color: var(--color-on-primary);
+}
+
+/* Light Arctic surfaces need dark primary ink on tinted quick/operator keys and checkout banner. */
+:root[data-theme="arctic"][data-x01-skin="modern"] #gameScreen:not([data-appearance-palette]) :is(.x01-quick-btn, .x01-num-btn[data-op], .checkout-suggestion),
+:root[data-x01-skin="modern"] #gameScreen[data-appearance-palette="arctic"] :is(.x01-quick-btn, .x01-num-btn[data-op], .checkout-suggestion) {
+    color: var(--color-primary-dark);
 }
 
 :root[data-x01-skin="modern"] .x01-bottom-row {

@@ -50,6 +50,12 @@
     color: var(--color-on-primary);
     border-color: var(--color-primary-light);
 }
+:root[data-theme="neon"] .dev-app-nav a[aria-current=page] {
+    color: var(--color-text-dark);
+}
+:root[data-theme="royal"] .dev-app-nav a[aria-current=page] {
+    background: var(--color-primary-dark);
+}
 .dev-app-nav a:hover:not([aria-current=page]) {
     background: var(--color-surface-elevated);
     border-color: var(--color-border-light);

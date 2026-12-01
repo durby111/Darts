@@ -8,6 +8,10 @@ const MARKS = ['theme', 'white', 'blue', 'red', 'yellow', 'green', 'purple'];
 const MAX_PRESETS = 20;
 const LEGACY_WALLPAPER_KEY = 'blakeout_wallpaper';
 const DEV_WALLPAPER_KEY = 'blakeout_dev_wallpaper_v1';
+const LEGACY_THEME_KEY = 'blakeout_theme';
+const LEGACY_SCORE_KEY = 'blakeout_x01_skin';
+const LEGACY_MENU_KEY = 'blakeout_dev_menu_style_v1';
+const LEGACY_MARKS_KEY = 'blakeout_dev_cricket_mark_color';
 export const isWallpaperImage = value => typeof value === 'string' && value.length <= 3_000_000
     && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
 const validPhotoId = value => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value);
@@ -112,8 +116,24 @@ export function setAppearanceOverride(key, value) {
     return update({ ...state, current: profile(current) });
 }
 
+function effectiveProfile() {
+    const existing = getAppearanceProfile();
+    if (existing) return existing;
+    let palette = 'blue', score = null, menu = 'current', marks = null;
+    try {
+        palette = known(localStorage.getItem(LEGACY_THEME_KEY), PALETTES) || 'blue';
+        score = known(localStorage.getItem(LEGACY_SCORE_KEY), SCORES);
+        menu = known(localStorage.getItem(LEGACY_MENU_KEY), MENUS) || 'current';
+        const savedMark = known(localStorage.getItem(LEGACY_MARKS_KEY), MARKS);
+        marks = savedMark && savedMark !== 'theme' ? savedMark : null;
+    } catch { /* unavailable storage falls back to safe defaults */ }
+    const wp = getDeviceWallpaper();
+    const wallpaper = wp.type === 'preset' ? wp.id : wp.type;
+    return profile({ palette, score, menu, marks, wallpaper });
+}
+
 export function setAppearancePalette(area, palette) {
-    const current = getAppearanceProfile();
+    const current = effectiveProfile();
     if (!current || !Object.hasOwn(AREAS, area)) return false;
     current.palettes[area] = palette;
     return update({ ...state, current: profile(current) });
@@ -123,13 +143,16 @@ export function listAppearancePresets() { return state.presets.map(item => item.
 
 export function saveAppearancePreset(name, overwrite = false) {
     const label = nameOf(name);
-    let value = getAppearanceProfile();
+    let value = effectiveProfile();
     if (!label || !value) return 'invalid';
     const found = state.presets.findIndex(item => item.name.toLowerCase() === label.toLowerCase());
     if (found !== -1 && !overwrite) return 'exists';
     if (found === -1 && state.presets.length >= MAX_PRESETS) return 'limit';
     let photos = state.photos;
-    const oldPhoto = value.wallpaper === 'custom' && !value.wallpaperPhoto ? getBoundWallpaperPhoto() : null;
+    const devicePhoto = getDeviceWallpaper();
+    const oldPhoto = value.wallpaper === 'custom' && !value.wallpaperPhoto
+        ? (getBoundWallpaperPhoto() || (devicePhoto.type === 'custom' ? devicePhoto.dataUrl : null))
+        : null;
     if (oldPhoto) {
         const id = Object.keys(photos).find(key => photos[key] === oldPhoto) ?? crypto.randomUUID();
         value = profile({ ...value, wallpaperPhoto: id });
