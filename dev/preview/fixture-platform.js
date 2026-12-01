@@ -100,6 +100,7 @@ export async function signOutAccount() {
 }
 export async function refreshAccount() { available(); return account; }
 export const isAccountLink = () => false;
+export const accountEmailLinkAvailable = () => false;
 export const pendingAccountEmail = () => '';
 const credentialsBlocked = async () => { throw Error('Real sign-in, credentials and email actions are disabled in this preview. Choose a sample scenario above.'); };
 export const registerAccount = credentialsBlocked;

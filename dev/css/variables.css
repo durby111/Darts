@@ -13,7 +13,8 @@
 
 /* === Default + Blue (Classic) === */
 :root,
-:root[data-theme="blue"] {
+:root[data-theme="blue"],
+[data-appearance-palette="blue"] {
     --color-primary: #0066cc;
     --color-primary-dark: #0052a3;
     --color-primary-light: #00aaff;
@@ -58,7 +59,8 @@
 /* === Crimson (Red) ===
    Deep blood red + rust + moss. Deliberately monochromatic-warm —
    no yellow / gold / coral that would read multicolored alongside it. */
-:root[data-theme="red"] {
+:root[data-theme="red"],
+[data-appearance-palette="red"] {
     --color-primary: #8b0000;
     --color-primary-dark: #4a0000;
     --color-primary-light: #b8252e;
@@ -92,10 +94,13 @@
     --color-accent: #b8252e;
     --color-accent-glow: rgba(184, 37, 46, 0.35);
     --bg-image-overlay: rgba(15, 4, 6, 0.85);
+    --color-on-primary: #ffffff;
+    --color-on-success: #ffffff;
 }
 
 /* === Neon (Cyan/Magenta) === */
-:root[data-theme="neon"] {
+:root[data-theme="neon"],
+[data-appearance-palette="neon"] {
     --color-primary: #00d4ff;
     --color-primary-dark: #008db3;
     --color-primary-light: #66e7ff;
@@ -129,6 +134,8 @@
     --color-accent: #ff2eb0;
     --color-accent-glow: rgba(0, 212, 255, 0.45);
     --bg-image-overlay: rgba(6, 6, 20, 0.85);
+    --color-on-primary: #ffffff;
+    --color-on-success: #ffffff;
 }
 
 /* ============================================
@@ -142,7 +149,8 @@
    ============================================ */
 
 /* === Sunburst — amber/yellow. Highest luminance hue on black. === */
-:root[data-theme="sunburst"] {
+:root[data-theme="sunburst"],
+[data-appearance-palette="sunburst"] {
     --color-primary: #ffb300;
     --color-primary-dark: #cc8f00;
     --color-primary-light: #ffd54d;
@@ -181,7 +189,8 @@
 }
 
 /* === Volt — electric lime. Peak scotopic visibility. === */
-:root[data-theme="volt"] {
+:root[data-theme="volt"],
+[data-appearance-palette="volt"] {
     --color-primary: #aaff00;
     --color-primary-dark: #7ec400;
     --color-primary-light: #ccff55;
@@ -220,7 +229,8 @@
 }
 
 /* === Inferno — bright orange/red. Warm, aggressive, readable. === */
-:root[data-theme="inferno"] {
+:root[data-theme="inferno"],
+[data-appearance-palette="inferno"] {
     --color-primary: #ff5500;
     --color-primary-dark: #cc4400;
     --color-primary-light: #ff8844;
@@ -259,7 +269,8 @@
 }
 
 /* === Miami — hot pink + cyan pop. === */
-:root[data-theme="miami"] {
+:root[data-theme="miami"],
+[data-appearance-palette="miami"] {
     --color-primary: #ff2ec4;
     --color-primary-dark: #c40e91;
     --color-primary-light: #ff7ad9;
@@ -298,7 +309,8 @@
 }
 
 /* === Grape — vivid violet. === */
-:root[data-theme="grape"] {
+:root[data-theme="grape"],
+[data-appearance-palette="grape"] {
     --color-primary: #b44bff;
     --color-primary-dark: #8a1fe0;
     --color-primary-light: #cf8aff;
@@ -337,7 +349,8 @@
 }
 
 /* === Aqua — bright teal/mint. === */
-:root[data-theme="aqua"] {
+:root[data-theme="aqua"],
+[data-appearance-palette="aqua"] {
     --color-primary: #00e5c3;
     --color-primary-dark: #00a88f;
     --color-primary-light: #55ffdf;
@@ -376,7 +389,8 @@
 }
 
 /* === Royal — bright cobalt blue, brighter than Classic. === */
-:root[data-theme="royal"] {
+:root[data-theme="royal"],
+[data-appearance-palette="royal"] {
     --color-primary: #2979ff;
     --color-primary-dark: #0d54cc;
     --color-primary-light: #74a7ff;
@@ -411,10 +425,12 @@
     --color-accent-glow: rgba(41, 121, 255, 0.55);
     --bg-image-overlay: rgba(0, 0, 0, 0.82);
     --color-on-success: #001500;
+    --color-on-primary: #ffffff;
 }
 
 /* === Shamrock — bright chalkboard green. === */
-:root[data-theme="shamrock"] {
+:root[data-theme="shamrock"],
+[data-appearance-palette="shamrock"] {
     --color-primary: #00e639;
     --color-primary-dark: #00a828;
     --color-primary-light: #5cff84;
@@ -454,7 +470,8 @@
 
 /* === Arctic — light theme. Near-white panels push the display's own
    luminance up: on a tablet this IS the brightness fallback. === */
-:root[data-theme="arctic"] {
+:root[data-theme="arctic"],
+[data-appearance-palette="arctic"] {
     --color-primary: #0057d8;
     --color-primary-dark: #003fa0;
     --color-primary-light: #3d84ff;
@@ -488,7 +505,19 @@
     --color-accent: #0057d8;
     --color-accent-glow: rgba(0, 87, 216, 0.3);
     --bg-image-overlay: rgba(238, 242, 247, 0.92);
+    --color-on-primary: #ffffff;
+    --color-on-success: #ffffff;
 }
+
+/* Unified bright fills use sufficiently dark label ink. Preserve the previously
+   shipped root palette for installations that have not opted in. */
+:root[data-appearance-unified][data-theme="neon"],
+[data-appearance-palette="neon"] {
+    --color-on-primary: #00161c;
+    --color-on-success: #00161c;
+}
+:root[data-appearance-unified][data-theme="royal"],
+[data-appearance-palette="royal"] { --color-on-primary: #030b17; }
 
 /* === Structural tokens — theme-agnostic === */
 :root {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blakeout-dev-v105-resume-slate-20261129';
+const CACHE_NAME = 'blakeout-dev-v106-app-appearance-20261130';
 const APP_SCOPE_PATH = new URL('./', self.location.href).pathname;
 const IS_DEV_SCOPE = APP_SCOPE_PATH.endsWith('/dev/');
 const NESTED_DEV_PATH = new URL('./dev/', self.location.href).pathname;
@@ -13,6 +13,8 @@ function isOwnPath(url) {
 }
 
 const ASSETS = [
+    './js/appearance-profile.js',
+    './css/appearance-profile.css',
     './js/menu-style.js',
     './js/menu-neon-revamp.js',
     './css/menu-style-picker.css',

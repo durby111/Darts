@@ -35,7 +35,7 @@ async def run():
     token = None
     try:
         async with async_playwright() as p:
-            browser = await p.chromium.launch(executable_path=shutil.which('google-chrome') or shutil.which('chromium'), headless=True)
+            browser = await p.chromium.launch(executable_path=os.environ.get('BLAKEOUT_CHROMIUM') or shutil.which('google-chrome') or shutil.which('chromium'), headless=True)
             unexpected = []
             async def route(r):
                 url = r.request.url
@@ -56,9 +56,10 @@ export function getAuth(app){const auth=actualGetAuth(app);
                         'firebase-firestore.js': 'export const getFirestore=()=>({});'
                     }.get(name)
                 elif url == base + '/dev/js/firebase-config.js':
-                    source = 'export const firebaseConfig=' + json.dumps({'apiKey':project,'projectId':project,'authDomain':'localhost'}) + ';'
-                elif url == base + '/dev/js/account-email-config.js':
-                    source = "export const ACCOUNT_EMAIL_SERVICE_URL='';"
+                    source = 'export const firebaseConfig=' + json.dumps({'apiKey':project,'projectId':'blakeout-darts-dev','authDomain':'blakeout-darts-dev.firebaseapp.com','appId':'1:901185136996:web:89d4f413520e66ff773271'}) + ';'
+                elif url == base + '/dev/js/account-provider-config.js':
+                    source = (ROOT / 'dev/js/account-provider-config.js').read_text().replace(
+                        'ACCOUNT_EMAIL_LINK_ENABLED = false', 'ACCOUNT_EMAIL_LINK_ENABLED = true')
                 if source is not None:
                     if url.startswith('https://www.gstatic.com/firebasejs/10.13.2/'):
                         source = source.replace("'/sdk.js'", json.dumps(base + '/sdk.js'))
@@ -111,15 +112,18 @@ export function getAuth(app){const auth=actualGetAuth(app);
             print('PASS actual platform + Auth SDK reset request, old-password rejection and new-password sign-in')
             # Complete the optional link on another browser context with the
             # real SDK; the emulator generates codes without delivering mail.
+            await b.evaluate('api.signOutAccount()')
             await b.evaluate('email=>api.sendAccountLink(email)', email)
             code = action_code(email, 'EMAIL_SIGNIN')
             await a.goto(base + '/sdk-session.html?mode=signIn&oobCode=' + code + '&apiKey=' + project)
             await initialize(a)
             assert await a.evaluate('email=>api.completeAccountLink(email).then(user=>user.uid)', email) == uid
             assert await a.evaluate('api.requireVerifiedAccount().uid') == uid
-            assert await a.evaluate('location.search') == ''
+            assert await a.evaluate('location.pathname + location.search') == '/dev/accounts/'
             token = await a.evaluate('api.getAccount().getIdToken()')
-            print('PASS actual platform + Auth SDK email-link completion on another browser context')
+            assert await b.evaluate('async args=>(await api.signInAccount(...args)).uid',
+                                    [email, replacement]) == uid
+            print('PASS actual platform + Auth SDK email-link on another browser preserves verified UID and password sign-in')
             assert not unexpected, unexpected
             await first.close()
             await second.close()

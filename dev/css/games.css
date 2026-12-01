@@ -1326,7 +1326,7 @@
 }
 
 /* Standard Cricket engines: black chalkboard, central red target rail and
-   yellow pending marks. Spanish/Minnesota retain their compact geometry. */
+   white marks by default. Spanish/Minnesota retain their compact geometry. */
 :root[data-scoreboard-mode="dc"] #gameScreen[data-scoreboard-family="cricket"] .cricket-main {
     padding: 4px 0;
     background: #000;
@@ -1353,7 +1353,13 @@
 
 :root[data-scoreboard-mode="dc"] #gameScreen[data-scoreboard-family="cricket"] .mark {
     --color-primary: var(--dc-red);
-    --color-pending: var(--dc-yellow);
+    --cricket-mark-default: #ffffff;
+    --color-pending: var(--cricket-mark-color, var(--cricket-mark-default));
+}
+
+:root[data-scoreboard-mode="dc"] #gameScreen[data-scoreboard-family="cricket"] .mark.pending {
+    outline: 1px dashed var(--color-pending);
+    outline-offset: -2px;
 }
 
 :root[data-scoreboard-mode="dc"] #gameScreen[data-scoreboard-family="cricket"] .cricket-buttons,
@@ -1618,7 +1624,8 @@
 
 :root[data-scoreboard-mode="dc"] #gameScreen[data-scoreboard-family="cricket"] .team-cricket-mark-cell .mark {
     --color-primary: var(--dc-red);
-    --color-pending: var(--dc-yellow);
+    --cricket-mark-default: #ffffff;
+    --color-pending: var(--cricket-mark-color, var(--cricket-mark-default));
 }
 
 :root[data-scoreboard-mode="dc"] #gameScreen[data-scoreboard-family="cricket"] .team-cricket-target-buttons {

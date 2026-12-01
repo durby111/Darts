@@ -1,0 +1,98 @@
+/* DEV-only app-wide appearance controls. */
+.appearance-hint,
+.appearance-status {
+    font-size: .875rem;
+    line-height: 1.5;
+    color: var(--color-text-muted);
+    margin: .35rem 0 .75rem;
+}
+.appearance-status:empty { display: none; }
+.appearance-status:not(:empty) { color: var(--color-text); }
+.appearance-details {
+    margin-block: .65rem;
+    padding: 0 .7rem;
+    border: 1px solid var(--color-border-light);
+    border-radius: 10px;
+    background: var(--color-surface-alt);
+}
+.appearance-details summary {
+    min-height: 44px;
+    padding-block: .65rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.appearance-areas, .appearance-preset-controls {
+    display: grid;
+    gap: .5rem;
+    padding-block-end: .75rem;
+}
+.appearance-areas label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: .5rem;
+    align-items: center;
+}
+.appearance-panel :is(select, input) {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+    border-radius: 8px;
+    padding-inline: .5rem;
+    border: 1px solid var(--color-border-light);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+}
+.appearance-preset-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.appearance-preset-row input { flex: 1 1 8rem; }
+.appearance-preset-row button { flex: 1 0 auto; min-height: 44px; }
+.appearance-panel :is(summary, input, select, button):focus-visible,
+#settingsCloseBtn:focus-visible {
+    outline: 3px solid var(--color-primary-light);
+    outline-offset: 2px;
+}
+#settingsModal .modal-content { scroll-padding-bottom: 72px; }
+html[data-appearance-unified] #settingsModal > .modal-content > #settingsCloseBtn {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    flex: none;
+}
+html[data-appearance-unified] #settingsModal #settingsCloseBtn {
+    min-height: 48px;
+    background: var(--color-primary);
+    color: var(--color-on-primary, white);
+    border-color: var(--color-primary-light);
+    font-weight: 800;
+    box-shadow: 0 0 0 3px var(--color-surface), 0 5px 12px var(--color-accent-glow);
+}
+html[data-appearance-unified] .setup-screen #startGameBtn {
+    background: var(--color-primary);
+    border-color: var(--color-primary-light);
+    color: var(--color-on-primary, white);
+    box-shadow: 0 3px 12px var(--color-accent-glow);
+}
+html[data-appearance-unified] .setup-screen #startGameBtn:hover:not(:disabled) { filter: brightness(1.12); }
+/* Computed custom properties have to be rebound inside palette overrides. */
+html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal)[data-appearance-palette] {
+    --nmr-surface: var(--color-surface);
+    --nmr-surface-alt: var(--color-surface-alt);
+    --nmr-surface-raised: var(--color-surface-elevated);
+    --nmr-bg: var(--color-bg);
+    --nmr-ink: var(--color-text);
+    --nmr-muted: color-mix(in srgb, var(--color-text) 74%, var(--color-surface));
+    --nmr-line: color-mix(in srgb, var(--color-text) 14%, transparent);
+    --nmr-line-strong: color-mix(in srgb, var(--color-text) 26%, transparent);
+    --nmr-accent: var(--color-primary-light);
+    --nmr-primary: var(--color-primary);
+    --nmr-on-primary: var(--color-on-primary);
+    --nmr-success: var(--color-success);
+    --nmr-on-success: var(--color-on-success);
+    --nmr-undo: var(--color-undo);
+    --nmr-danger: var(--color-danger);
+    --nmr-danger-bg: color-mix(in srgb, var(--color-danger) 16%, var(--color-surface-alt));
+    --nmr-danger-border: color-mix(in srgb, var(--color-danger) 56%, var(--color-text));
+    --nmr-danger-ink: color-mix(in srgb, var(--color-danger) 24%, var(--color-text));
+    --nmr-focus: var(--color-primary-light);
+}

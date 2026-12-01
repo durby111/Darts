@@ -1829,7 +1829,7 @@ async def test_support_link(page):
                     height:box.height, width:box.width};
         }
     """)
-    assert style["display"].startswith("inline-flex"), style
+    assert style["display"] in ("inline-flex", "flex"), style
     assert style["background"] != "none", "tip button needs its own fill, not link text"
     assert style["height"] >= 44, f"tap target too small: {style}"
     assert style["radius"] >= 12, f"button should be a pill, not a link: {style}"
@@ -1840,6 +1840,18 @@ async def test_support_link(page):
     cash_links = await page.eval_on_selector_all(
         "#setupScreen a[href*='cash.app']", "els => els.map(e => e.id)")
     assert cash_links == ["supportBtn"], f"duplicate/legacy cash links: {cash_links}"
+    venmo = page.locator(".setup-support-actions #supportVenmoBtn")
+    assert await venmo.count() == 1 and await venmo.is_visible()
+    assert await venmo.get_attribute("href") == "https://venmo.com/u/Durby111"
+    assert await venmo.get_attribute("target") == "_blank"
+    assert {"noopener", "noreferrer"} <= set((await venmo.get_attribute("rel")).split())
+    for width in (900, 360):
+        await page.set_viewport_size({"width": width, "height": 750})
+        for item in (button, venmo):
+            box = await item.bounding_box()
+            assert box and box["height"] >= 44, (width, box)
+            assert 0 <= box["x"] and box["x"] + box["width"] <= width, (width, box)
+    await page.set_viewport_size({"width": 900, "height": 1600})
     return {"href": href, "style": style}
 
 

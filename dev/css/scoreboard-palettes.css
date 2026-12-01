@@ -3,7 +3,7 @@
    component's own stylesheet. Modern and Classic keep the selected theme.
    Existing scorer colors and mode/family gates are intentionally unchanged. */
 
-:root[data-scoreboard-mode="dot-better"] .platform-page,
+:root:not([data-appearance-unified])[data-scoreboard-mode="dot-better"] .platform-page,
 :root[data-scoreboard-mode="dot-better"] #gameScreen[data-scoreboard-family],
 :root[data-scoreboard-mode="dot-better"]:has(#gameScreen[data-scoreboard-family]) :is(#winnerModal, #chicagoLegModal, #game121SummaryModal) {
     --color-bg: #14191f;
@@ -31,7 +31,7 @@
 }
 
 :root[data-scoreboard-mode="dc"] #gameScreen[data-scoreboard-family],
-:root[data-scoreboard-mode="dc"] .platform-page {
+:root:not([data-appearance-unified])[data-scoreboard-mode="dc"] .platform-page {
     --dc-red: #ba0014;
     --dc-red-dark: #76000f;
     --dc-yellow: #fff000;
@@ -44,7 +44,7 @@
 
 /* DC's scorer uses its own named palette. Map those same colors onto the
    shared component vocabulary only for standalone feature pages. */
-:root[data-scoreboard-mode="dc"] .platform-page {
+:root:not([data-appearance-unified])[data-scoreboard-mode="dc"] .platform-page {
     --color-bg: var(--dc-bg);
     --color-surface: var(--dc-bg);
     --color-surface-alt: var(--dc-bg);
@@ -63,7 +63,7 @@
     --color-danger: var(--dc-red);
 }
 
-:root[data-scoreboard-mode="dot-better"] .platform-page {
+:root:not([data-appearance-unified])[data-scoreboard-mode="dot-better"] .platform-page {
     --color-accent: var(--color-primary-light);
 }
 

@@ -3,13 +3,12 @@ import { explainRevisionDenial } from './transaction-conflict.js';
 import { encodeResultLedger, decodeResultLedger } from './result-payload.js';
 // Dev accounts deliberately use a named app, never the scorer's anonymous auth.
 import { BACKEND_KEY, assertDevConfig, requireCurrentBackend } from './backend-context.js';
-import { ACCOUNT_PROVIDERS, ACCOUNT_PROVIDER_PROJECT } from './account-provider-config.js';
+import { ACCOUNT_PROVIDERS, ACCOUNT_PROVIDER_PROJECT, ACCOUNT_EMAIL_LINK_ENABLED } from './account-provider-config.js';
 
 export const GUEST_SIGNUP_AVAILABLE = false;
 
 const SDK_BASE = 'https://www.gstatic.com/firebasejs/10.13.2';
 const APP_NAME = 'blakeout-darts-dev-accounts';
-const EMAIL_KEY = 'blakeout_darts_dev_email_link';
 const CASUAL_GAME_PATTERN = /^(301|501|701|801|901|1101|1501|cricket|spanish|minnesota|chaos|quickie|cutthroat|wildcard|hammer|teamhammer|chicago|121|baseball|bermuda|golf|shanghai|countup|gotcha|sharktank|tictactoe|robinhood|doubledown|teamcricket)$/;
 const COLLECTIONS = Object.freeze({
     profiles: 'blakeoutDevProfiles',
@@ -88,12 +87,12 @@ export function requireVerifiedAccount() {
     return user;
 }
 
-export function isAccountLink() {
-    return false; // Email-link sign-in is not enabled on this isolated backend.
+export function accountEmailLinkAvailable() {
+    return ACCOUNT_EMAIL_LINK_ENABLED === true && auth?.app?.options?.projectId === ACCOUNT_PROVIDER_PROJECT;
 }
 
-export function pendingAccountEmail() {
-    try { return localStorage.getItem(EMAIL_KEY) || ''; } catch { return ''; }
+export function isAccountLink() {
+    return accountEmailLinkAvailable() && authSDK.isSignInWithEmailLink(auth, location.href);
 }
 
 function accountEmail(email) {
@@ -260,7 +259,13 @@ async function verifyAccountEmail(user) {
 export async function resetAccountPassword(email) {
     await initPlatform();
     email = accountEmail(email);
-    await authSDK.sendPasswordResetEmail(auth, email, accountReturnSettings());
+    try {
+        await authSDK.sendPasswordResetEmail(auth, email, accountReturnSettings());
+    } catch (error) {
+        // Keep the outcome indistinguishable for an address with no password
+        // account, including projects that have not enabled enumeration protection.
+        if (error?.code !== 'auth/user-not-found') throw error;
+    }
 }
 
 export async function refreshAccount() {
@@ -289,12 +294,30 @@ export async function refreshAccount() {
     return refresh.promise;
 }
 
-export async function sendAccountLink() {
-    throw new Error('Email-link sign-in is unavailable for this DEV project. Use email and password.');
+export async function sendAccountLink(email) {
+    if (!ACCOUNT_EMAIL_LINK_ENABLED) throw new Error('Email-link sign-in is unavailable.');
+    await initPlatform();
+    if (!accountEmailLinkAvailable() || getAccount()) {
+        throw new Error('Email-link sign-in is unavailable. Use an existing sign-in method or reset your password.');
+    }
+    await authSDK.sendSignInLinkToEmail(auth, accountEmail(email), {
+        ...accountReturnSettings(), handleCodeInApp: true
+    });
 }
 
-export async function completeAccountLink() {
-    throw new Error('Old email sign-in links cannot be used with this DEV project. Use email and password.');
+export async function completeAccountLink(email, options) {
+    if (!ACCOUNT_EMAIL_LINK_ENABLED) throw new Error('Email-link sign-in is unavailable.');
+    await initPlatform();
+    if (!isAccountLink() || getAccount()) throw new Error('No usable sign-in link. Sign out before switching accounts.');
+    const address = accountEmail(email);
+    await signInPersistence(options);
+    if (!isAccountLink() || getAccount()) throw new Error('Sign-in state changed. Open the original link and try again.');
+    const credential = await authSDK.signInWithEmailLink(auth, address, location.href);
+    requireAccountSession(credential.user);
+    // Remove redeemed authorization data without navigating or storing it.
+    const clean = new URL('../accounts/', import.meta.url);
+    try { history.replaceState(history.state, '', clean.pathname); } catch { /* Authentication already succeeded. */ }
+    return credential.user;
 }
 
 export async function signOutAccount() {

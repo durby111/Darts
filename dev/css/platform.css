@@ -200,3 +200,18 @@ body.platform-page { margin: 0; background: var(--color-bg); color: var(--color-
     .platform-card { padding: var(--space-lg); }
     .platform-header { padding: var(--space-lg); }
 }
+
+/* A unified profile supplies the same header colors as its app surfaces. */
+html[data-appearance-unified] .platform-page {
+    --platform-button-bg: var(--color-primary);
+    --platform-button-ink: var(--color-on-primary);
+    --platform-backdrop: var(--bg-image-overlay);
+}
+html[data-appearance-unified] .platform-header {
+    background: linear-gradient(110deg, var(--color-surface-elevated), var(--color-surface));
+    border-color: var(--color-border);
+}
+html[data-appearance-unified] .platform-header .platform-brand { color: var(--color-text); }
+html[data-appearance-unified] .platform-brand-subtitle { color: var(--color-accent); }
+html[data-appearance-unified] .platform-page[data-appearance-palette]:not([data-appearance-palette="arctic"]) { color-scheme: dark; }
+html[data-appearance-unified] .platform-page[data-appearance-palette="arctic"] { color-scheme: light; }

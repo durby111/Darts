@@ -13,6 +13,7 @@ import { getGame } from './registry.js';
 const STYLE_ID = 'neon-revamp';
 
 const STYLE_DESCRIPTIONS = {
+    inherit: 'Use the app theme and its shared menu layout',
     current: 'Original BlakeOut menu',
     fable52: 'Brass Wire dark green & gold',
     astra62: 'Oche Line light paper sheet',
@@ -588,6 +589,13 @@ function renderSettingsMenuStyleRadios() {
     select.setAttribute('aria-hidden', 'true');
 
     const currentValue = select.value;
+    const signature = JSON.stringify([currentValue, [...select.options].map(opt => [opt.value, opt.textContent])]);
+    // Opening the sheet can request a second render on the next animation frame.
+    // Keep existing controls when nothing changed so it cannot remove the
+    // target between pointer down and click, or steal keyboard focus.
+    if (settingsRadioGroupEl.dataset.visualSignature === signature) return;
+    settingsRadioGroupEl.dataset.visualSignature = signature;
+    const focused = document.activeElement?.dataset.menuStyleChoice;
     const items = [...select.options].map(opt => {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -616,6 +624,7 @@ function renderSettingsMenuStyleRadios() {
         return btn;
     });
     settingsRadioGroupEl.replaceChildren(...items);
+    if (focused) items.find(item => item.dataset.menuStyleChoice === focused)?.focus({ preventScroll: true });
 }
 
 function removeSettingsMenuStyleRadios() {
@@ -700,7 +709,7 @@ function mountMidGameSettingsChrome() {
 
     // Keep Menu Style at the bottom of settings (above the Done/Back to Game button)
     // without moving section.menu-style-picker out of lastElementChild.
-    if (picker && doneBtn) {
+    if (picker && doneBtn && !document.documentElement.hasAttribute('data-appearance-unified')) {
         if (!settingsStyleCardEl) {
             settingsStyleCardEl = document.createElement('div');
             settingsStyleCardEl.className = 'nmr-settings-style-card';
@@ -1072,6 +1081,14 @@ export function initNeonMenuRevamp() {
     }, true);
 
     document.addEventListener('menustylechange', syncRevampState);
+    document.addEventListener('appearanceprofilechange', () => {
+        if (!document.documentElement.hasAttribute('data-appearance-unified')) return;
+        const done = byId('settingsCloseBtn');
+        const content = byId('settingsModal')?.querySelector('.modal-content');
+        const picker = content?.querySelector(':scope > .menu-style-picker');
+        if (picker && done && picker.contains(done)) picker.before(done);
+        if (mounted) syncRevampState();
+    });
     document.addEventListener('scorerRestored', () => {
         if (mounted && gameMenuDialogActive) {
             updateMatchHeader();

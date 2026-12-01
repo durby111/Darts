@@ -21,6 +21,7 @@
     and Dot Better also style Cricket-family boards.
    ============================================ */
 
+import { getAppearanceProfile, setAppearanceOverride } from './appearance-profile.js';
 import { showModal, hideModal } from './ui.js';
 import { SCORE_SKINS, getScoreSkin, saveScoreSkin, applyScoreAppearance } from './score-appearance.js';
 export { SCORE_SKINS, getScoreSkin } from './score-appearance.js';
@@ -51,6 +52,19 @@ function applyMarkColor(value) {
 // --- Wallpaper state ---
 
 function getWallpaper() {
+    const profile = getAppearanceProfile();
+    if (profile) {
+        const value = profile.wallpaper;
+        if (value === 'custom') {
+            try {
+                const custom = JSON.parse(localStorage.getItem(WALLPAPER_KEY));
+                if (custom?.type === 'custom' && custom.dataUrl) return custom;
+            } catch { /* uploaded wallpaper is not available on this device */ }
+        }
+        if (value === 'default') return { type: 'default' };
+        if (WALLPAPER_PRESETS.some(item => item.id === value)) return { type: 'preset', id: value };
+        return { type: 'none' };
+    }
     try {
         const raw = localStorage.getItem(WALLPAPER_KEY);
         if (raw) return JSON.parse(raw);
@@ -59,8 +73,13 @@ function getWallpaper() {
 }
 
 function saveWallpaper(wp) {
+    if (getAppearanceProfile() && wp.type !== 'custom') {
+        setAppearanceOverride('wallpaper', wp.type === 'preset' ? wp.id : wp.type);
+        return true;
+    }
     try {
         localStorage.setItem(WALLPAPER_KEY, JSON.stringify(wp));
+        if (getAppearanceProfile()) setAppearanceOverride('wallpaper', 'custom');
         return true;
     } catch {
         // QuotaExceeded — usually a too-large custom image.
@@ -160,8 +179,10 @@ function setScoreSkin(skin) {
 function renderScoreSkinChoices() {
     const row = el('scoreSkinChoices');
     if (!row) return;
-    const current = getScoreSkin();
-    row.innerHTML = SCORE_SKINS.map(s => `
+    const profile = getAppearanceProfile();
+    const current = profile ? (profile.score || 'inherit') : getScoreSkin();
+    const choices = profile ? [{ id: 'inherit', label: 'Follow app theme', desc: 'Shared colors and layout' }, ...SCORE_SKINS] : SCORE_SKINS;
+    row.innerHTML = choices.map(s => `
         <button type="button" class="score-skin-choice${s.id === current ? ' active' : ''}"
                 data-score-skin="${s.id}" aria-pressed="${s.id === current}">
             <span class="score-skin-label">${s.label}</span>
@@ -182,12 +203,21 @@ export function openSettingsModal() {
 export function initSettings() {
     applyWallpaper();
     applyScoreSkin();
-    let markColor = 'theme';
-    try { markColor = localStorage.getItem(MARK_COLOR_KEY) || 'theme'; } catch { /* optional preference */ }
-    applyMarkColor(markColor);
+    function getSelectedMarkColor() {
+        const profile = getAppearanceProfile();
+        if (profile) return profile.marks || 'theme';
+        try { return localStorage.getItem(MARK_COLOR_KEY) || 'theme'; } catch { return 'theme'; }
+    }
+    applyMarkColor(getSelectedMarkColor());
     el('cricketMarkColor')?.addEventListener('change', event => {
         const selected = applyMarkColor(event.target.value);
-        try { localStorage.setItem(MARK_COLOR_KEY, selected); } catch { /* usable for this session */ }
+        if (getAppearanceProfile()) setAppearanceOverride('marks', selected === 'theme' ? null : selected);
+        else try { localStorage.setItem(MARK_COLOR_KEY, selected); } catch { /* usable for this session */ }
+    });
+    document.addEventListener('appearanceprofilechange', () => {
+        applyWallpaper();
+        applyScoreSkin();
+        applyMarkColor(getSelectedMarkColor());
     });
 
     const setupBtn = el('settingsBtnSetup');

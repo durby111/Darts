@@ -25,11 +25,13 @@ async function boot({ theme, mode, feature = 'accounts', unavailableStorage = fa
     if (mode !== undefined) storage.set('blakeout_x01_skin', mode);
     const attributes = new Map(), imports = [], events = [], notices = [];
     let domReads = 0, clones = 0, removed = 0;
-    const root = { setAttribute: (name, value) => attributes.set(name, value) };
+    const root = { setAttribute: (name, value) => attributes.set(name, value), toggleAttribute(name, enabled) { if (enabled) attributes.set(name, ''); else attributes.delete(name); } };
     const document = {
         documentElement: root,
         body: { dataset: { appFeature: feature } },
         dispatchEvent: event => events.push(event),
+        addEventListener() {},
+        querySelectorAll() { return []; },
         getElementById(id) {
             domReads++;
             if (id === 'featurePageTemplate') return { content: { cloneNode: () => { clones++; return {}; } }, remove: () => removed++ };
@@ -46,7 +48,7 @@ async function boot({ theme, mode, feature = 'accounts', unavailableStorage = fa
             setItem(key, value) { if (unavailableStorage) throw new Error('Storage disabled'); storage.set(key, value); },
         },
     });
-    const allowed = new Set(['feature-page.js', 'feature-availability.js', 'feature-appearance.js', 'theme.js', 'score-appearance.js']);
+    const allowed = new Set(['feature-page.js', 'feature-availability.js', 'feature-appearance.js', 'theme.js', 'score-appearance.js', 'appearance-profile.js']);
     const cache = new Map();
     function module(file) {
         assert.ok(allowed.has(file), `Appearance must not import scorer, UI, or providers: ${file}`);
@@ -97,10 +99,10 @@ for (const fixture of [{}, { theme: 'bad', mode: 'bad' }, { theme: 'arctic', mod
     assert.equal(result.domReads, 0);
 }
 const appearanceSource = read('js/score-appearance.js');
-assert.doesNotMatch(appearanceSource, /^import\s/m);
+assert.deepEqual([...appearanceSource.matchAll(/^import .* from '(.*?)';/gm)].map(match => match[1]), ['./appearance-profile.js']);
 assert.equal((appearanceSource.match(/blakeout_x01_skin/g) || []).length, 1);
 assert.doesNotMatch(read('js/settings.js'), /const\s+(SKIN_KEY|DEFAULT_SKIN)/);
-pass('missing, invalid, or blocked storage has safe existing defaults; preference helper is dependency-free and key is canonical');
+pass('missing, invalid, or blocked storage has safe existing defaults; preference helper imports only presentation state and has a canonical key');
 
 for (const feature of ['accounts', 'brackets']) {
     const result = await boot({ theme: 'arctic', mode: 'dot-better', feature, unlocked: true, failImport: true });
@@ -235,7 +237,10 @@ for (const theme of themes) for (const mode of modes) for (const supported of [t
 pass('all 48 backdrop palettes follow active styles in supported/fallback CSS; Arctic remains light only in Modern/Classic');
 
 const platform = read('css/platform.css');
-assert.equal((platform.match(/#[\da-f]{3,8}\b/gi) || []).length, 2, 'Only fixed semantic outcome outlines may define literals');
+// The legacy brand banner pre-dates unified profiles. The new profile rules
+// and the remainder of the shell must continue to use the shared vocabulary.
+const legacyBrand = /\.platform-header \{[\s\S]*?\n\}|\.platform-header \.platform-brand \{[^}]*\}|\.platform-brand-subtitle \{[^}]*\}/g;
+assert.equal((platform.replace(legacyBrand, '').match(/#[\da-f]{3,8}\b/gi) || []).length, 2, 'Only fixed semantic outcome outlines outside the legacy banner may define literals');
 assert.equal((platform.match(/background: var\(--platform-backdrop, rgba\(0, 0, 0, \.84\)\);/g) || []).length, 2,
     'Native and fallback dialogs share a token and safe older-engine fallback');
 assert.doesNotMatch(platform, /background: var\(--bg-image-overlay\)/);

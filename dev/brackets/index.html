@@ -71,12 +71,19 @@
             </form>
         </details>
         <section id="directory" class="platform-card" aria-label="Tournament directory">
-            <h2>Current tournaments</h2><div id="currentList" class="tournament-list"></div>
+            <h2 id="directoryHeading" tabindex="-1">Current tournaments</h2><div id="currentList" class="tournament-list"></div>
             <details><summary>History · completed tournaments</summary><div id="historyList" class="tournament-list"></div></details>
         </section>
         <article id="tournament" hidden>
             <section class="platform-card">
-                <h2 id="tournamentTitle"></h2>
+                <h2 id="tournamentTitle" tabindex="-1"></h2>
+                <nav class="tournament-jumps" aria-label="Tournament sections">
+                    <button type="button" data-tournament-jump="directoryHeading">All tournaments</button>
+                    <button type="button" data-tournament-jump="rosterHeading" hidden>Roster setup</button>
+                    <button type="button" data-tournament-jump="paymentHeading" hidden>Payments</button>
+                    <button type="button" data-tournament-jump="formatHeading" hidden>Game formats</button>
+                    <button type="button" data-tournament-jump="bracketHeading">Bracket</button>
+                </nav>
                 <p id="tournamentMeta"></p>
                 <p id="champion" hidden></p>
                 <p id="spectatorNote" hidden>Public view: registered names, teams and bracket only. Join immediately with your verified profile or as a tournament-only guest while registration is open. The organizer pairs teams and manages check-in.</p>
@@ -103,7 +110,7 @@
                 <div id="publicTeams" class="public-teams"></div>
             </section>
             <section id="rosterPanel" class="platform-card" hidden>
-                <h2>Organizer roster</h2>
+                <h2 id="rosterHeading" tabindex="-1">Organizer roster</h2>
                 <p id="rosterSummary" aria-live="polite"></p>
                 <p id="rosterWarning" aria-live="polite" hidden></p>
                 <p>Use one matching team number for both partners. Save all rows together; swaps between full teams are allowed. Every player needs a name and a valid team assignment. Paid and checked-in flags are tracking only and never block play. Start saves the current roster draft.</p>
@@ -115,14 +122,24 @@
                         <button type="submit">Add to draft roster</button>
                     </form>
                     <form id="rosterForm">
-                        <p>Use the row arrows to arrange the draft without changing team numbers. Column checkboxes set or clear that flag for every draft row, including standby players. Save all roster changes when ready.</p>
-                        <div class="roster-scroll">
-                            <table class="roster-table">
-                                <thead><tr><th scope="col">#</th><th scope="col">Display name</th><th scope="col">Team number</th><th scope="col"><label>Paid<input type="checkbox" data-bulk-field="paid" aria-label="Paid for all roster players"></label></th><th scope="col"><label>Checked in<input type="checkbox" data-bulk-field="checkedIn" aria-label="Checked in for all roster players"></label></th><th scope="col"><label>Standby<input type="checkbox" data-bulk-field="standby" aria-label="Standby for all roster players"></label></th><th scope="col">Order</th><th scope="col">Remove</th></tr></thead>
+                        <p id="rosterSortHelp">Tap a column to sort the view without changing the draw. Choose # to return to draft order and move rows.</p>
+                        <p>Column checkboxes set or clear that flag for every draft row, including standby players.</p>
+                        <div class="roster-scroll" role="region" tabindex="0" aria-label="Scrollable tournament roster">
+                            <table class="roster-table" aria-label="Tournament roster" aria-describedby="rosterSortHelp">
+                                <thead><tr>
+                                    <th scope="col" aria-sort="ascending"><button type="button" data-roster-sort="order" aria-label="Draft order">#<span aria-hidden="true"> ↑</span></button></th>
+                                    <th scope="col"><button type="button" data-roster-sort="name">Display name<span aria-hidden="true"></span></button></th>
+                                    <th scope="col"><button type="button" data-roster-sort="tag">Team number<span aria-hidden="true"></span></button></th>
+                                    <th scope="col"><button type="button" data-roster-sort="paid">Paid<span aria-hidden="true"></span></button><input type="checkbox" data-bulk-field="paid" aria-label="Paid for all roster players"></th>
+                                    <th scope="col"><button type="button" data-roster-sort="checkedIn">Checked in<span aria-hidden="true"></span></button><input type="checkbox" data-bulk-field="checkedIn" aria-label="Checked in for all roster players"></th>
+                                    <th scope="col"><button type="button" data-roster-sort="standby">Standby<span aria-hidden="true"></span></button><input type="checkbox" data-bulk-field="standby" aria-label="Standby for all roster players"></th>
+                                    <th scope="col">Order</th><th scope="col">Remove</th>
+                                </tr></thead>
                                 <tbody id="rosterRows"></tbody>
                             </table>
                         </div>
                         <div class="platform-actions">
+                            <button id="clearTeamNumbers" type="button">Clear all team numbers</button>
                             <button id="drawPartners" type="button">Blind draw partners</button>
                             <button id="saveRoster" type="submit">Save all roster changes</button>
                             <button id="startTournament" type="button" aria-describedby="draftStatus blockers">Start &amp; lock tournament</button>
@@ -137,12 +154,12 @@
                 <ul id="blockers"></ul>
             </section>
             <section id="paymentPanel" class="platform-card" hidden>
-                <h2>Organizer payments</h2>
+                <h2 id="paymentHeading" tabindex="-1">Organizer payments</h2>
                 <p>Paid status is tracking only. Changes save immediately; players, teams and match results stay locked.</p>
                 <div id="paymentRows"></div>
             </section>
             <section id="formatPanel" class="platform-card" hidden>
-                <h2>Games and match lengths</h2>
+                <h2 id="formatHeading" tabindex="-1">Games and match lengths</h2>
                 <p>The event game is the default. A match override takes priority over its round, then its bracket. Played matches and matches with scoring in progress cannot change format.</p>
                 <p id="formatSummary"></p>
                 <form id="formatForm" class="bracket-fields">
@@ -173,7 +190,7 @@
                 <div id="diagram" class="diagram-viewport" tabindex="0" role="region" aria-label="Connected tournament bracket" aria-describedby="diagramInstructions"></div>
             </section>
             <section id="resultPanel" class="platform-card" hidden>
-                <h2 id="resultHeading"></h2>
+                <h2 id="resultHeading" tabindex="-1"></h2>
                 <p id="resultNames"></p>
                 <p class="platform-notice">Manual entry records the match result only. It does not create per-dart or lifetime player statistics, or change statistics previously captured by the scorer.</p>
                 <button id="launchScorer" type="button">Launch scorer</button>

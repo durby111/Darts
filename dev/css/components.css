@@ -564,6 +564,14 @@
     font-size: var(--font-sm);
 }
 
+.setup-support-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin: var(--space-md) 0 var(--space-sm);
+}
+
 /* "Buy me a Monster" tip button — the Buy-Me-a-Coffee/Ko-fi convention, but
     energy-drink themed and pointed at Cash App. Deliberately keeps its own amber
    brand colours in every theme so it stays instantly recognisable. */
@@ -572,9 +580,9 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-sm);
-    margin: var(--space-md) auto var(--space-sm);
-    padding: 9px var(--space-lg);
-    min-height: 48px;
+    margin: 0;
+    padding: 7px var(--space-md);
+    min-height: 44px;
     border-radius: var(--radius-pill);
     background: linear-gradient(180deg, #ffd75e 0%, #f5a623 100%);
     border: 1px solid rgba(0, 0, 0, 0.28);
@@ -585,6 +593,19 @@
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
     transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.support-btn:focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 3px;
+}
+
+.support-btn--venmo,
+.support-btn--venmo:hover,
+.support-btn--venmo:active {
+    background: linear-gradient(180deg, #176cce 0%, #1154a6 100%);
+    box-shadow: 0 3px 10px rgba(17, 84, 166, 0.38);
+    color: #fff;
 }
 
 .support-btn:hover {

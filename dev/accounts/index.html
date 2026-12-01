@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
     <title>Accounts · BlakeOut DEV</title>
     <link rel="stylesheet" href="../css/variables.css">
     <link rel="stylesheet" href="../css/scoreboard-palettes.css">
@@ -45,7 +46,7 @@
         <p id="accountStatus" class="platform-notice" role="status" aria-live="polite">Connecting to Firebase…</p>
         <section class="platform-card" id="signInPanel">
             <h2>Sign in or create an account</h2>
-            <p>Entering a name or email alone never gives someone else’s account or records. New accounts must verify their email before accessing profiles, records, or organizer actions.</p>
+            <p>Use the email address you originally signed up with, not your display name. Your profile and recorded matches stay with that account. New accounts must verify their email before accessing records.</p>
             <form id="passwordForm">
                 <label for="accountEmail">Your email</label>
                 <input id="accountEmail" name="email" type="email" autocomplete="email" required maxlength="254">
@@ -57,9 +58,18 @@
                 <div class="platform-actions">
                     <button id="passwordSignIn" type="submit" disabled>Sign in</button>
                     <button id="passwordRegister" type="button" disabled>Create account</button>
-                    <button id="passwordReset" type="button" disabled>Reset password</button>
                 </div>
             </form>
+            <details id="recoveryPanel">
+                <summary>Forgot your password or username?</summary>
+                <p>Your email address is your sign-in name. If you originally used Google, choose Continue with Google using that same account. Don’t create a new account to recover existing records.</p>
+                <form id="recoveryForm">
+                    <label for="recoveryEmail">Email used for your existing account</label>
+                    <input id="recoveryEmail" name="email" type="email" autocomplete="email" required maxlength="254">
+                    <button id="passwordReset" type="submit" disabled>Send password reset email</button>
+                </form>
+                <p>Open the reset link in your inbox, set a new password, then return here to sign in. If you’re not sure which email you used, check the inboxes you own for an earlier BlakeOut account message.</p>
+            </details>
             <div id="providerSignInPanel" aria-describedby="providerSignInHint">
                 <div class="platform-actions">
                     <button id="googleSignIn" type="button" disabled>Continue with Google</button>
@@ -69,13 +79,13 @@
                 <p id="providerSignInHint">Google and Apple sign-in are not enabled for DEV yet.</p>
                 <p>Provider sign-in uses your Firebase player ID. This app does not merge accounts or records by matching email addresses. Linking accounts requires a separate consent flow.</p>
             </div>
-            <details id="emailLinkPanel">
-                <summary>Optional email-link sign-in</summary>
-                <p>Email-link sign-in is unavailable for this DEV pilot. Use email and password; verification and password-reset emails use Firebase.</p>
+            <details id="emailLinkPanel" hidden>
+                <summary>Sign in with an email link</summary>
+                <p>Open the one-time link and enter the same email to finish signing in. Use the email tied to your player account to keep your history.</p>
                 <form id="emailForm">
                     <label for="linkEmail">Email for this sign-in link</label>
                     <input id="linkEmail" name="linkEmail" type="email" autocomplete="email" required maxlength="254">
-                    <button id="sendLink" type="submit" disabled>Send optional sign-in link</button>
+                    <button id="sendLink" type="submit" disabled>Send sign-in link</button>
                     <button id="completeLink" type="button" hidden>Complete email sign-in</button>
                 </form>
                 <p id="linkHelp" hidden>Enter the same email address that received this link, then complete sign-in. This also works on a different device.</p>
@@ -117,7 +127,7 @@
         <details class="platform-card">
             <summary>Firebase setup and DEV data</summary>
             <p>This account pilot uses the separate blakeout-darts-dev Firebase project. No third-party analytics is used. Firebase handles sign-in, verification emails and password resets; the Cloudflare/Resend email service is not used by this pilot.</p>
-            <p>Only the approved, verified pilot account can access DEV cloud records under the isolated pilot rules. This page does not deploy rules or change access. Email-link sign-in is unavailable for this pilot. Payment, check-in, and standby flags are visible only to the tournament organizer.</p>
+            <p>Only the approved, verified pilot account can access DEV cloud records under the isolated pilot rules. This page does not deploy rules or change access. Sign-in options appear only when enabled for this pilot. Payment, check-in, and standby flags are visible only to the tournament organizer.</p>
             <p>Immediate self-registration uses separate public <code>blakeoutDevSignups</code> entries and a <code>blakeoutDevSignupState</code> revision index. Players can join with a verified account or enter a guest display name on the tournament page. Guest device authentication is separate from your account, never links a name to an account, and grants no lifetime statistics, bracket, or private-roster privileges. There is no approval queue; check-in and team assignment remain separate event logistics.</p>
             <p>Each device can self-register one guest per event. The organizer can add more name-only guests on a shared tablet. Guest registration does not sign you out of a verified account.</p>
             <p>Casual results use <code>blakeoutDevCasualResults</code> with verified-player <code>blakeoutDevCasualReceipts</code>. Interrupted delivery can be retried without rewriting scores. Larger teams are supported: up to 128 verified participants and 384 per-player game counters, with explicit errors rather than truncation. Self-registration allows up to 128 players per event; tournament brackets still support 32 doubles teams.</p>

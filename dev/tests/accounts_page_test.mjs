@@ -38,7 +38,7 @@ async function harness(initial = user('a'), initialHooks = {}) {
     const state = { user: initial, exportBlob: null };
     const api = {
         initPlatform: async () => {}, subscribeAccount: callback => { state.listener = callback; callback(state.user); },
-        getAccount: () => state.user, isAccountLink: () => false, pendingAccountEmail: () => '',
+        getAccount: () => state.user, isAccountLink: () => false, accountEmailLinkAvailable: () => false,
         getProfile: async () => ({ name: 'Player' }), listMyResults: async () => [],
         sendAccountLink: async () => {}, completeAccountLink: async () => {}, signOutAccount: async () => {},
         saveProfile: async () => {}, registerAccount: async () => {}, signInAccount: async () => {},
@@ -198,14 +198,44 @@ await test('obsolete credential cleanup preserves a replacement request and newl
     assert.equal(h.node('passwordSignIn').disabled, false);
 });
 
-await test('email-link completion retains its expected account transition and current token errors', async () => {
+await test('email-link controls stay hidden and cannot talk to the provider until enabled', async () => {
     const h = await harness(null);
+    assert.equal(h.node('emailLinkPanel').hidden, true);
+    await h.node('emailForm').submit(); await h.node('completeLink').click();
+    assert.equal(h.calls.sendAccountLink || 0, 0); assert.equal(h.calls.completeAccountLink || 0, 0);
+});
+
+await test('email-link return uses the confirmed address, serialized auth and original UID for records', async () => {
+    const h = await harness(null, { accountEmailLinkAvailable: () => true, isAccountLink: () => true });
+    const pending = deferred();
     h.node('linkEmail').value = 'linked@example.invalid';
-    h.hooks.completeAccountLink = async () => { await h.change(user('linked')); throw Error('Current token failure'); };
+    h.hooks.completeAccountLink = async (email, options) => {
+        assert.equal(email, 'linked@example.invalid'); assert.equal(options.remember, true);
+        await pending.promise;
+        await h.change(user('linked'));
+    };
+    h.hooks.listMyResults = async () => [record('existing')];
+    h.node('rememberAccount').checked = true;
+    assert.equal(h.node('sendLink').hidden, true);
+    const first = h.node('completeLink').click();
+    assert.equal(h.node('passwordSignIn').disabled, true);
     await h.node('completeLink').click();
-    assert.match(h.status(), /Current token failure/); assert.equal(h.node('completeLink').disabled, false);
-    h.hooks.completeAccountLink = async () => {};
-    await h.node('completeLink').click(); assert.equal(h.node('completeLink').hidden, true);
+    assert.equal(h.calls.completeAccountLink, 1);
+    pending.resolve(); await first;
+    assert.match(h.node('identity').textContent, /stable player ID: linked/);
+    assert.match(h.records(), /Match existing/);
+    assert.equal(h.node('completeLink').hidden, true);
+});
+
+await test('standalone recovery uses the current account email but never needs a password', async () => {
+    const h = await harness(null);
+    h.node('accountEmail').value = 'player@example.invalid';
+    h.node('recoveryPanel').open = true;
+    h.node('recoveryPanel').listeners.toggle();
+    h.hooks.resetAccountPassword = async email => assert.equal(email, 'player@example.invalid');
+    await h.node('recoveryForm').submit(); await flush();
+    assert.match(h.status(), /If this email has a password account/);
+    assert.equal(h.calls.resetAccountPassword, 1);
 });
 
 await test('late email outcomes cannot overwrite another account or a signed-out screen', async () => {
@@ -215,7 +245,7 @@ await test('late email outcomes cannot overwrite another account or a signed-out
     await h.change(null); email.resolve(); await first;
     assert.match(h.status(), /Sign in with email/);
     const reset = deferred(); h.hooks.resetAccountPassword = () => reset.promise;
-    h.node('passwordReset').click(); await h.change(user('b'));
+    h.node('recoveryForm').submit(); await h.change(user('b'));
     reset.reject(Error('Old reset')); await flush(); assert.doesNotMatch(h.status(), /Old reset/);
 });
 
