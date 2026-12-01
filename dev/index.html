@@ -730,17 +730,21 @@
     <!-- Winner Modal -->
     <div class="modal" id="winnerModal" role="dialog" aria-modal="true" aria-labelledby="winnerHeading winnerName">
         <div class="modal-content winner-modal-content">
-            <div class="winner-brand"><span>BlakeOut</span><span>DARTS / RESULTS</span></div>
-            <div class="winner-emblem" aria-hidden="true">
-                <svg viewBox="0 0 80 80" fill="none">
-                    <circle cx="36" cy="44" r="25"/><circle cx="36" cy="44" r="15"/>
-                    <circle cx="36" cy="44" r="4" class="winner-bull"/>
-                    <path d="M36 44 62 18m-8 1 1-10 10-5-1 12 12-1-5 10-10 1"/>
-                </svg>
+            <div class="winner-brand"><span>BlakeOut</span><span>MATCH RESULTS</span></div>
+            <div class="winner-stage">
+                <div class="winner-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 80 80" fill="none" focusable="false">
+                        <circle cx="36" cy="44" r="25"/><circle cx="36" cy="44" r="15"/>
+                        <circle cx="36" cy="44" r="4" class="winner-bull"/>
+                        <path d="M36 44 62 18m-8 1 1-10 10-5-1 12 12-1-5 10-10 1"/>
+                    </svg>
+                </div>
+                <div class="winner-spotlight">
+                    <span class="winner-eyebrow">Winner</span>
+                    <h2 id="winnerHeading">Game shot!</h2>
+                    <div class="winner-name" id="winnerName"></div>
+                </div>
             </div>
-            <h2 id="winnerHeading">Game shot.</h2>
-            <p class="winner-eyebrow">The winner</p>
-            <div class="winner-name" id="winnerName"></div>
             <div class="blakeout-message" id="blakeoutMessage" style="display:none;">
                 <strong>BlakeOut finish</strong>
                 <span>Closed with a Double Bull!</span>

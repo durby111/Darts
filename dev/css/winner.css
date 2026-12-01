@@ -165,3 +165,171 @@
 @media (prefers-reduced-motion: reduce) {
     .winner-modal-content { animation: none; }
 }
+
+/* Match-night stage: the existing dart strike and arena sparks frame the
+   result, not the controls. All foreground ink follows the selected game
+   palette, including light and score-mode-specific palettes. */
+#winnerModal .winner-brand {
+    padding-block-end: 12px;
+    border-block-end-color: color-mix(in srgb, var(--color-primary) 32%, var(--color-border));
+    letter-spacing: .15em;
+}
+
+#winnerModal .winner-stage {
+    display: grid;
+    grid-template-columns: clamp(76px, 23vw, 152px) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(12px, 3vw, 24px);
+    margin: 16px 0;
+    padding: clamp(12px, 3vw, 24px);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 40%, var(--color-border));
+    border-radius: 14px;
+    background:
+        linear-gradient(132deg, color-mix(in srgb, var(--color-primary) 18%, var(--color-surface)),
+                       var(--color-surface) 57%),
+        var(--color-surface);
+}
+
+#winnerModal .winner-stage .winner-emblem {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    margin: 0;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+    border-radius: 50%;
+    background:
+        repeating-conic-gradient(from 9deg,
+            transparent 0deg 17deg, color-mix(in srgb, var(--color-primary) 26%, transparent) 17deg 18deg),
+        radial-gradient(circle, color-mix(in srgb, var(--color-primary) 27%, var(--color-surface)),
+            var(--color-surface) 72%);
+}
+
+#winnerModal .winner-spotlight {
+    min-width: 0;
+    padding-block: 4px;
+}
+
+#winnerModal .winner-spotlight .winner-eyebrow {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 26px;
+    margin: 0 0 7px;
+    padding: 2px 10px;
+    border: 1px solid var(--color-primary);
+    border-radius: 5px;
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    font-weight: 850;
+    line-height: 1.2;
+    letter-spacing: .17em;
+}
+
+#winnerModal .winner-stage #winnerHeading {
+    margin: 0 0 8px;
+    color: var(--color-text-muted);
+    font-size: clamp(14px, 3vw, 23px);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: .04em;
+    text-align: start;
+    text-transform: uppercase;
+}
+
+#winnerModal .winner-spotlight .winner-name {
+    margin: 0;
+    color: var(--color-text);
+    font-size: clamp(30px, 8.25vw, 65px);
+    line-height: 1;
+    font-weight: 950;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+#winnerModal .winner-modal-content .modal-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding-block-start: 12px;
+}
+
+#winnerModal .modal-buttons #playAgainBtn,
+#winnerModal .modal-buttons #winnerCancelBtn {
+    grid-column: 1 / -1;
+}
+
+#winnerModal .modal-buttons #newGameBtn {
+    grid-column: 1 / -1;
+}
+
+#winnerModal .modal-buttons #playAgainBtn {
+    min-height: 54px;
+    font-weight: 850;
+}
+
+#winnerModal .modal-buttons #winnerCancelBtn {
+    min-height: 44px;
+    padding-block: 5px;
+    text-decoration: underline;
+    text-underline-offset: .19em;
+}
+
+#winnerModal :is(#tournamentResultPanel, #minnesotaPlacesPanel):not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-block-start: 9px;
+    padding-block-start: 12px;
+    border-top: 1px solid var(--color-border);
+}
+
+#winnerModal :is(#tournamentResultPanel, #minnesotaPlacesPanel) p {
+    flex-basis: 100%;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+#winnerModal :is(#tournamentResultPanel, #minnesotaPlacesPanel) button {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+}
+
+#winnerModal #playForPlacesBtn:not(:disabled) {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-color: var(--color-primary);
+    font-weight: 850;
+}
+
+@media (max-width: 410px) {
+    #winnerModal { padding: 10px; }
+    #winnerModal .winner-modal-content { max-height: calc(100dvh - 20px); padding: 16px; }
+    #winnerModal .winner-stage { grid-template-columns: minmax(0, 1fr); gap: 6px; text-align: center; }
+    #winnerModal .winner-stage .winner-emblem { width: 80px; margin-inline: auto; }
+    #winnerModal .winner-stage #winnerHeading,
+    #winnerModal .winner-spotlight .winner-name { text-align: center; }
+    #winnerModal .winner-spotlight .winner-name { font-size: clamp(31px, 10vw, 41px); }
+}
+
+@media (max-height: 590px) {
+    #winnerModal .winner-stage {
+        grid-template-columns: clamp(46px, 15vw, 80px) minmax(0, 1fr);
+        gap: 9px;
+        margin-block: 10px;
+        padding: 8px 10px;
+    }
+    #winnerModal .winner-stage .winner-emblem { width: 100%; }
+    #winnerModal .winner-stage #winnerHeading,
+    #winnerModal .winner-spotlight .winner-name { text-align: start; }
+}
+
+@media (forced-colors: active) {
+    #winnerModal .winner-stage { border-color: CanvasText; }
+    #winnerModal .winner-spotlight .winner-eyebrow {
+        background-color: Highlight;
+        border-color: Highlight;
+        color: HighlightText;
+    }
+}

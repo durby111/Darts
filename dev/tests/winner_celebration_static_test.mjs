@@ -209,4 +209,17 @@ assert.match(ui, /function hideModal\(modalId\)[\s\S]*?el\.style\.display = 'non
 assert.match(ui, /setTimeout\(\(\) => \{ content\.style\.pointerEvents = ''; \}, 300\)/);
 pass('existing aria-hidden dartboard geometry matches strike origin; display:none lifecycle and 300ms input guard remain');
 
+const winnerMarkup = html.match(/id="winnerModal"[\s\S]*?(?=<!-- Game Menu Modal -->)/)?.[0];
+assert.ok(winnerMarkup);
+assert.match(winnerMarkup, /role="dialog" aria-modal="true" aria-labelledby="winnerHeading winnerName"/);
+assert.match(winnerMarkup, /class="winner-stage"[\s\S]*?class="winner-emblem" aria-hidden="true"[\s\S]*?class="winner-spotlight"[\s\S]*?id="winnerHeading"[\s\S]*?id="winnerName"/);
+const actionIds = [...winnerMarkup.matchAll(/<button [^>]+id="([^"]+)"/g)].map(m => m[1]);
+assert.deepEqual(actionIds, ['playAgainBtn', 'newGameBtn', 'winnerCancelBtn']);
+const base = read('css/winner.css');
+assert.match(base, /#winnerModal \.winner-spotlight \.winner-name\s*\{[^}]*font-size:\s*clamp\(30px, 8\.25vw, 65px\)[^}]*overflow-wrap:\s*anywhere/s);
+assert.match(base, /#winnerModal \.modal-buttons #playAgainBtn\s*\{[^}]*min-height:\s*54px/s);
+assert.match(base, /#winnerModal :is\(#tournamentResultPanel, #minnesotaPlacesPanel\):not\(\[hidden\]\)/);
+assert.match(base, /@media \(max-width: 410px\)\s*\{[^]*?\.winner-stage\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\)/);
+assert.match(base, /@media \(forced-colors: active\)\s*\{[^]*?color:\s*HighlightText/);
+pass('stage name, existing actions and hidden results panel contracts, portrait and forced-colors presentation');
 console.log(`\n${passed}/${passed} structural groups passed. Runtime, visual layout, repeat-open behavior, physical-device performance and accessibility remain unverified.`);
