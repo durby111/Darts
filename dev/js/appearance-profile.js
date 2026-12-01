@@ -6,6 +6,11 @@ const MENUS = ['current', 'astra62', 'fable52', 'neon', 'neon-revamp'];
 const SCORES = ['modern', 'classic', 'dc', 'dot-better', 'fable', 'astra', 'neon'];
 const MARKS = ['theme', 'white', 'blue', 'red', 'yellow', 'green', 'purple'];
 const MAX_PRESETS = 20;
+const LEGACY_WALLPAPER_KEY = 'blakeout_wallpaper';
+const DEV_WALLPAPER_KEY = 'blakeout_dev_wallpaper_v1';
+export const isWallpaperImage = value => typeof value === 'string' && value.length <= 3_000_000
+    && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+const validPhotoId = value => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value);
 const known = (value, choices) => choices.includes(value) ? value : null;
 
 function profile(value) {
@@ -15,10 +20,8 @@ function profile(value) {
         const palette = known(value.palettes?.[key], PALETTES);
         if (palette) palettes[key] = palette;
     }
-    // A previously uploaded photo lives in the existing wallpaper key, not in
-    // each preset; this avoids duplicating image data and exhausting storage.
     const wallpaper = known(value.wallpaper, ['default', 'none', 'slate', 'felt', 'wood', 'carbon', 'custom']);
-    return { palette: value.palette, palettes, menu: known(value.menu, MENUS), score: known(value.score, SCORES), marks: known(value.marks, MARKS), wallpaper };
+    return { palette: value.palette, palettes, menu: known(value.menu, MENUS), score: known(value.score, SCORES), marks: known(value.marks, MARKS), wallpaper, ...(wallpaper === 'custom' && validPhotoId(value.wallpaperPhoto) ? { wallpaperPhoto: value.wallpaperPhoto } : {}) };
 }
 
 function nameOf(name) {
@@ -28,15 +31,27 @@ function nameOf(name) {
 function read() {
     try {
         const parsed = JSON.parse(localStorage.getItem(PROFILE_KEY));
-        if (!parsed) return { current: null, presets: [] };
+        if (!parsed) return { current: null, presets: [], photos: {} };
         const presets = [];
         for (const item of Array.isArray(parsed.presets) ? parsed.presets.slice(0, MAX_PRESETS) : []) {
             const name = nameOf(item?.name);
             const value = profile(item?.value);
             if (name && value && !presets.some(preset => preset.name.toLowerCase() === name.toLowerCase())) presets.push({ name, value });
         }
-        return { current: profile(parsed.current), presets };
-    } catch { return { current: null, presets: [] }; }
+        return retainPhotos({ current: profile(parsed.current), presets, photos: parsed.photos });
+    } catch { return { current: null, presets: [], photos: {} }; }
+}
+
+function retainPhotos(next) {
+    const ids = new Set([next.current, ...next.presets.map(item => item.value)].map(item => item?.wallpaperPhoto).filter(validPhotoId));
+    return { ...next, photos: Object.fromEntries([...ids].flatMap(id => {
+        const photo = Object.hasOwn(next.photos ?? {}, id) ? next.photos[id] : null;
+        return isWallpaperImage(photo) ? [[id, photo]] : [];
+    })) };
+}
+
+function storedWallpaper(key) {
+    try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
 }
 
 let state = read();
@@ -44,10 +59,12 @@ const announce = () => document.dispatchEvent(new CustomEvent('appearanceprofile
 
 export function getAppearanceProfile() { return profile(state.current); }
 
-function update(next) {
-    state = next;
+function update(next, requirePersistence = false) {
+    next = retainPhotos(next);
     let persisted = true;
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(next)); } catch { persisted = false; }
+    if (!persisted && requirePersistence) return false;
+    state = next;
     announce();
     return persisted;
 }
@@ -57,10 +74,40 @@ export function chooseAppearance(palette) {
     return update({ ...state, current: profile({ palette }) });
 }
 
+export function getBoundWallpaperPhoto() {
+    const current = getAppearanceProfile();
+    if (current?.wallpaper !== 'custom') return null;
+    if (current.wallpaperPhoto) return state.photos[current.wallpaperPhoto] ?? null;
+    // Old DEV profiles only pointed at the legacy shared photo. Reading it
+    // preserves their existing appearance; DEV never writes that key.
+    const legacy = storedWallpaper(LEGACY_WALLPAPER_KEY);
+    return legacy?.type === 'custom' && isWallpaperImage(legacy.dataUrl) ? legacy.dataUrl : null;
+}
+
+export function setAppearanceWallpaperPhoto(dataUrl) {
+    const current = getAppearanceProfile();
+    if (!current || !isWallpaperImage(dataUrl)) return false;
+    const id = Object.keys(state.photos).find(key => state.photos[key] === dataUrl) ?? crypto.randomUUID();
+    return update({ ...state, current: profile({ ...current, wallpaper: 'custom', wallpaperPhoto: id }),
+        photos: { ...state.photos, [id]: dataUrl } }, true);
+}
+
+export function getDeviceWallpaper() {
+    const value = storedWallpaper(DEV_WALLPAPER_KEY) ?? storedWallpaper(LEGACY_WALLPAPER_KEY);
+    if (value?.type === 'custom' && isWallpaperImage(value.dataUrl)) return value;
+    if (value?.type === 'preset' && ['slate', 'felt', 'wood', 'carbon'].includes(value.id)) return value;
+    return { type: value?.type === 'none' ? 'none' : 'default' };
+}
+
+export function setDeviceWallpaper(value) {
+    try { localStorage.setItem(DEV_WALLPAPER_KEY, JSON.stringify(value)); return true; } catch { return false; }
+}
+
 export function setAppearanceOverride(key, value) {
     const current = getAppearanceProfile();
     if (!current) return false;
     if (!['menu', 'score', 'marks', 'wallpaper'].includes(key)) return false;
+    if (key === 'wallpaper' && value === 'custom') return false;
     current[key] = value;
     return update({ ...state, current: profile(current) });
 }
@@ -76,15 +123,22 @@ export function listAppearancePresets() { return state.presets.map(item => item.
 
 export function saveAppearancePreset(name, overwrite = false) {
     const label = nameOf(name);
-    const value = getAppearanceProfile();
+    let value = getAppearanceProfile();
     if (!label || !value) return 'invalid';
     const found = state.presets.findIndex(item => item.name.toLowerCase() === label.toLowerCase());
     if (found !== -1 && !overwrite) return 'exists';
     if (found === -1 && state.presets.length >= MAX_PRESETS) return 'limit';
+    let photos = state.photos;
+    const oldPhoto = value.wallpaper === 'custom' && !value.wallpaperPhoto ? getBoundWallpaperPhoto() : null;
+    if (oldPhoto) {
+        const id = Object.keys(photos).find(key => photos[key] === oldPhoto) ?? crypto.randomUUID();
+        value = profile({ ...value, wallpaperPhoto: id });
+        photos = { ...photos, [id]: oldPhoto };
+    }
     const presets = [...state.presets];
     if (found === -1) presets.push({ name: label, value });
     else presets[found] = { name: label, value };
-    return update({ ...state, presets }) ? 'saved' : 'session';
+    return update({ ...state, current: value, presets, photos }) ? 'saved' : 'session';
 }
 
 export function loadAppearancePreset(name) {
