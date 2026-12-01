@@ -8,7 +8,7 @@
      - UI Scale
     - X01 / Cricket game style (Modern / Classic / DC Mode / Dot Better)
 
-   Wallpaper persistence: localStorage 'blakeout_wallpaper'
+   Wallpaper persistence: DEV-local defaults and appearance profiles
      { type: 'default' } | { type: 'none' } |
      { type: 'preset', id } | { type: 'custom', dataUrl }
    Applied as the --app-wallpaper CSS var consumed by .setup-screen.
@@ -21,12 +21,11 @@
     and Dot Better also style Cricket-family boards.
    ============================================ */
 
-import { getAppearanceProfile, setAppearanceOverride } from './appearance-profile.js';
+import { getAppearanceProfile, getBoundWallpaperPhoto, getDeviceWallpaper, setAppearanceOverride, setAppearanceWallpaperPhoto, setDeviceWallpaper } from './appearance-profile.js';
 import { showModal, hideModal } from './ui.js';
 import { SCORE_SKINS, getScoreSkin, saveScoreSkin, applyScoreAppearance } from './score-appearance.js';
 export { SCORE_SKINS, getScoreSkin } from './score-appearance.js';
 
-const WALLPAPER_KEY = 'blakeout_wallpaper';
 export const WALLPAPER_PRESETS = [
     { id: 'slate', label: 'Slate' },
     { id: 'felt', label: 'Felt' },
@@ -56,36 +55,25 @@ function getWallpaper() {
     if (profile) {
         const value = profile.wallpaper;
         if (value === 'custom') {
-            try {
-                const custom = JSON.parse(localStorage.getItem(WALLPAPER_KEY));
-                if (custom?.type === 'custom' && custom.dataUrl) return custom;
-            } catch { /* uploaded wallpaper is not available on this device */ }
+            const dataUrl = getBoundWallpaperPhoto();
+            if (dataUrl) return { type: 'custom', dataUrl };
         }
         if (value === 'default') return { type: 'default' };
         if (WALLPAPER_PRESETS.some(item => item.id === value)) return { type: 'preset', id: value };
         return { type: 'none' };
     }
-    try {
-        const raw = localStorage.getItem(WALLPAPER_KEY);
-        if (raw) return JSON.parse(raw);
-    } catch { /* fall through */ }
-    return { type: 'default' };
+    return getDeviceWallpaper();
 }
 
 function saveWallpaper(wp) {
-    if (getAppearanceProfile() && wp.type !== 'custom') {
+    const profile = getAppearanceProfile();
+    if (profile && wp.type !== 'custom') {
         setAppearanceOverride('wallpaper', wp.type === 'preset' ? wp.id : wp.type);
         return true;
     }
-    try {
-        localStorage.setItem(WALLPAPER_KEY, JSON.stringify(wp));
-        if (getAppearanceProfile()) setAppearanceOverride('wallpaper', 'custom');
-        return true;
-    } catch {
-        // QuotaExceeded — usually a too-large custom image.
-        alert('Could not save the wallpaper — the image may be too large for this device.');
-        return false;
-    }
+    const saved = profile ? setAppearanceWallpaperPhoto(wp.dataUrl) : setDeviceWallpaper(wp);
+    if (!saved) alert('Could not save the wallpaper. The image may be too large for this device.');
+    return saved;
 }
 
 export function applyWallpaper(wp = getWallpaper()) {
