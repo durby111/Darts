@@ -53,6 +53,7 @@
     outline-offset: 2px;
 }
 #settingsModal .modal-content { scroll-padding-bottom: 72px; }
+html:not([data-menu-style]) #settingsModal > .modal-content { padding-bottom: 12px; }
 #settingsModal > .modal-content > #settingsCloseBtn {
     position: sticky;
     bottom: 0;
@@ -66,6 +67,9 @@ html #settingsModal > .modal-content > #settingsCloseBtn {
     border-color: var(--color-primary-light);
     font-weight: 800;
     box-shadow: 0 0 0 3px var(--color-surface), 0 5px 12px var(--color-accent-glow);
+}
+html:not([data-menu-style]) #settingsModal > .modal-content > #settingsCloseBtn {
+    box-shadow: 0 14px 0 14px var(--color-surface), 0 0 0 3px var(--color-surface), 0 5px 12px var(--color-accent-glow);
 }
 html[data-appearance-unified] .setup-screen #startGameBtn {
     background: var(--color-primary);

@@ -87,7 +87,13 @@ function textElement(tag, text, className) {
 }
 
 function localText(text) {
-    return platform.LOCAL_ONLY ? text.replace(/cloud/gi, 'browser storage').replace('Verified account', 'Device organizer').replace('organizer sign-in', 'browser storage availability') : text;
+    if (!platform.LOCAL_ONLY) return text;
+    return text
+        .replace(/ Live view refreshes every 8 seconds\./g, '')
+        .replace(/\bCloud\b/g, 'Browser storage')
+        .replace(/\bcloud\b/g, 'browser storage')
+        .replace('Verified account', 'Device organizer')
+        .replace('organizer sign-in', 'browser storage availability');
 }
 
 function notice(text, error = false) {

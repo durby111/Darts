@@ -1,6 +1,7 @@
 .setup-screen {
     padding: 0 24px 24px;
     font-family: 'Trebuchet MS', 'DejaVu Sans', sans-serif;
+    background-color: var(--color-bg);
     background-image: none;
 }
 
@@ -9,7 +10,7 @@
 .setup-screen .setup-card {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
-    grid-template-areas: 'header header' 'navigation navigation' 'back back' 'library options' 'library players' 'library presets' 'library recording' 'library play' 'roster maintenance' 'credit qr';
+    grid-template-areas: 'header header' 'navigation navigation' 'account-help account-help' 'back back' 'library options' 'library players' 'library presets' 'library recording' 'library play' 'roster maintenance' 'credit qr';
     gap: 0 40px;
     max-width: 1200px;
     margin: 0 auto;
@@ -25,6 +26,7 @@
 .setup-screen .setup-card * { letter-spacing: 0; }
 .setup-header { grid-area: header; }
 .setup-card > .dev-app-nav { grid-area: navigation; }
+.setup-card > .home-player-help { grid-area: account-help; }
 #casualRecordingSetup { grid-area: recording; }
 #backToGameBtn { grid-area: back; }
 #gamePickerSection { grid-area: library; }

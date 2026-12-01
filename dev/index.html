@@ -769,7 +769,7 @@
                 <hr style="border-color:var(--color-border);margin:var(--space-xs) 0;">
                 <button class="btn btn--lg btn--success-dark btn--block" id="gameMenuNewGameBtn">New Game (Same Players)</button>
                 <button class="btn btn--lg btn--neutral btn--block" id="gameMenuVisualBtn">⚙ Customize</button>
-                <button class="btn btn--lg btn--neutral btn--block" id="gameMenuSettingsBtn">Change Settings</button>
+                <button class="btn btn--lg btn--neutral btn--block" id="gameMenuSettingsBtn">Game Setup</button>
                 <button class="btn btn--lg btn--danger btn--block" id="gameMenuExitBtn">Cancel Game</button>
                 <hr style="border-color:var(--color-border);margin:var(--space-xs) 0;">
                 <button class="btn btn--md btn--neutral btn--block" id="gameMenuUpdateBtn">Download Latest Version</button>
@@ -856,8 +856,8 @@
                 <p class="appearance-hint">Choose one look for the whole app. Changes apply immediately.</p>
                 <div class="theme-picker" id="themePicker" role="group" aria-labelledby="appearanceThemeLabel"></div>
                 <details class="appearance-details">
-                    <summary>Customize individual screens</summary>
-                    <p class="appearance-hint">Pick an app theme first, then override only the screens you want to change.</p>
+                    <summary>Screen-by-screen overrides</summary>
+                    <p class="appearance-hint">Keep the app theme everywhere, or change colors or layout on just one screen. Choose “Follow app theme” to undo an override.</p>
                     <div id="appearanceAreas" class="appearance-areas"></div>
                 </details>
                 <details class="appearance-details">
@@ -892,7 +892,8 @@
 
             <div class="settings-section">
                 <div class="settings-section-label">Scoreboard layout</div>
-                <div class="score-skin-row" id="scoreSkinChoices" aria-label="X01 and Cricket scoreboard layout"></div>
+                <p class="appearance-hint" id="scoreboardLayoutHelp">Changes the X01 and Cricket scoring screen only, not your menu or app theme.</p>
+                <div class="score-skin-row" id="scoreSkinChoices" aria-label="X01 and Cricket scoreboard layout" aria-describedby="scoreboardLayoutHelp"></div>
             </div>
 
             <div class="settings-section">

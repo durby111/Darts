@@ -64,6 +64,9 @@
     flex-shrink: 0;
     margin: 16px auto 0;
 }
+.dev-game-nav :is(a, button) {
+    font-size: .8125rem;
+}
 
 .dev-app-nav .feature-nav-disabled {
     min-height: 52px;

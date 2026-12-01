@@ -709,14 +709,19 @@ function escapeHtml(str) {
     }[c]));
 }
 
+function formatGameSummary(saved) {
+    if (!saved?.players?.length) return '';
+    const gameLabel = saved.type.toUpperCase() + (saved.minnesotaCutthroat ? ' CUTTHROAT' : '');
+    const players = saved.players.map(p => p.name).join(' vs ');
+    return `${saved.tournament ? 'Tournament ' : ''}${gameLabel} (${players})`;
+}
+
 function updateResumeButton() {
     const resumeBtn = document.getElementById('resumeGameBtn');
     if (!resumeBtn) return;
     const saved = loadActiveGame();
     if (saved && saved.players && saved.players.length > 0) {
-        const gameLabel = saved.type.toUpperCase() + (saved.minnesotaCutthroat ? ' CUTTHROAT' : '');
-        const players = saved.players.map(p => p.name).join(' vs ');
-        resumeBtn.textContent = `Resume ${gameLabel} (${players})`;
+        resumeBtn.textContent = `Resume ${formatGameSummary(saved)}`;
         resumeBtn.classList.remove('hidden');
     } else {
         resumeBtn.classList.add('hidden');
@@ -726,6 +731,9 @@ function updateResumeButton() {
 export function resumeGame() {
     const saved = loadActiveGame();
     if (!saved) return;
+
+    overlayMode = false;
+    document.getElementById('backToGameBtn')?.classList.add('hidden');
 
     restoreActiveGame(saved);
     if (recordingSession()?.status === 'saving') recordingSession().status = 'pending';
@@ -1047,7 +1055,9 @@ export function showSetup() {
     document.getElementById('winnerModal').style.display = 'none';
     document.getElementById('gameMenuModal').style.display = 'none';
     document.getElementById('gameScreen').style.display = 'none';
-    document.getElementById('setupScreen').style.display = 'flex';
+    const setupScreen = document.getElementById('setupScreen');
+    setupScreen.style.display = 'flex';
+    setupScreen.scrollTop = 0;
     updateSavedConfigsList();
     updateResumeButton();
     document.dispatchEvent(new CustomEvent('casualRecordingChanged'));
@@ -1056,8 +1066,14 @@ export function showSetup() {
 export function showSetupAsOverlay() {
     overlayMode = true;
     const backBtn = document.getElementById('backToGameBtn');
-    if (backBtn) backBtn.classList.remove('hidden');
-    document.getElementById('setupScreen').style.display = 'flex';
+    if (backBtn) {
+        const summary = formatGameSummary(loadActiveGame() || game);
+        backBtn.textContent = summary ? `Back to ${summary}` : 'Back to Game';
+        backBtn.classList.remove('hidden');
+    }
+    const setupScreen = document.getElementById('setupScreen');
+    setupScreen.style.display = 'flex';
+    setupScreen.scrollTop = 0;
     updateResumeButton();
 }
 

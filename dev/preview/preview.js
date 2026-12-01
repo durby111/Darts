@@ -1,6 +1,7 @@
 /* Load current feature markup and modules, exchanging only their transport for
    memory fixtures. The real feature bootstrap/availability flags are untouched. */
 import { PREVIEW_ONLY, SCENARIOS, configurePreview } from './fixture-platform.js';
+import { getAppearanceProfile } from '../js/appearance-profile.js';
 import { SCORE_SKINS, applyScoreAppearance } from '../js/score-appearance.js';
 
 if (PREVIEW_ONLY !== true || typeof import.meta.resolve !== 'function'
@@ -63,6 +64,8 @@ function normalizeText(value) {
         .replace(/Signed in with a verified email address\./g, 'Simulated verified identity. No authentication occurred.')
         .replace(/Verified account connected\./g, 'Simulated verified identity selected.')
         .replace(/You are signed in, but your email is not verified\./g, 'This is the simulated unverified state.')
+        .replace(/ Live view refreshes every 8 seconds\./g, '')
+        .replace(/\bCloud connected\./g, 'Connected to sample memory.')
         .replace(/\bcloud\b/gi, 'sample memory')
         .replace(/\bserver\b/gi, 'sample adapter')
         .replace(/Check Firebase setup below if configuration or permissions are unavailable\./g, 'Choose another sample scenario to retry.')
@@ -125,6 +128,7 @@ function prepareTemplate(fragment) {
         const main = fragment.querySelector('main');
         main.querySelector('h1').textContent = 'Players & Records · sample account';
         main.querySelector('h1 + p').textContent = 'Explore the current account layout with invented identities and results. “Verified” and “unverified” are simulated UI states; this preview does not authenticate anyone or demonstrate live account readiness.';
+        fragment.querySelector('#accountsSampleLink')?.remove();
         fragment.querySelector('#signInPanel > p').textContent = 'Choose a sample state above. Real email addresses and passwords cannot be entered here.';
         fragment.querySelector('#emailLinkPanel').hidden = true;
         fragment.querySelector('#profilePanel h2').textContent = 'Sample profile';
@@ -157,7 +161,14 @@ $('previewScenario').addEventListener('change', () => location.assign(scenarioUR
 $('previewReset').addEventListener('click', () => location.assign(scenarioURL().href));
 for (const [value, label] of Object.entries(themes)) $('previewTheme').append(new Option(label, value));
 let theme = 'blue';
-try { const saved = localStorage.getItem('blakeout_theme'); if (Object.hasOwn(themes, saved)) theme = saved; } catch { /* read-only preference unavailable */ }
+const savedProfile = getAppearanceProfile();
+if (savedProfile) {
+    document.documentElement.setAttribute('data-appearance-unified', '');
+    const preferred = (page === 'brackets' && savedProfile.palettes?.tournament) || savedProfile.palette;
+    if (Object.hasOwn(themes, preferred)) theme = preferred;
+} else {
+    try { const saved = localStorage.getItem('blakeout_theme'); if (Object.hasOwn(themes, saved)) theme = saved; } catch { /* read-only preference unavailable */ }
+}
 document.documentElement.dataset.theme = theme;
 $('previewTheme').value = theme;
 $('previewTheme').addEventListener('change', () => { document.documentElement.dataset.theme = $('previewTheme').value; });

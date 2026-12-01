@@ -28,7 +28,7 @@ export async function mountHomeAccount(document, load = () => import('./platform
     const hint = document.createElement('p');
     hint.textContent = 'Additional players verify their own accounts. This visit list clears on leaving, changing the game or changing the owner. It does not save passwords or give access to anyone’s private history. Use the player IDs when choosing recorded-game links.';
     panel.append(title, description, status, choose, add, hint, list);
-    document.querySelector('.setup-header')?.after(panel);
+    (document.querySelector('.setup-card > .dev-app-nav') || document.querySelector('.setup-header'))?.after(panel);
     const visit = createPlayerVisit();
     let current = null, ownerKey = null, disposed = false, unsubscribe = () => {}, pending = null, api;
     const drawPlayers = () => {
