@@ -136,6 +136,7 @@
     flex-basis: 100%;
     background: transparent;
     border: 1px solid transparent;
+    box-shadow: none;
     color: var(--color-text-muted);
     font-size: 13px;
 }
@@ -332,4 +333,59 @@
         border-color: Highlight;
         color: HighlightText;
     }
+}
+
+/* Long-name winner scaling keeps real multi-word names intact without
+   mid-word breaks on desktop or pushing primary actions off-screen on phone. */
+#winnerModal .winner-spotlight .winner-name[data-name-length="long"] {
+    font-size: clamp(24px, 5vw, 40px);
+    line-height: 1.12;
+}
+
+#winnerModal .winner-spotlight .winner-name[data-name-length="xlong"] {
+    font-size: clamp(20px, 4.2vw, 32px);
+    line-height: 1.15;
+}
+
+@media (max-width: 410px) {
+    #winnerModal .winner-spotlight .winner-name[data-name-length="long"] {
+        font-size: clamp(24px, 7.2vw, 32px);
+    }
+    #winnerModal .winner-spotlight .winner-name[data-name-length="xlong"] {
+        font-size: clamp(20px, 6vw, 26px);
+    }
+}
+
+/* Legacy Neon & Royal primary fill contrast on winner badge and primary action. */
+:root[data-theme="neon"] #winnerModal .winner-spotlight .winner-eyebrow,
+:root[data-theme="neon"] :is(#winnerModal, #chicagoLegModal) :is(#playAgainBtn, #chicagoContinueBtn, #tournamentSaveResult, #casualSaveResult, #tournamentNextLeg) {
+    color: var(--color-text-dark);
+}
+
+:root[data-theme="royal"] #winnerModal .winner-spotlight .winner-eyebrow,
+:root[data-theme="royal"] :is(#winnerModal, #chicagoLegModal) :is(#playAgainBtn, #chicagoContinueBtn, #tournamentSaveResult, #casualSaveResult, #tournamentNextLeg) {
+    background-color: var(--color-primary-dark);
+    border-color: var(--color-primary-dark);
+}
+
+/* Programmatic heading focus announces the dialog without boxing the heading. */
+:is(#winnerModal, #chicagoLegModal) h2[tabindex="-1"]:focus {
+    outline: none;
+}
+
+/* Keep tournament save/next-leg primary action directly beneath the winner stage,
+   with Undo winning turn subordinate underneath. */
+#winnerModal .winner-modal-content:has(#tournamentResultPanel:not([hidden])):has(#playAgainBtn[hidden]) {
+    display: flex;
+    flex-direction: column;
+}
+
+#winnerModal .winner-modal-content:has(#tournamentResultPanel:not([hidden])):has(#playAgainBtn[hidden]) #tournamentResultPanel {
+    order: 1;
+}
+
+#winnerModal .winner-modal-content:has(#tournamentResultPanel:not([hidden])):has(#playAgainBtn[hidden]) .modal-buttons {
+    order: 2;
+    margin-top: 8px;
+    padding-top: 8px;
 }

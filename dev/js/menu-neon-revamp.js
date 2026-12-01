@@ -7,7 +7,7 @@
 
 import { game, canUndo, canRedo, recordingSession } from './state.js';
 import { showModal, hideModal } from './ui.js';
-import { confirmDialog, cancelConfirmation } from './confirm-dialog.js';
+import { cancelConfirmation } from './confirm-dialog.js';
 import { getGame } from './registry.js';
 
 const STYLE_ID = 'neon-revamp';
@@ -25,8 +25,6 @@ let initialized = false;
 let mounted = false;
 let openedSettingsFromMenu = false;
 let returningToMenu = false;
-let bypassedConfirmBtn = null;
-let confirmPending = false;
 
 let gameMenuDialogActive = false;
 let settingsDialogActive = false;
@@ -709,7 +707,7 @@ function mountMidGameSettingsChrome() {
 
     // Keep Menu Style at the bottom of settings (above the Done/Back to Game button)
     // without moving section.menu-style-picker out of lastElementChild.
-    if (picker && doneBtn && !document.documentElement.hasAttribute('data-appearance-unified')) {
+    if (picker && doneBtn && picker.contains(doneBtn)) {
         if (!settingsStyleCardEl) {
             settingsStyleCardEl = document.createElement('div');
             settingsStyleCardEl.className = 'nmr-settings-style-card';
@@ -726,9 +724,11 @@ function mountMidGameSettingsChrome() {
     renderSettingsMenuStyleRadios();
 
     content.classList.add('nmr-settings-sheet');
-    content.setAttribute('role', 'dialog');
-    content.setAttribute('aria-modal', 'true');
-    if (heading?.id) content.setAttribute('aria-labelledby', heading.id);
+    if (modal.getAttribute('role') !== 'dialog') {
+        content.setAttribute('role', 'dialog');
+        content.setAttribute('aria-modal', 'true');
+        if (heading?.id) content.setAttribute('aria-labelledby', heading.id);
+    }
 }
 
 function unmountMidGameSettingsChrome() {
@@ -760,7 +760,7 @@ function unmountMidGameSettingsChrome() {
         if (doneBtn) {
             restoreOriginalText(doneBtn);
             if (picker && doneBtn.nextElementSibling !== picker) {
-                picker.before(doneBtn);
+                picker.after(doneBtn);
             }
         }
         content.removeAttribute('role');
@@ -783,10 +783,13 @@ function activateGameMenuDialog() {
     syncCorrectionControls();
     syncDynamicMenuSlots();
 
-    content.setAttribute('role', 'dialog');
-    content.setAttribute('aria-modal', 'true');
+    if (modal.getAttribute('role') !== 'dialog') {
+        content.setAttribute('role', 'dialog');
+        content.setAttribute('aria-modal', 'true');
+        const heading = content.querySelector('h2');
+        if (heading?.id) content.setAttribute('aria-labelledby', heading.id);
+    }
     const heading = content.querySelector('h2');
-    if (heading?.id) content.setAttribute('aria-labelledby', heading.id);
     content.scrollTop = 0;
     applyInertAround(modal, gameMenuInerted);
 
@@ -840,7 +843,7 @@ function activateSettingsDialog() {
         if (!settingsDialogActive) return;
         const target = (openedSettingsFromMenu && settingsBackBtnEl && !settingsBackBtnEl.hidden)
             ? settingsBackBtnEl
-            : (byId('nmrSettingsTitle') || visibleFocusables(content)[0]);
+            : (legacySettingsHeading || byId('nmrSettingsTitle') || visibleFocusables(content)[0]);
         target?.focus({ preventScroll: true });
     });
 }
@@ -909,63 +912,6 @@ function bindDialogKeyboard(modal, getActive, onEscape) {
     });
 }
 
-// --- Plain-English Confirmation Guards for Destructive Match Actions ---
-
-async function handleDestructiveCapture(event) {
-    if (!isRevampActive()) return;
-    const btn = event.target?.closest?.('#gameMenuExitBtn, #gameMenuNewGameBtn, #gameMenuEnd121Btn');
-    if (!btn) return;
-
-    if (btn === bypassedConfirmBtn) {
-        bypassedConfirmBtn = null;
-        return;
-    }
-
-    // Tournament Restart already has an explicit tournament guard in setup.js.
-    if (btn.id === 'gameMenuNewGameBtn' && game.tournament) return;
-
-    event.preventDefault();
-    event.stopImmediatePropagation();
-
-    if (confirmPending) return;
-    confirmPending = true;
-
-    let title = 'Confirm action';
-    let message = 'Are you sure you want to continue?';
-    let confirmLabel = 'Continue';
-    const cancelLabel = 'Keep Playing';
-
-    if (btn.id === 'gameMenuExitBtn') {
-        if (recordingSession()) {
-            title = 'Leave this recorded game?';
-            message = 'You will return to the home screen. This match and any local recovery copy remain available on this device.';
-            confirmLabel = 'Leave Match';
-        } else {
-            title = 'Cancel this game?';
-            message = 'Current scores and turn history will be cleared, and you will return to the home screen. This cannot be undone.';
-            confirmLabel = 'Cancel Game';
-        }
-    } else if (btn.id === 'gameMenuNewGameBtn') {
-        title = 'Restart this match?';
-        message = 'Current scores and turn history will be cleared, and a fresh game will start with the same players.';
-        confirmLabel = 'Restart Match';
-    } else if (btn.id === 'gameMenuEnd121Btn') {
-        title = 'End 121 match now?';
-        message = 'Finish this match now and open the 121 summary stats.';
-        confirmLabel = 'End & Show Stats';
-    }
-
-    try {
-        const approved = await confirmDialog(message, { title, confirmLabel, cancelLabel });
-        if (approved && isRevampActive() && isVisibleModal(byId('gameMenuModal'))) {
-            bypassedConfirmBtn = btn;
-            btn.click();
-        }
-    } finally {
-        confirmPending = false;
-    }
-}
-
 // --- Top-Level Mount / Unmount ---
 
 function mountRevamp() {
@@ -998,9 +944,13 @@ function unmountRevamp() {
     mounted = false;
 
     if (settingsWasOpen) {
-        requestAnimationFrame(() => byId('settingsModalMenuStyle')?.focus({ preventScroll: true }));
+        requestAnimationFrame(() => {
+            if (isVisibleModal(byId('settingsModal'))) byId('settingsModalMenuStyle')?.focus({ preventScroll: true });
+        });
     } else if (menuWasOpen) {
-        requestAnimationFrame(() => byId('gameMenuModalMenuStyle')?.focus({ preventScroll: true }));
+        requestAnimationFrame(() => {
+            if (isVisibleModal(byId('gameMenuModal'))) (byId('gameMenuResumeBtn') || byId('gameMenuModalMenuStyle'))?.focus({ preventScroll: true });
+        });
     }
 }
 
@@ -1024,7 +974,6 @@ export function initNeonMenuRevamp() {
     const settingsModal = byId('settingsModal');
 
     if (gameMenuModal) {
-        gameMenuModal.addEventListener('click', handleDestructiveCapture, true);
         bindBackdropDismiss(gameMenuModal, () => gameMenuDialogActive, () => byId('gameMenuResumeBtn')?.click());
         bindDialogKeyboard(gameMenuModal, () => gameMenuDialogActive, () => byId('gameMenuResumeBtn')?.click());
 
@@ -1086,7 +1035,7 @@ export function initNeonMenuRevamp() {
         const done = byId('settingsCloseBtn');
         const content = byId('settingsModal')?.querySelector('.modal-content');
         const picker = content?.querySelector(':scope > .menu-style-picker');
-        if (picker && done && picker.contains(done)) picker.before(done);
+        if (picker && done && picker.contains(done)) picker.after(done);
         if (mounted) syncRevampState();
     });
     document.addEventListener('scorerRestored', () => {

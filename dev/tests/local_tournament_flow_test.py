@@ -44,6 +44,15 @@ async def play_match(page,winner,interrupt=False):
  if interrupt:
   await points(page,60)
   before=await state(page)
+  await page.click('#menuBtn')
+  nav=page.locator('.dev-game-nav')
+  shortcut=nav.get_by_role('link',name='Tournaments',exact=True)
+  assert (await shortcut.get_attribute('href')).endswith('/dev/local/brackets/?id='+before['tournament']['tournamentId'])
+  assert await nav.get_by_role('link',name='Scoring',exact=True).get_attribute('aria-current')=='page'
+  await shortcut.click()
+  await page.get_by_role('dialog',name='Return to brackets?').get_by_role('button',name='Cancel',exact=True).click()
+  assert (await state(page))['scoringRecords']==before['scoringRecords']
+  print('PASS tournament menu link confirms and cancel preserves the active match',flush=True)
   await page.reload()
   await page.wait_for_function("document.querySelector('#gameScreen').style.display==='flex'")
   after=await state(page)

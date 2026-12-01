@@ -127,3 +127,5 @@
 #tournamentTitle, #directoryHeading, #rosterHeading, #paymentHeading, #formatHeading, #resultHeading {
     scroll-margin-block: 1rem;
 }
+
+.local-sample-link { display:inline-flex; align-items:center; min-height:44px; color:var(--platform-link); }

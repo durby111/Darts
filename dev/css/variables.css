@@ -54,6 +54,7 @@
        ink so labels stay readable on high-luminance fills. */
     --color-on-primary: #ffffff;
     --color-on-success: #ffffff;
+    color-scheme: dark;
 }
 
 /* === Crimson (Red) ===
@@ -480,7 +481,7 @@
     --color-success-dark: #005c15;
     --color-danger: #d81a1a;
     --color-warning: #b87700;
-    --color-undo: #c25e00;
+    --color-undo: #a84d00;
 
     --color-bg: #eef2f7;
     --color-surface: #ffffff;
@@ -499,7 +500,7 @@
     --color-prev-turn: #7d8ba3;
     --color-score-bg: #0c1524;
     --color-score-text: #ffffff;
-    --color-bust: #c25e00;
+    --color-bust: #a84d00;
     --color-miss: #93a5c0;
 
     --color-accent: #0057d8;
@@ -507,6 +508,11 @@
     --bg-image-overlay: rgba(238, 242, 247, 0.92);
     --color-on-primary: #ffffff;
     --color-on-success: #ffffff;
+    color-scheme: light;
+}
+
+[data-appearance-palette]:not([data-appearance-palette="arctic"]) {
+    color-scheme: dark;
 }
 
 /* Unified bright fills use sufficiently dark label ink. Preserve the previously

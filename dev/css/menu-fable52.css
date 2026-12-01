@@ -120,8 +120,37 @@ html[data-menu-style="fable52"] #settingsModal > .modal-content .settings-sectio
   font-weight: 800;
   letter-spacing: .08em;
 }
-html[data-menu-style="fable52"] #settingsModal > .modal-content #cricketMarkColorHelp {
+html[data-menu-style="fable52"] #settingsModal > .modal-content #cricketMarkColorHelp,
+html[data-menu-style="fable52"] #settingsModal > .modal-content :is(.appearance-hint, .wallpaper-label, .score-skin-desc) {
   color: var(--f52-muted);
+}
+html[data-menu-style="fable52"] #settingsModal > .modal-content .appearance-status {
+  color: var(--f52-chalk);
+}
+html[data-menu-style="fable52"] #settingsModal > .modal-content .appearance-details {
+  background: var(--f52-tile);
+  border-color: var(--f52-line);
+  color: var(--f52-chalk);
+}
+html[data-menu-style="fable52"] #settingsModal > .modal-content .appearance-details summary {
+  color: var(--f52-chalk);
+}
+html[data-menu-style="fable52"] #settingsModal > .modal-content .appearance-panel :is(select, input) {
+  background: var(--f52-ink);
+  color: var(--f52-chalk);
+  border-color: var(--f52-line);
+}
+html[data-menu-style="fable52"] #settingsModal > .modal-content .appearance-panel .btn--neutral,
+html[data-menu-style="fable52"] #settingsModal > .modal-content :is(.theme-swatch, .score-skin-choice) {
+  background: var(--f52-tile);
+  color: var(--f52-chalk);
+  border-color: var(--f52-line);
+}
+html[data-menu-style="fable52"] #settingsModal > .modal-content .score-skin-choice.active .score-skin-label {
+  color: var(--f52-brass);
+}
+html[data-menu-style="fable52"] #settingsModal > .modal-content > #settingsCloseBtn {
+  box-shadow: 0 0 0 3px var(--f52-panel), 0 4px 12px rgba(0, 0, 0, .45);
 }
 html[data-menu-style="fable52"] #settingsModal > .modal-content #cricketMarkColor {
   min-block-size: var(--f52-tap) !important; /* this existing control sets 44px inline */

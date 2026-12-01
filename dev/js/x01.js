@@ -589,6 +589,7 @@ function submitScore(opts = {}) {
     }
     expressionStr = '';
     remainingMode = false;
+    game.x01Input = null;
     // Drop the live preview immediately — paths that end the leg return
     // early, so the projected number must not outlive the entry.
     updateLivePreview();

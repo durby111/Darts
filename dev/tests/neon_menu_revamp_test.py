@@ -218,7 +218,7 @@ async def main():
             assert await page.locator("#gameMenuModal").is_hidden()
             assert await page.locator("#nmrSettingsBackBtn").is_visible()
             assert await page.locator("#nmrSettingsCloseBtn").is_visible()
-            assert await page.locator("#settingsCloseBtn").text_content() == "Back to Game"
+            assert await page.locator("#settingsCloseBtn").text_content() == "Done"
             names_midgame = await page.locator("#settingsModal .nmr-menu-style-grid .nmr-style-option-name").all_text_contents()
             assert names_midgame == ["Current", "Fable 5.2", "Astra 6.2", "Neon", "Neon Menu Revamp"], names_midgame
             await assert_no_horizontal_overflow(page, "x01-midgame-customize")

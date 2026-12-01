@@ -296,6 +296,37 @@ async function saveTournamentResultConfirmed() {
     }
 }
 
+const guardedTournamentLinks = new WeakSet();
+
+function syncTournamentNav() {
+    if (typeof document.querySelectorAll !== 'function') return;
+    const localId = LOCAL_TOURNAMENT && !game.tournament?.history ? game.tournament?.tournamentId : null;
+    const localBase = new URL('../local/brackets/', import.meta.url);
+    const tournamentTarget = new URL(localBase.href);
+    if (localId) tournamentTarget.searchParams.set('id', localId);
+    for (const nav of document.querySelectorAll('.dev-app-nav')) {
+        const links = [...nav.querySelectorAll('a[href]')];
+        const tournaments = links.find(link => {
+            try { return new URL(link.href).pathname === localBase.pathname; }
+            catch { return false; }
+        });
+        if (tournaments) {
+            tournaments.href = tournamentTarget.href;
+            if (!guardedTournamentLinks.has(tournaments)) {
+                guardedTournamentLinks.add(tournaments);
+                // A click on this shortcut must use the same save/confirm
+                // path as Return to tournament. New tabs do not leave scoring.
+                tournaments.addEventListener('click', event => {
+                    if (!LOCAL_TOURNAMENT || game.tournament?.history || !game.tournament?.tournamentId ||
+                        event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    returnToBrackets();
+                });
+            }
+        }
+    }
+}
+
 export function renderTournamentControls(message = '') {
     const session = recordingSession();
     const casual = session?.source === 'casual';
@@ -324,17 +355,27 @@ export function renderTournamentControls(message = '') {
     panel.hidden = !session;
     let returnButton = document.getElementById('tournamentReturn');
     if (!returnButton) {
-        returnButton = button('Return to tournament brackets', 'tournamentReturn', returnToBrackets);
+        returnButton = button('Return to tournament', 'tournamentReturn', returnToBrackets);
+        returnButton.className = 'btn btn--lg btn--block tournament-return-btn';
         document.querySelector('#gameMenuModal h2').after(returnButton);
     }
     returnButton.hidden = !game.tournament;
     returnButton.disabled = session?.history ? !isFeatureAvailable('history') : !LOCAL_TOURNAMENT && !isFeatureAvailable('brackets');
-    returnButton.textContent = returnButton.disabled ? 'Return to tournament brackets · Cloud off' : 'Return to tournament brackets';
+    returnButton.textContent = returnButton.disabled ? 'Return to tournament · Cloud off' : 'Return to tournament';
     returnButton.title = returnButton.disabled ? BRACKETS_NOTICE : '';
+    syncTournamentNav();
     if (!session) return;
     if (session.legComplete) {
         const winners = recordingWinnerIds();
-        document.getElementById('winnerName').textContent = `${session.teams.filter(t => winners.includes(t.id)).map(t => t.name).join(' & ')} wins — ${session.legWins.join(' – ')}`;
+        const winnerNameEl = document.getElementById('winnerName');
+        const winnerText = `${session.teams.filter(t => winners.includes(t.id)).map(t => t.name).join(' & ')} wins — ${session.legWins.join('\u00a0–\u00a0')}`;
+        winnerNameEl.textContent = winnerText;
+        if (winnerNameEl?.dataset) {
+            const maxWord = winnerText.split(/\s+/).reduce((max, w) => Math.max(max, w.length), 0);
+            if (winnerText.length >= 32 || maxWord >= 14) winnerNameEl.dataset.nameLength = 'xlong';
+            else if (winnerText.length >= 16 || maxWord >= 9) winnerNameEl.dataset.nameLength = 'long';
+            else delete winnerNameEl.dataset.nameLength;
+        }
     }
     controls.replaceChildren();
     const effectiveType = game.chicago?.currentGameType || game.type;

@@ -38,7 +38,7 @@ function options(select) {
 export function initMenuStyles() {
     if (initialized) return;
     initialized = true;
-    for (const id of ['gameMenuModal', 'settingsModal']) {
+    for (const id of ['settingsModal']) {
         const host = document.querySelector(`#${id} .modal-content`);
         if (!host) continue;
         const section = document.createElement('section');
@@ -47,9 +47,9 @@ export function initMenuStyles() {
         const select = document.createElement('select');
         select.id = `${id}MenuStyle`;
         label.htmlFor = select.id;
-        label.textContent = 'Menu Style';
+        label.textContent = 'Menu layout';
         const note = document.createElement('p');
-        note.textContent = 'Optional layout override for the game menu and Customize.';
+        note.textContent = 'Changes the shape of the game menu and Customize, not the app colors or scoreboard.';
         const status = document.createElement('p');
         status.setAttribute('role', 'status');
         options(select);
@@ -65,13 +65,10 @@ export function initMenuStyles() {
             for (const picker of pickers) picker.status.textContent = saved ? '' : 'Applied for this visit only; browser storage is unavailable.';
         });
         section.append(label, select, note, status);
-        host.append(section);
+        const done = host.querySelector('#settingsCloseBtn');
+        if (done) done.before(section);
+        else host.append(section);
         pickers.push({ select, status });
-        // platform-nav.js can execute after app initialization; preserve its
-        // anchors/buttons and order while keeping this escape hatch last.
-        new MutationObserver(() => {
-            if (host.lastElementChild !== section) host.append(section);
-        }).observe(host, { childList: true });
     }
     apply(stored());
     document.addEventListener('appearanceprofilechange', () => {

@@ -12,6 +12,12 @@ try {
     });
     content.querySelector('nav [aria-current]').href = './';
     content.querySelector('h1 + p').textContent = 'Device-local DEV · double elimination · saved in this browser only. No accounts, cloud writes or cross-device sync. Clearing browser storage removes these tournaments.';
+    const context = content.querySelector('h1 + p');
+    const sample = document.createElement('a');
+    sample.href = new URL('../preview/brackets/', import.meta.url).href;
+    sample.textContent = 'Try a sample tournament';
+    sample.className = 'local-sample-link';
+    context.after(sample);
     content.querySelector('#refresh').textContent = 'Reload saved tournaments';
     content.querySelector('#lockedNote').textContent = 'Roster locked. Byes do not count as played wins. Corrections are allowed only before any dependent match is played; original scorer records are retained separately.';
     content.querySelectorAll('.join-panel').forEach(node => { node.hidden = true; });

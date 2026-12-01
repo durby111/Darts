@@ -196,9 +196,77 @@ function escapeHtml(value) {
     }[c]));
 }
 
+const modalFocusReturn = new Map();
+const MODAL_DISMISS_IDS = {
+    settingsModal: 'settingsCloseBtn',
+    gameMenuModal: 'gameMenuResumeBtn',
+    bermudaFacePickerModal: 'bermudaFacePickerCancelBtn',
+    scoreKeypadModal: 'keypadCancelBtn'
+};
+let modalKeyBound = false;
+
+function isRevampManagedModal(modalId) {
+    if (document.documentElement.dataset.menuStyle !== 'neon-revamp') return false;
+    if (modalId === 'gameMenuModal') return true;
+    if (modalId === 'settingsModal') {
+        const setup = document.getElementById('setupScreen');
+        return !!setup && getComputedStyle(setup).display === 'none';
+    }
+    return false;
+}
+
+function visibleModalFocusables(container) {
+    return Array.from(container.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+    )).filter(node => node.offsetParent !== null && !node.closest('[hidden]') && getComputedStyle(node).visibility !== 'hidden');
+}
+
+function bindModalKeyHandler() {
+    if (modalKeyBound) return;
+    modalKeyBound = true;
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' && event.key !== 'Tab') return;
+        if (document.querySelector('dialog[open], .platform-confirm-host')) return;
+        const openModals = Array.from(document.querySelectorAll('.modal'))
+            .filter(m => m.id && getComputedStyle(m).display !== 'none');
+        const top = openModals.at(-1);
+        if (!top || isRevampManagedModal(top.id)) return;
+        const content = top.querySelector('.modal-content') || top;
+        if (event.key === 'Escape') {
+            const closeId = MODAL_DISMISS_IDS[top.id];
+            if (!closeId) return;
+            event.preventDefault();
+            const btn = document.getElementById(closeId);
+            if (btn && !btn.disabled) btn.click();
+            else hideModal(top.id);
+            return;
+        }
+        const list = visibleModalFocusables(content);
+        if (!list.length) return;
+        const first = list[0];
+        const last = list[list.length - 1];
+        if (event.shiftKey) {
+            if (!content.contains(document.activeElement) || document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            }
+        } else if (!content.contains(document.activeElement) || document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+}
+
 export function showModal(modalId) {
     const el = document.getElementById(modalId);
     if (!el) return;
+    bindModalKeyHandler();
+    if (!isRevampManagedModal(modalId)) {
+        const opener = document.activeElement;
+        if (opener && opener !== document.body && !el.contains(opener)) {
+            modalFocusReturn.set(modalId, opener);
+        }
+    }
     el.style.display = 'flex';
     // Brief input-guard: a tap that OPENS a modal can otherwise drive a
     // phantom click on a button inside the modal that happens to sit at the
@@ -210,11 +278,57 @@ export function showModal(modalId) {
         content.style.pointerEvents = 'none';
         setTimeout(() => { content.style.pointerEvents = ''; }, 300);
     }
+    if (!isRevampManagedModal(modalId)) {
+        requestAnimationFrame(() => {
+            if (getComputedStyle(el).display === 'none' || document.querySelector('dialog[open], .platform-confirm-host')) return;
+            if (content && content.contains(document.activeElement)) return;
+            const preferred = modalId === 'gameMenuModal'
+                ? document.getElementById('gameMenuResumeBtn')
+                : null;
+            const heading = content?.querySelector('h2');
+            if (preferred && preferred.offsetParent !== null && !preferred.disabled) {
+                preferred.focus({ preventScroll: true });
+            } else if (heading) {
+                if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+                heading.focus({ preventScroll: true });
+            } else if (content) {
+                visibleModalFocusables(content)[0]?.focus({ preventScroll: true });
+            }
+        });
+    }
 }
 
 export function hideModal(modalId) {
     const el = document.getElementById(modalId);
+    const wasOpen = !!el && el.style.display !== 'none';
     if (el) el.style.display = 'none';
+    const opener = modalFocusReturn.get(modalId);
+    modalFocusReturn.delete(modalId);
+    if (!wasOpen || isRevampManagedModal(modalId)) return;
+    const anotherOpen = Array.from(document.querySelectorAll('.modal'))
+        .some(m => m.id && m.id !== modalId && getComputedStyle(m).display !== 'none');
+    if (anotherOpen) return;
+    const gameVisible = (() => {
+        const gs = document.getElementById('gameScreen');
+        const ss = document.getElementById('setupScreen');
+        return !!gs && getComputedStyle(gs).display !== 'none' && (!ss || getComputedStyle(ss).display === 'none');
+    })();
+    const target = (opener?.isConnected && opener.offsetParent !== null)
+        ? opener
+        : (gameVisible ? document.getElementById('menuBtn') : document.getElementById('settingsBtnSetup'));
+    if (target?.isConnected && target.offsetParent !== null) {
+        target.focus({ preventScroll: true });
+    }
+}
+
+function applyWinnerNameScale(el, text) {
+    if (!el?.dataset) return;
+    const clean = String(text ?? '').trim();
+    const words = clean.split(/\s+/).filter(Boolean);
+    const maxWord = words.reduce((max, w) => Math.max(max, w.length), 0);
+    if (clean.length >= 32 || maxWord >= 14) el.dataset.nameLength = 'xlong';
+    else if (clean.length >= 16 || maxWord >= 9) el.dataset.nameLength = 'long';
+    else delete el.dataset.nameLength;
 }
 
 export function showWinner(name, isBlakeout = false, isChicagoMatchWin = false,
@@ -232,7 +346,9 @@ export function showWinner(name, isBlakeout = false, isChicagoMatchWin = false,
         return;
     }
 
-    document.getElementById('winnerName').textContent = name;
+    const winnerNameEl = document.getElementById('winnerName');
+    winnerNameEl.textContent = name;
+    applyWinnerNameScale(winnerNameEl, name);
     const blakeoutMsg = document.getElementById('blakeoutMessage');
     blakeoutMsg.style.display = isBlakeout ? 'block' : 'none';
 
@@ -240,7 +356,7 @@ export function showWinner(name, isBlakeout = false, isChicagoMatchWin = false,
         const scoreText = game.players
             .map((p, i) => `${escapeHtml(p.name)}: ${game.chicago.legWins[i]}`)
             .join(' - ');
-        document.getElementById('winnerName').innerHTML =
+        winnerNameEl.innerHTML =
             `${escapeHtml(name)}<br><span style="font-size:1.2rem;color:var(--color-primary);">Chicago Match Winner!</span>` +
             `<br><span style="font-size:1rem;color:var(--color-text-muted);">${scoreText}</span>`;
     }

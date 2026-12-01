@@ -186,32 +186,47 @@ body.platform-page { margin: 0; background: var(--color-bg); color: var(--color-
 .platform-main h1 { font-size: var(--font-2xl); margin-block: var(--space-xl); }
 .platform-main h2 { font-size: var(--font-xl); line-height: 1.25; }
 .platform-card { box-shadow: var(--platform-card-shadow); padding: var(--space-2xl); }
-.platform-header { border-bottom: 3px solid var(--platform-link); padding-inline: max(var(--space-xl), calc((100vw - var(--platform-content-width)) / 2)); }
-.platform-header nav { gap: var(--space-sm); }
-.platform-header nav a { padding: var(--space-sm) var(--space-md); border-radius: var(--platform-control-radius); text-decoration: none; font-weight: 650; }
+.platform-header { border-bottom: 5px solid var(--color-primary-light); padding-inline: max(var(--space-xl), calc((100vw - var(--platform-content-width)) / 2)); }
+.platform-header nav { gap: 4px; padding: 4px; border-radius: 12px; }
+.platform-header nav a { padding: .5rem .75rem; border-radius: 8px; justify-content: center; text-align: center; line-height: 1.2; text-decoration: none; font-weight: 600; }
 .platform-header nav a[aria-current="page"] { background: var(--platform-button-bg); color: var(--platform-button-ink); }
+.platform-sample-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--platform-link); }
 .platform-page .platform-actions button { margin-top: 0; }
 .platform-actions { margin-block: var(--space-lg); }
 .platform-data-row { padding: var(--space-lg); margin-top: var(--space-lg); background: var(--color-surface-alt); border: 1px solid var(--color-border); border-radius: var(--platform-control-radius); overflow-wrap: anywhere; }
 #lifetimeSummary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-md); }
 #lifetimeSummary .platform-data-row { border-top: 3px solid var(--platform-link); font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) {
+    .platform-header { min-height: 108px; gap: 10px; padding: 14px 16px; }
+    .platform-header .platform-brand { gap: 10px; }
+    .platform-brand-logo { width: 48px; height: 48px; flex-basis: 48px; }
+    .platform-brand-name { font-size: 30px; }
+    .platform-brand-subtitle { font-size: 10px; }
+    .platform-header nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+    .platform-header nav a { min-width: 0; padding: .45rem .35rem; white-space: normal; }
+}
 @media (max-width: 520px) {
     .platform-main { padding: var(--space-md); }
     .platform-card { padding: var(--space-lg); }
-    .platform-header { padding: var(--space-lg); }
 }
 
-/* A unified profile supplies the same header colors as its app surfaces. */
-html[data-appearance-unified] .platform-page {
+/* A unified profile supplies the same header colors and surfaces across all
+   routes; scoreboard-only layouts must not flip light/dark or square corners. */
+html[data-appearance-unified][data-theme] .platform-page {
+    --platform-panel-radius: var(--radius-md);
+    --platform-control-radius: var(--radius-sm);
+    --platform-card-shadow: var(--shadow-sm);
     --platform-button-bg: var(--color-primary);
     --platform-button-ink: var(--color-on-primary);
     --platform-backdrop: var(--bg-image-overlay);
+    color-scheme: dark;
 }
+html[data-appearance-unified][data-theme="arctic"] .platform-page { color-scheme: light; }
 html[data-appearance-unified] .platform-header {
     background: linear-gradient(110deg, var(--color-surface-elevated), var(--color-surface));
     border-color: var(--color-border);
 }
 html[data-appearance-unified] .platform-header .platform-brand { color: var(--color-text); }
 html[data-appearance-unified] .platform-brand-subtitle { color: var(--color-accent); }
-html[data-appearance-unified] .platform-page[data-appearance-palette]:not([data-appearance-palette="arctic"]) { color-scheme: dark; }
-html[data-appearance-unified] .platform-page[data-appearance-palette="arctic"] { color-scheme: light; }
+html[data-appearance-unified][data-theme] .platform-page[data-appearance-palette] { color-scheme: dark; }
+html[data-appearance-unified][data-theme] .platform-page[data-appearance-palette="arctic"] { color-scheme: light; }

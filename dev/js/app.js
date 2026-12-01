@@ -25,6 +25,7 @@ import './theme.js';
 import { initTournamentBridge, renderTournamentControls } from './tournament-bridge.js';
 import { initCasualRecording } from './casual-recording.js';
 import { APP_BASE_URL, clearBuildCaches, getBuildServiceWorker } from './build-context.js';
+import { confirmDialog } from './confirm-dialog.js';
 
 // --- Safe element helper ---
 function on(id, event, handler) {
@@ -173,7 +174,70 @@ function initKeypadControls() {
 
 // --- Game Menu ---
 
+let bypassedConfirmBtn = null;
+let confirmPending = false;
+
+// --- Plain-English Confirmation Guards for Destructive Match Actions ---
+
+async function handleDestructiveCapture(event) {
+    const btn = event.target?.closest?.('#gameMenuExitBtn, #gameMenuNewGameBtn, #gameMenuEnd121Btn');
+    if (!btn) return;
+
+    if (btn === bypassedConfirmBtn) {
+        bypassedConfirmBtn = null;
+        return;
+    }
+
+    // Recorded restarts already have their own protection in playAgain().
+    if (btn.id === 'gameMenuNewGameBtn' && recordingSession()) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    if (confirmPending) return;
+    confirmPending = true;
+
+    let title = 'Confirm action';
+    let message = 'Are you sure you want to continue?';
+    let confirmLabel = 'Continue';
+    const cancelLabel = 'Keep Playing';
+
+    if (btn.id === 'gameMenuExitBtn') {
+        if (recordingSession()) {
+            title = 'Leave this recorded game?';
+            message = 'You will return to the home screen. This match and any local recovery copy remain available on this device.';
+            confirmLabel = 'Leave Match';
+        } else {
+            title = 'Cancel this game?';
+            message = 'Current scores and turn history will be cleared, and you will return to the home screen. This cannot be undone.';
+            confirmLabel = 'Cancel Game';
+        }
+    } else if (btn.id === 'gameMenuNewGameBtn') {
+        title = 'Restart this match?';
+        message = 'Current scores and turn history will be cleared, and a fresh game will start with the same players.';
+        confirmLabel = 'Restart Match';
+    } else if (btn.id === 'gameMenuEnd121Btn') {
+        title = 'End 121 match now?';
+        message = 'Finish this match now and open the 121 summary stats.';
+        confirmLabel = 'End & Show Stats';
+    }
+
+    const matchPlayers = game.players;
+    const session = recordingSession();
+    try {
+        const approved = await confirmDialog(message, { title, confirmLabel, cancelLabel });
+        if (approved && matchPlayers === game.players && session === recordingSession() &&
+            getComputedStyle(document.getElementById('gameMenuModal')).display !== 'none') {
+            bypassedConfirmBtn = btn;
+            btn.click();
+        }
+    } finally {
+        confirmPending = false;
+    }
+}
+
 function initGameMenuControls() {
+    document.getElementById('gameMenuModal')?.addEventListener('click', handleDestructiveCapture, true);
     on('menuBtn', 'click', () => {
         const redoBtn = document.getElementById('gameMenuRedoBtn');
         if (redoBtn) redoBtn.style.display = game.redoHistory && game.redoHistory.length > 0 ? 'block' : 'none';
@@ -192,19 +256,24 @@ function initGameMenuControls() {
     on('gameMenuUndoBtn', 'click', () => {
         hideModal('gameMenuModal');
         undoWithCooldown(() => {
-            updateDisplay();
-            updateUndoRedoButtons();
             const effectiveType = game.chicago ? game.chicago.currentGameType : game.type;
             if (!isCricketGame(effectiveType)) {
-                const inputEl = document.getElementById('inputDisplay');
-                if (inputEl) inputEl.textContent = game.currentInput || '0';
+                game.x01Input = null;
+                clearInput();
             }
+            updateDisplay();
+            updateUndoRedoButtons();
         });
     });
 
     on('gameMenuRedoBtn', 'click', () => {
         hideModal('gameMenuModal');
         redoWithCooldown(() => {
+            const effectiveType = game.chicago ? game.chicago.currentGameType : game.type;
+            if (!isCricketGame(effectiveType)) {
+                game.x01Input = null;
+                clearInput();
+            }
             updateDisplay();
             updateUndoRedoButtons();
         });
@@ -228,7 +297,7 @@ function initGameMenuControls() {
 
     on('gameMenuExitBtn', 'click', () => {
         hideModal('gameMenuModal');
-        if (document.documentElement.dataset.menuStyle === 'neon-revamp' && !recordingSession()) {
+        if (!recordingSession()) {
             // Retire the confirmed guest match before setup and unload can save it again.
             game.players = [];
         }
@@ -269,6 +338,11 @@ function initWinnerModalControls() {
     on('winnerCancelBtn', 'click', () => {
         hideModal('winnerModal');
         undoWithCooldown(() => {
+            const effectiveType = game.chicago ? game.chicago.currentGameType : game.type;
+            if (!isCricketGame(effectiveType)) {
+                game.x01Input = null;
+                clearInput();
+            }
             updateDisplay();
             updateUndoRedoButtons();
         });

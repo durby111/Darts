@@ -138,6 +138,11 @@
     color: var(--color-text);
 }
 
+:root[data-theme="arctic"] :is(.btn--success-dark, .btn--danger, .btn--danger-light, .btn--bust, .btn--undo),
+[data-appearance-palette="arctic"] :is(.btn--success-dark, .btn--danger, .btn--danger-light, .btn--bust, .btn--undo) {
+    color: #ffffff;
+}
+
 .btn--neutral {
     background: var(--color-border);
     color: var(--color-text);
@@ -237,6 +242,7 @@
 
 .modal-content {
     background: var(--color-surface);
+    color: var(--color-text);
     border-radius: var(--radius-lg);
     padding: var(--space-2xl);
     max-width: 500px;
@@ -1225,6 +1231,11 @@
 
 .score-skin-choice.active .score-skin-label {
     color: var(--color-primary-light, var(--color-primary));
+}
+
+:root[data-theme="arctic"] .score-skin-choice.active .score-skin-label,
+[data-appearance-palette="arctic"] .score-skin-choice.active .score-skin-label {
+    color: var(--color-primary-dark);
 }
 
 .score-skin-desc {
@@ -2232,4 +2243,166 @@
 .wallpaper-upload-btn {
     display: inline-block;
     cursor: pointer;
+}
+
+/* ============================================
+   Shared In-Page Confirmation Dialog & Current Game Menu Hierarchy
+   Styles confirmDialog() across all menu styles in dev/index.html;
+   Neon Menu Revamp keeps its scoped overrides in menu-neon-revamp.css.
+   ============================================ */
+
+html:not([data-menu-style]) #gameMenuModal #gameMenuResumeBtn {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border: 1px solid var(--color-primary-light);
+}
+
+:root:not([data-menu-style])[data-theme="neon"] #gameMenuModal #gameMenuResumeBtn {
+    color: var(--color-text-dark);
+}
+
+:root:not([data-menu-style])[data-theme="royal"] #gameMenuModal #gameMenuResumeBtn {
+    background: var(--color-primary-dark);
+    border-color: var(--color-primary-light);
+}
+
+html:not([data-menu-style]) #gameMenuModal #gameMenuUndoBtn {
+    background: #a84d00;
+    color: #ffffff;
+}
+
+.platform-confirm-host {
+    position: fixed;
+    inset: 0;
+    z-index: 12000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.platform-confirm {
+    width: min(92vw, 400px);
+    max-width: 100%;
+    max-height: calc(100dvh - 32px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: auto;
+    padding: 0;
+    border: 1.5px solid var(--color-border-light);
+    border-radius: 18px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-family: var(--font-family);
+    box-shadow: var(--shadow-lg);
+}
+
+.platform-confirm::backdrop {
+    background: rgba(4, 7, 14, 0.72);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+}
+
+:root[data-theme="arctic"] .platform-confirm::backdrop {
+    background: rgba(12, 21, 36, 0.52);
+}
+
+.platform-confirm-fallback {
+    background: rgba(4, 7, 14, 0.72);
+}
+
+.platform-confirm[data-opening] .platform-confirm-panel {
+    pointer-events: none;
+}
+
+.platform-confirm-panel {
+    position: relative;
+    padding: 20px 18px 18px;
+    text-align: start;
+}
+
+.platform-confirm-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--color-border-light);
+    background: var(--color-surface-alt);
+    color: var(--color-text);
+    font: 700 0.875rem/1 var(--font-family);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.platform-confirm-title {
+    margin: 0 68px 10px 0;
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.25;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+}
+
+.platform-confirm-message {
+    margin: 0 0 18px;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+}
+
+.platform-confirm-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+@media (min-width: 440px) {
+    .platform-confirm-actions {
+        flex-direction: row;
+        justify-content: flex-end;
+    }
+}
+
+.platform-confirm-actions button {
+    min-height: 48px;
+    padding: 10px 18px;
+    border-radius: 12px;
+    font: 800 0.9375rem/1.2 var(--font-family);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.platform-confirm-cancel {
+    border: 1.5px solid var(--color-border-light);
+    background: var(--color-surface-elevated);
+    color: var(--color-text);
+}
+
+.platform-confirm-accept {
+    border: 1.5px solid #dc2626;
+    background: #b91c1c;
+    color: #ffffff;
+}
+
+.platform-confirm :focus-visible {
+    outline: 3px solid var(--color-primary-light);
+    outline-offset: 2px;
+}
+
+:root[data-theme="arctic"] .platform-confirm :focus-visible {
+    outline-color: var(--color-primary);
+}
+
+@media (forced-colors: active) {
+    .platform-confirm {
+        border: 2px solid CanvasText;
+    }
+    .platform-confirm :focus-visible {
+        outline-color: Highlight;
+    }
 }

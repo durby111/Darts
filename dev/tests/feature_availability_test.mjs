@@ -12,6 +12,11 @@ class Node {
     constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.dataset={};this.disabled=false;this.className='';this.classList={add:c=>{this.className+=' '+c;}};}
     setAttribute(k,v){this.attrs[k]=v;}
     append(...nodes){this.children.push(...nodes);}
+    querySelector(selector){
+        assert.equal(selector,'a[aria-current="page"]');
+        return this.children.find(node=>node.tag==='a'&&node.attrs['aria-current']==='page')??null;
+    }
+    addEventListener(name,handler){(this.events??={})[name]=handler;}
     cloneNode(deep){const n=new Node(this.tag);for(const k of ['textContent','type','href','disabled','className'])if(k in this)n[k]=this[k];n.attrs={...this.attrs};n.dataset={...this.dataset};if(deep)n.children=this.children.map(c=>c.cloneNode(true));return n;}
 }
 const attached=[];const menu=new Node('menu');
@@ -29,14 +34,15 @@ await nav.link(s=>{assert.equal(s,'./feature-availability.js');return flags;});a
 for(const row of [attached[0],menu.children[0]]){
     assert.equal(row.children.length,3);
     assert.equal(row.children[0].tag,'a');assert.equal(row.children[0].href,'https://example.test/dev/');
-    for(const [i,f] of [[1,'brackets'],[2,'accounts']]){
+    for(const [i,label,route] of [[1,'Tournaments','local/brackets/'],[2,'Players & Records','accounts/']]){
         const b=row.children[i];assert.equal(b.tag,'a');assert.equal(b.disabled,false);
-        if(f==='accounts'){assert.equal(b.href,'https://example.test/dev/accounts/');assert.equal(b.children.length,0);}
-        else {assert.equal(b.dataset.appFeature,f);assert.equal(b.href,`https://example.test/dev/preview/${f}/`);assert.equal(b.children[0].textContent,'Sample');}
-
+        assert.equal(b.textContent,label);assert.equal(b.href,`https://example.test/dev/${route}`);
+        assert.equal(b.children.length,0);
     }
 }
-pass('setup and Game Menu link to actual DEV accounts and bracket samples');
+pass('setup and Game Menu link to DEV accounts and device-local tournaments');
+assert.equal(attached[0].children[0].events,undefined);
+assert.equal(typeof menu.children[0].children[0].events?.click,'function');
 for(const feature of ['accounts','brackets','unknown']){
     let dynamic=0,domAccess=0; const destinations=[];
     const ctx=vm.createContext({URL,location:{replace:url=>destinations.push(url)},document:{body:{dataset:{appFeature:feature}},getElementById(){domAccess++;throw Error('Locked page touched live feature DOM');}}});
@@ -70,7 +76,8 @@ for feature in ['accounts','brackets']:
  assert p.template and p.depth==0
  assert p.forms==0,(feature,'live form')
  assert p.scripts==['../js/feature-page.js'],p.scripts
- assert p.links and all(h in ['../','../preview/accounts/','../preview/brackets/'] for h in p.links),p.links
+ allowed={'../','../preview/accounts/','../preview/brackets/','../local/brackets/'}
+ assert p.links and all(h in allowed for h in p.links),p.links
  assert '../preview/'+feature+'/' in p.links
  assert 'Coming soon' not in s
  assert p.buttons==[],p.buttons

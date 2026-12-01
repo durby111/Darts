@@ -135,7 +135,7 @@ html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal) :focus-v
     outline-offset: 2px;
 }
 
-html[data-menu-style="neon-revamp"] :is(#nmrMenuTitle, #nmrSettingsTitle):focus {
+html[data-menu-style="neon-revamp"] :is(#nmrMenuTitle, #nmrSettingsTitle, #gameMenuTitle, #settingsModalTitle):focus {
     outline: none !important;
     box-shadow: none !important;
 }
@@ -586,7 +586,7 @@ html[data-menu-style="neon-revamp"] #gameMenuModal #gameMenuExitBtn .nmr-btn-sub
 /* 4. Subordinate App Navigation & Updates */
 html[data-menu-style="neon-revamp"] #gameMenuModal .nmr-nav-slot .dev-game-nav {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
     width: 100%;
     margin: 0;
@@ -712,6 +712,7 @@ html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.hn-dialog {
 
 html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .settings-section,
 html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .nmr-settings-style-card,
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet > .menu-style-picker,
 html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.hn-dialog .hn-menu-card {
     display: flex;
     flex-direction: column;
@@ -726,6 +727,7 @@ html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.hn-dialog .h
 
 html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .settings-section-label,
 html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet .nmr-settings-style-card > label,
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings-sheet > .menu-style-picker > label,
 html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.hn-dialog .hn-menu-card > label {
     display: block;
     margin: 0 0 2px;
@@ -867,7 +869,7 @@ html[data-menu-style="neon-revamp"] #settingsModal > .modal-content.nmr-settings
 }
 
 /* Bottom Settings Menu Style Picker (All Model Names Visible) */
-html[data-menu-style="neon-revamp"] #settingsModal > .modal-content > .menu-style-picker {
+html[data-menu-style="neon-revamp"] #settingsModal > .modal-content:not(.nmr-settings-sheet) > .menu-style-picker {
     margin-top: 0;
     padding-top: 0;
     border-top: 0;
