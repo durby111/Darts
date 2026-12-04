@@ -4,6 +4,10 @@ BlakeOut is an offline-capable darts scoring PWA built with vanilla JavaScript,
 ES modules and static HTML/CSS. There is no application bundler or build step.
 GitHub Pages serves the repository's `main` branch.
 
+The hosted `/dev/` scorer is archived for access to games saved on that origin.
+Use the private Revamp Dev site for active development and acceptance testing.
+Do not redirect the archived scorer or clear its device storage.
+
 ## Start here
 
 - [Feature status](dev/FEATURE_READINESS.md): current production, DEV and gated features.
