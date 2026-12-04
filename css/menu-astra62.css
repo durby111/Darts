@@ -30,7 +30,7 @@ html[data-menu-style="astra62"] #gameMenuModal .modal-content > div:where(:has(>
   text-transform:none;letter-spacing:normal;text-shadow:none;box-shadow:none;
 }
 html[data-menu-style="astra62"] #gameMenuModal #gameMenuResumeBtn {
-  background:var(--am-green);color:white;border-color:var(--am-green);
+  background:#475569;color:white;border-color:#475569;
 }
 html[data-menu-style="astra62"] #gameMenuModal #gameMenuExitBtn {
   background:#fffcf1;color:var(--am-red);border-inline-start:4px double var(--am-red);

@@ -92,6 +92,11 @@
     color: var(--color-on-success);
 }
 
+.btn--resume {
+    background: #475569;
+    color: #ffffff;
+}
+
 .btn--success-dark {
     background: var(--color-success-dark);
     color: var(--color-text);
