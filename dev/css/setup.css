@@ -229,7 +229,7 @@
     box-shadow: 0 3px 12px rgb(7 91 183 / 32%);
 }
 .setup-screen #startGameBtn:hover:not(:disabled) { background: #0a64c1; }
-.setup-screen #resumeGameBtn { min-height: 44px; font-size: 13px; white-space: normal; overflow-wrap: anywhere; border-radius: 6px; }
+.setup-screen #resumeGameBtn { min-height: 44px; padding: 8px 12px; font-size: 13px; white-space: normal; overflow-wrap: anywhere; border-radius: 6px; }
 .setup-screen .roster-section { align-self: start; border-radius: 0; background: none; border: 0; border-top: 1px solid var(--color-border); margin: 0; }
 .setup-screen .setup-credit, .setup-screen .setup-qr { margin-top: 24px; border-top: 1px solid var(--color-border); padding-top: 20px; }
 .setup-screen :is(button, input, select, summary):focus-visible { outline: 3px solid var(--color-primary-light); outline-offset: 3px; }
