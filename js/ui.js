@@ -96,7 +96,7 @@ export function getMarkSymbol(marks, pendingMarks = 0, closedInOneTurn = true, i
             <path class="arrow-nock" d="M0 -2V2" fill="none" stroke-width="1.5"/>
             <path class="arrow-point" d="M110 0L95 -6L98 0L95 6Z" fill="#e7e4dc" stroke="#151515" stroke-width="1"/>
         </g>`;
-        return `<span class="${cssClass} brisket-closed" data-closure-arrows="${arrowCount}" role="img" aria-label="${isPending ? 'Pending closure' : 'Closed'} — Burt heart, ${arrowCount} earlier marks">
+        return `<span class="${cssClass} brisket-closed" data-closure-arrows="${arrowCount}" role="img" aria-label="${isPending ? 'Pending closure' : 'Closed'} — Bert heart, ${arrowCount} earlier marks">
             <svg viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
                 <g stroke="${isPending ? 'var(--color-pending)' : '#e7e4dc'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                     ${arrowCount > 0 ? arrow : ''}
@@ -107,7 +107,7 @@ export function getMarkSymbol(marks, pendingMarks = 0, closedInOneTurn = true, i
                 </g>
                 <path d="M18 33L8 31L12 42L8 51L23 48L23 34M82 33L92 31L88 42L92 51L77 48L77 34" fill="#777" stroke="#151515" stroke-width="2"/>
                 <path d="M17 32Q50 27 83 32L81 51Q50 46 19 51Z" fill="#e7e4dc" stroke="#151515" stroke-width="2"/>
-                <text x="50" y="45" text-anchor="middle" fill="#151515" font-family="Georgia,serif" font-weight="bold" font-size="21" textLength="56" lengthAdjust="spacingAndGlyphs">BURT</text>
+                <text x="50" y="45" text-anchor="middle" fill="#151515" font-family="Georgia,serif" font-weight="bold" font-size="21" textLength="56" lengthAdjust="spacingAndGlyphs">BERT</text>
             </svg>
         </span>`;
     }

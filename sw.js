@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blakeout-v72-resume-slate-20261204';
+const CACHE_NAME = 'blakeout-v73-brisket-bert-20261208';
 const APP_SCOPE_PATH = new URL('./', self.location.href).pathname;
 const IS_DEV_SCOPE = APP_SCOPE_PATH.endsWith('/dev/');
 const NESTED_DEV_PATH = new URL('./dev/', self.location.href).pathname;
