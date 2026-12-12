@@ -28,6 +28,15 @@
 <link rel="stylesheet" href="css/menu-astra62.css">
 <link rel="stylesheet" href="css/menu-neon.css">
 <link rel="stylesheet" href="css/menu-style-picker.css">
+<style id="blakeout-version-picker">
+    .setup-screen .setup-header-side:has(#blakeoutVersions){display:flex;flex-direction:row;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;min-width:0;max-width:100%}
+    #blakeoutVersions{display:inline-flex;align-items:center;gap:2px;box-sizing:border-box;border:1px solid #788397;border-radius:9px;padding:2px;background:#182133;white-space:nowrap}
+    #blakeoutVersions>*{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:35px;min-height:34px;padding:4px 6px;border-radius:6px;color:#edf2fa;line-height:1;font:750 13px/1 system-ui,sans-serif;text-decoration:none}
+    #blakeoutVersions>[aria-current]{color:#152000;background:#c9f653}
+    #blakeoutVersions>a:hover{background:#38475e;color:#fff;text-decoration:underline}
+    #blakeoutVersions>a:focus-visible{outline:2px solid #97c6ff;outline-offset:1px}
+    @media(max-width:440px){.setup-screen .setup-header-side:has(#blakeoutVersions){flex:1 1 100%;margin-left:0}}
+    </style>
 </head>
 <body>
     <!-- Kept inline and ES5: this must work even when the module graph cannot load. -->
@@ -126,6 +135,7 @@
                     <div class="setup-subtitle">DARTS SCORER</div>
                 </div>
                 <div class="setup-header-side">
+                    <div id="blakeoutVersions" role="navigation" aria-label="BlakeOut version"><span aria-current="page" aria-label="Version 1, public BlakeOut">V1</span><a href="https://blakeout-revamp-dev.durby111.chatgpt.site/dev/" aria-label="Version 2, familiar Dev" title="Version 2 · private Dev preview">V2</a><a href="https://blakeout-temp-flight-lab.durby111.chatgpt.site/" aria-label="Version 3, Astra preview" title="Version 3 · private Astra preview">V3</a></div>
                     <button type="button" class="btn btn--md btn--neutral settings-gear" id="settingsBtnSetup" aria-label="Settings" title="Themes, wallpaper and scoreboard style">⚙ Customize</button>
                 </div>
             </header>
