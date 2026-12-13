@@ -1,0 +1,102 @@
+.home-account-link {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: .35rem .65rem; border-radius: 8px;
+    font-size: .875rem; color: var(--color-text); text-decoration: underline;
+}
+.home-account-link:focus-visible { outline: 2px solid var(--color-primary-light); outline-offset: 2px; }
+.home-player-help { margin: .5rem 0 1rem; font-size: .875rem; }
+.home-player-help summary { cursor: pointer; padding: .5rem 0; }
+.home-player-help p { max-width: 65ch; line-height: 1.5; }
+.home-player-help button { margin: .25rem; }
+.shared-player-dialog { position: fixed; inset: 0; margin: auto; width: min(92vw, 32rem); max-height: 85dvh; overflow: auto; padding: 1.5rem; border: 2px solid var(--color-primary); border-radius: 16px; background: var(--color-bg); color: var(--color-text); }
+.shared-player-dialog::backdrop { background: #000a; }
+.shared-player-dialog label { display: block; margin-block: .75rem; }
+.shared-player-dialog input:not([type=checkbox]) { display: block; width: 100%; box-sizing: border-box; min-height: 44px; }
+.shared-player-dialog button { min-height: 44px; margin: .25rem; }
+.shared-player-identity { overflow-wrap: anywhere; }
+.dev-app-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-self: start;
+    justify-self: start;
+    width: fit-content;
+    max-width: 100%;
+    gap: 4px;
+    margin: 0 0 20px;
+    padding: 4px;
+    background: var(--color-surface-alt);
+    border: 1px solid var(--color-border-light);
+    border-radius: 12px;
+}
+.dev-app-nav :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: .5rem .75rem;
+    color: var(--color-text);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: .875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+.dev-app-nav a[aria-current=page] {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-color: var(--color-primary-light);
+}
+:root[data-theme="neon"] .dev-app-nav a[aria-current=page] {
+    color: var(--color-text-dark);
+}
+:root[data-theme="royal"] .dev-app-nav a[aria-current=page] {
+    background: var(--color-primary-dark);
+}
+.dev-app-nav a:hover:not([aria-current=page]) {
+    background: var(--color-surface-elevated);
+    border-color: var(--color-border-light);
+}
+.dev-app-nav a:focus-visible {
+    outline: 2px solid var(--color-primary-light);
+    outline-offset: 2px;
+}
+.dev-game-nav {
+    justify-content: center;
+    align-self: center;
+    flex-shrink: 0;
+    margin: 16px auto 0;
+}
+.dev-game-nav :is(a, button) {
+    font-size: .8125rem;
+}
+
+.dev-app-nav .feature-nav-disabled {
+    min-height: 52px;
+    gap: 5px;
+    border-style: dashed;
+    border-color: var(--color-border);
+    color: var(--color-text-muted);
+    background: var(--color-surface-alt);
+    opacity: 1;
+}
+
+/* DEV-only entry to the isolated sample tests, not real provider access. */
+.dev-app-nav a[data-app-feature] { gap: .4rem; flex-wrap: wrap; }
+.feature-test-badge { display: inline-block; padding: 3px 6px; border: 1px solid var(--color-border-light); border-radius: var(--radius-sm); color: var(--color-text); background: var(--color-surface-alt); font-size: .7rem; font-weight: 650; line-height: 1.2; }
+
+/* Use three stable destinations on phones rather than movable wrapped chips. */
+.dev-app-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: min(100%, 35rem);
+}
+.dev-app-nav :is(a, button) {
+    min-width: 0;
+    padding-inline: .35rem;
+    text-align: center;
+    white-space: normal;
+}

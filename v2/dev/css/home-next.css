@@ -1,0 +1,2919 @@
+/* ============================================================
+   BlakeOut DEV test build: "New look" home and setup screens.
+
+   Everything here is scoped to html[data-home="next"], so the
+   Classic layout (Customize > Home screen > Classic) is untouched.
+   Colors come from the theme tokens in variables.css, so all 12
+   themes (including the light Arctic theme) keep working.
+   Game boards, keypads and scoring screens are not restyled.
+   ============================================================ */
+
+/* Elements added by home-next.js stay out of the Classic layout. */
+html:not([data-home="next"]) :is(.home-next-summary, .home-next-segmented) { display: none !important; }
+
+html[data-home="next"] {
+    --hn-radius: 18px;
+    --hn-radius-sm: 12px;
+    --hn-gap: 16px;
+    --hn-card: color-mix(in srgb, var(--color-surface) 88%, var(--color-bg));
+    --hn-card-raised: var(--color-surface-elevated);
+    --hn-line: color-mix(in srgb, var(--color-text) 12%, transparent);
+    --hn-line-strong: color-mix(in srgb, var(--color-text) 22%, transparent);
+    --hn-tint: color-mix(in srgb, var(--color-primary) 16%, transparent);
+    --hn-accent: var(--color-primary-light);
+    --hn-focus: var(--hn-accent);
+    --hn-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'DejaVu Sans', sans-serif;
+    --hn-display: Impact, 'Arial Narrow Bold', 'DejaVu Sans Condensed', sans-serif;
+    --hn-bar-height: 88px;
+    --hn-shadow: 0 1px 0 color-mix(in srgb, #fff 4%, transparent) inset, 0 6px 22px color-mix(in srgb, #000 18%, transparent);
+    --hn-shadow-soft: 0 2px 10px color-mix(in srgb, #000 10%, transparent);
+}
+
+/* Neon's primary is bright cyan: dark text reads on it, white does not. */
+html[data-home="next"][data-theme="neon"] :is(#setupScreen, #teamBuilderScreen) { --color-on-primary: #00161c; }
+
+/* ---------- Canvas ---------- */
+html[data-home="next"] .setup-screen {
+    padding: 0 16px;
+    font-family: var(--hn-font);
+    background:
+        radial-gradient(1100px 520px at 50% -180px, color-mix(in srgb, var(--color-primary) 30%, transparent), transparent 70%),
+        var(--color-bg);
+    scroll-padding-top: 16px;
+}
+html[data-home="next"] .setup-screen::before { display: none; }
+html[data-home="next"] .setup-screen .setup-card * { letter-spacing: normal; }
+
+/* ---------- Layout: one column on phones, two on wider screens ---------- */
+html[data-home="next"] #setupScreen .setup-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    /* The library has the left column; its list scrolls inside the card. The
+       match setup stacks on the right with Start at its foot, and the
+       helpers follow it in the same column. */
+    grid-template-areas:
+        'header header'
+        'navigation navigation'
+        'back back'
+        'library options'
+        'library players'
+        'library presets'
+        'library recording'
+        'library play'
+        'library account'
+        'library roster'
+        'library maintenance'
+        'library credit'
+        'library qr'
+        'library .';
+    /* A flexible last row takes any height the taller library adds, so the
+       cards on the right keep even gaps. */
+    grid-template-rows: repeat(13, auto) 1fr;
+    grid-auto-rows: auto;
+    /* Spacing comes from each visible card's own bottom margin, so a hidden
+       card (Back to game, a game with no options) leaves no double gap. */
+    gap: 0 24px;
+    align-items: start;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 0 32px;
+    counter-reset: hn-step;
+}
+/* Every card gets a gap below; Start is last in the page on phones. */
+html[data-home="next"] #setupScreen .setup-card > :not(.hidden):not(#gamePickerSection):not(#playSection):not(:last-child) { margin-bottom: var(--hn-gap); }
+/* The QR card ends the right column with no gap below it, so at the end of
+   the page its bottom edge lines up with the library's (round 23). */
+html[data-home="next"] #setupScreen .setup-card > .setup-qr { margin-bottom: 0; }
+html[data-home="next"] #setupScreen .setup-card > #backToGameBtn:not(.hidden) { margin-bottom: var(--hn-gap) !important; }
+html[data-home="next"] #setupScreen #rosterSection { grid-area: roster; }
+html[data-home="next"] #setupScreen #maintenanceSection { grid-area: maintenance; }
+html[data-home="next"] #setupScreen .setup-credit { grid-area: credit; }
+html[data-home="next"] #setupScreen .setup-qr { grid-area: qr; }
+html[data-home="next"] #setupScreen .home-player-help { grid-area: account; }
+html[data-home="next"] #setupScreen #playSection { grid-area: play; }
+html[data-home="next"] #setupScreen #gamePickerSection { align-self: start; }
+html[data-home="next"] #setupScreen #backToGameBtn { grid-area: back; margin: 0 !important; }
+
+@media (min-width: 721px) and (max-width: 1000px) {
+    html[data-home="next"] #setupScreen .setup-card { grid-template-columns: minmax(0, 1fr) 348px; column-gap: 16px; }
+}
+@media (max-width: 720px) {
+    html[data-home="next"] .setup-screen { padding: 0 12px; scroll-padding-bottom: calc(var(--hn-bar-height) + 24px); }
+}
+/* Phones, and short landscape tablets, use one column. */
+@media (max-width: 720px), (max-width: 1000px) and (max-height: 560px) {
+    html[data-home="next"] #setupScreen .setup-card {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+    html[data-home="next"] #setupScreen .setup-card > :not(.hidden):not(#gamePickerSection):not(:last-child),
+    html[data-home="next"] #setupScreen .setup-card > #backToGameBtn:not(.hidden),
+    html[data-home="next"] #setupScreen .setup-card > .setup-qr { margin-bottom: 0 !important; }
+    html[data-home="next"] #setupScreen .setup-header { order: 0; }
+    html[data-home="next"] #setupScreen .dev-app-nav { order: 1; }
+    html[data-home="next"] #setupScreen #backToGameBtn { order: 2; }
+    html[data-home="next"] #setupScreen #gamePickerSection { order: 3; }
+    html[data-home="next"] #setupScreen #gameOptionsSection { order: 4; }
+    html[data-home="next"] #setupScreen #playersSection { order: 5; }
+    html[data-home="next"] #setupScreen #presetsSection { order: 6; }
+    html[data-home="next"] #setupScreen #casualRecordingSetup { order: 7; }
+    html[data-home="next"] #setupScreen #playSection { order: 8; }
+    html[data-home="next"] #setupScreen .home-player-help { order: 9; }
+    html[data-home="next"] #setupScreen #rosterSection { order: 10; align-self: stretch; }
+    html[data-home="next"] #setupScreen #maintenanceSection { order: 11; }
+    html[data-home="next"] #setupScreen .setup-credit { order: 12; }
+    html[data-home="next"] #setupScreen .setup-qr { order: 13; }
+}
+
+/* ---------- Header ---------- */
+html[data-home="next"] .setup-screen .setup-header {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 14px;
+    min-height: 0;
+    margin: 16px 0 0;
+    padding: 18px 20px;
+    border: 1px solid var(--hn-line);
+    border-radius: var(--hn-radius);
+    background:
+        linear-gradient(100deg, #05070bf2 0%, #05070bcc 55%, #05070b99 100%),
+        var(--app-wallpaper, url('../assets/background.jpg')) center 42% / cover;
+    box-shadow: 0 10px 30px #0006;
+    color: #fff;
+}
+html[data-home="next"] .setup-screen .setup-header .setup-logo { width: 118px; height: 64px; flex: 0 0 118px; }
+html[data-home="next"] .setup-screen .setup-header-text { min-width: 0; flex: 1 1 auto; }
+html[data-home="next"] .setup-screen .setup-header-text h1 {
+    margin: 0;
+    font-family: var(--hn-display);
+    font-size: 2.75rem;
+    line-height: 1;
+    font-weight: 900;
+    color: #fff;
+    white-space: nowrap;
+}
+html[data-home="next"] .setup-screen .setup-subtitle {
+    margin-top: 6px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: color-mix(in srgb, var(--color-primary-light) 45%, #fff);
+    letter-spacing: 0.04em;
+    text-transform: none;
+}
+html[data-home="next"] .setup-screen .setup-subtitle::after { content: ' · pick a game, add players, throw'; font-weight: 500; color: #ffffffb3; }
+html[data-home="next"] .setup-screen .setup-header-side {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    flex: 0 0 auto;
+}
+html[data-home="next"] .setup-screen .home-account-link {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    color: #fff;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.875rem;
+    border: 1px solid #ffffff40;
+    background: #ffffff10;
+}
+@media (hover: hover) { html[data-home="next"] .setup-screen .home-account-link:hover { background: #ffffff22; } }
+html[data-home="next"] .setup-screen .setup-header-side .settings-gear {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid #ffffff40;
+    background: #ffffff1a;
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+@media (hover: hover) { html[data-home="next"] .setup-screen .setup-header-side .settings-gear:hover { background: #ffffff2e; } }
+html[data-home="next"] .setup-screen .brisket-credit { color: #fff; }
+
+@media (max-width: 720px) {
+    html[data-home="next"] .setup-screen .setup-header {
+        flex-wrap: wrap;
+        row-gap: 12px;
+        margin-top: 12px;
+        padding: 14px;
+        border-radius: 16px;
+    }
+    html[data-home="next"] .setup-screen .setup-header .setup-logo { width: 80px; height: 44px; flex-basis: 80px; }
+    html[data-home="next"] .setup-screen .setup-header-text h1 { font-size: 1.875rem; }
+    html[data-home="next"] .setup-screen .setup-subtitle { font-size: 0.75rem; margin-top: 4px; }
+    html[data-home="next"] .setup-screen .setup-subtitle::after { content: none; }
+    html[data-home="next"] .setup-screen .setup-header-side { flex: 1 1 100%; justify-content: flex-end; margin-left: 0; }
+}
+
+/* ---------- Scoring / Brackets / Players & Records tabs ---------- */
+html[data-home="next"] #setupScreen .dev-app-nav {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    justify-self: stretch;
+    margin: 0;
+    padding: 5px;
+    gap: 4px;
+    border-radius: 16px;
+    border: 1px solid var(--hn-line);
+    background: var(--hn-card);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+html[data-home="next"] #setupScreen .dev-app-nav::-webkit-scrollbar { display: none; }
+html[data-home="next"] #setupScreen .dev-app-nav :is(a, button) {
+    flex: 1 1 0;
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: 12px;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--color-text);
+}
+html[data-home="next"] #setupScreen .dev-app-nav a[aria-current=page] { color: var(--color-on-primary); box-shadow: 0 4px 14px color-mix(in srgb, var(--color-primary) 45%, transparent); }
+html[data-home="next"] #setupScreen .dev-app-nav .feature-test-badge { font-size: 0.6875rem; padding: 2px 6px; border-radius: 999px; }
+html[data-home="next"] #setupScreen .dev-app-nav :is(a, button) { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 0.375em; }
+@media (max-width: 480px) {
+    html[data-home="next"] #setupScreen .dev-app-nav :is(a, button) { flex: 1 0 auto; padding: 0 12px; font-size: 0.875rem; }
+    html[data-home="next"] #setupScreen .dev-app-nav .feature-test-badge { font-size: 0.625rem; padding: 1px 5px; }
+}
+@media (min-width: 721px) {
+    html[data-home="next"] #setupScreen .dev-app-nav { width: fit-content; justify-self: start; }
+    html[data-home="next"] #setupScreen .dev-app-nav :is(a, button) { flex: 0 0 auto; padding: 0 20px; }
+}
+
+/* ---------- Cards and numbered steps ---------- */
+html[data-home="next"] #setupScreen :is(.setup-panel, .roster-section, .home-player-help, .setup-credit, .setup-qr) {
+    min-width: 0;
+    margin: 0;
+    padding: 18px;
+    border: 1px solid var(--hn-line);
+    border-radius: var(--hn-radius);
+    background: var(--hn-card);
+    box-shadow: var(--hn-shadow);
+}
+html[data-home="next"] #setupScreen :is(#gamePickerSection, #gameOptionsSection) { padding-top: 18px; border-top: 1px solid var(--hn-line); }
+html[data-home="next"] #setupScreen .setup-panel:has(:focus-visible) { box-shadow: 0 0 0 2px color-mix(in srgb, var(--hn-accent) 45%, transparent), var(--hn-shadow); }
+
+html[data-home="next"] #setupScreen :is(#gamePickerSection, #gameOptionsSection, #playersSection) > .setup-section-label {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: center;
+    margin: 0 0 16px;
+    font-size: 1.125rem;
+    font-weight: 800;
+    color: var(--color-text);
+    text-transform: none;
+}
+html[data-home="next"] #setupScreen :is(#gamePickerSection, #gameOptionsSection, #playersSection) > .setup-section-label::before {
+    counter-increment: hn-step;
+    content: counter(hn-step);
+    display: grid;
+    place-items: center;
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    border-radius: 50%;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    line-height: 1;
+}
+html[data-home="next"] #setupScreen :is(#gamePickerSection, #gameOptionsSection, #playersSection) > .setup-section-label::after {
+    display: block;
+    grid-column: 2;
+    grid-row: 2;
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 2px 0 0;
+    border: 0;
+    background: none;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--color-text-muted);
+}
+html[data-home="next"] #setupScreen #gamePickerSection > .setup-section-label::after { content: 'Tap a game to choose it. ⓘ shows the rules.' / ''; }
+html[data-home="next"] #setupScreen #gameOptionsSection > .setup-section-label::after { content: 'Rules for this game' / ''; }
+html[data-home="next"] #setupScreen #playersSection > .setup-section-label::after { content: 'Who is throwing, in order' / ''; }
+
+/* Smaller section titles (presets, maintenance, roster). */
+html[data-home="next"] #setupScreen :is(#presetsSection, #maintenanceSection) > .setup-section-label,
+html[data-home="next"] #setupScreen #rosterSection > summary,
+html[data-home="next"] #setupScreen .home-player-help > summary {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--color-text);
+    text-transform: none;
+}
+
+/* ---------- Game picker ---------- */
+html[data-home="next"] #setupScreen .picker-toolbar { margin: 0 0 12px; position: relative; }
+html[data-home="next"] #setupScreen .picker-search {
+    width: 100%;
+    min-height: 48px;
+    height: 48px;
+    padding: 0 16px 0 46px;
+    border-radius: 14px;
+    border: 1px solid var(--hn-line-strong);
+    background-color: var(--color-surface-alt);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238a93a3' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 16px 50%;
+    color: var(--color-text);
+    font-size: 1rem;
+    box-shadow: none;
+}
+html[data-home="next"] #setupScreen .picker-search:focus { border-color: var(--hn-accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--hn-accent) 35%, transparent); }
+
+html[data-home="next"] #setupScreen .picker-chips {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 2px 0 4px;
+    border: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+html[data-home="next"] #setupScreen .picker-chips::-webkit-scrollbar { display: none; }
+html[data-home="next"] #setupScreen .picker-chip {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--hn-line-strong);
+    border-radius: 999px;
+    background: var(--color-surface-alt);
+    color: var(--color-text);
+    font-size: 0.875rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+@media (hover: hover) { html[data-home="next"] #setupScreen .picker-chip:hover { border-color: var(--hn-accent); } }
+html[data-home="next"] #setupScreen .picker-chip.active { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+
+/* Recents: one tidy row, Quick Start first. */
+html[data-home="next"] #setupScreen .picker-recents {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 14px;
+    padding: 2px 0 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+html[data-home="next"] #setupScreen .picker-recents.hidden { display: none; }
+html[data-home="next"] #setupScreen .picker-recents::-webkit-scrollbar { display: none; }
+html[data-home="next"] #setupScreen .picker-recents-label { flex: 0 0 auto; font-size: 0.75rem; color: var(--color-text-muted); }
+html[data-home="next"] #setupScreen .picker-recent-chip {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--hn-line-strong);
+    border-radius: 999px;
+    background: var(--color-surface-alt);
+    color: var(--color-text);
+    font-size: 0.875rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+html[data-home="next"] #setupScreen .picker-recent-chip.picker-quickstart {
+    border-color: var(--hn-accent);
+}
+
+/* Game list: tidy rows with the game's icon, name and short rule. */
+html[data-home="next"] #setupScreen .game-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    /* A tidy scrolling box, so a long library never buries Players and
+       Start. Scrolling past either end hands off to the page. */
+    max-height: min(62vh, 560px);
+    /* Whole pixels, so a list scrolled to its end hands the scroll to the page at once. */
+    max-height: round(down, min(62vh, 560px), 1px);
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: auto;
+    padding: 6px;
+    margin: -6px;
+    /* The scrollbar's own width goes into the card's padding, so the cards
+       line up with the search box above them. */
+    margin-right: calc(-6px - var(--hn-sbw, 0px));
+    scrollbar-width: thin;
+}
+/* As many columns as fit at a comfortable card width (never a cramped pair). */
+html[data-home="next"] #setupScreen .game-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); }
+@media (min-width: 721px) {
+    /* The library stays in view while the right column scrolls by. */
+    html[data-home="next"] #setupScreen .game-grid {
+        max-height: max(300px, calc(100vh - var(--hn-bar-height) - 380px));
+        max-height: round(down, max(300px, calc(100dvh - var(--hn-bar-height) - 380px)), 1px);
+    }
+}
+@media (max-width: 720px) {
+    html[data-home="next"] #setupScreen .game-grid { max-height: min(40vh, 340px); max-height: round(down, min(40vh, 340px), 1px); }
+}
+html[data-home="next"] #setupScreen .game-card-wrap { position: relative; min-width: 0; }
+html[data-home="next"] #setupScreen .game-card {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-areas: 'icon label' 'icon sub';
+    align-content: center;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 2px;
+    width: 100%;
+    height: auto;
+    min-height: 66px;
+    padding: 10px 100px 10px 12px;
+    border: 1px solid var(--hn-line);
+    border-radius: 14px;
+    background: var(--color-surface-alt);
+    color: var(--color-text);
+    text-align: left;
+    box-shadow: none;
+    transform: none;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+@media (hover: hover) { html[data-home="next"] #setupScreen .game-card:hover { background: var(--hn-card-raised); border-color: var(--hn-line-strong); transform: none; } }
+html[data-home="next"] #setupScreen .game-card:active { transform: scale(0.99); }
+html[data-home="next"] #setupScreen .game-card.active {
+    background: var(--color-primary);
+    border-color: var(--color-primary-light);
+    color: var(--color-on-primary);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--color-primary) 40%, transparent);
+}
+html[data-home="next"] #setupScreen .game-card-icon {
+    grid-area: icon;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--hn-tint);
+    font-size: 1.25rem;
+    line-height: 1;
+}
+html[data-home="next"] #setupScreen .game-card[data-game-engine='x01'] .game-card-icon { display: grid; }
+html[data-home="next"] #setupScreen .game-card.active .game-card-icon { background: color-mix(in srgb, var(--color-on-primary) 20%, transparent); }
+html[data-home="next"] #setupScreen .game-card-label {
+    grid-area: label;
+    font-family: var(--hn-font);
+    font-size: 1.0625rem;
+    font-weight: 800;
+    line-height: 20px;
+    overflow-wrap: anywhere;
+}
+html[data-home="next"] #setupScreen .game-card-sub {
+    grid-area: sub;
+    font-size: 0.8125rem;
+    line-height: 16px;
+    color: var(--color-text-muted);
+}
+html[data-home="next"] #setupScreen .game-card.active :is(.game-card-label, .game-card-sub) { color: var(--color-on-primary); }
+html[data-home="next"] #setupScreen .game-card-new { display: none; }
+html[data-home="next"] #setupScreen :is(.game-card-fav, .game-card-info) {
+    top: 50%;
+    bottom: auto;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    transform: translateY(-50%);
+    font-size: 1.125rem;
+    color: var(--color-text-muted);
+    opacity: 1;
+}
+html[data-home="next"] #setupScreen .game-card-fav { right: 50px; }
+html[data-home="next"] #setupScreen .game-card-info { right: 4px; }
+html[data-home="next"] #setupScreen .game-card-fav.faved { color: var(--color-warning); }
+@media (hover: hover) { html[data-home="next"] #setupScreen :is(.game-card-fav, .game-card-info):hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); } }
+html[data-home="next"] #setupScreen .game-card-wrap:has(.game-card.active) :is(.game-card-fav:not(.faved), .game-card-info) { color: var(--color-on-primary); }
+html[data-home="next"] #setupScreen :is(.game-card, .game-card-fav, .game-card-info):focus-visible { outline: 3px solid var(--hn-focus); outline-offset: 2px; }
+
+
+html[data-home="next"] #setupScreen .picker-description {
+    margin: 14px 0 0;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border-left: 4px solid var(--hn-accent);
+    background: var(--hn-tint);
+    color: var(--color-text);
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+html[data-home="next"] #setupScreen .picker-description:empty { display: none; }
+
+/* ---------- Form controls inside the setup cards ---------- */
+html[data-home="next"] #setupScreen .form-group { margin: 0 0 14px; }
+html[data-home="next"] #setupScreen .form-group:last-child { margin-bottom: 0; }
+html[data-home="next"] #setupScreen .form-group > label:not(.checkbox-label),
+html[data-home="next"] #setupScreen .form-group label[for] {
+    display: block;
+    margin: 0 0 6px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--color-text-muted);
+    text-transform: none;
+}
+html[data-home="next"] #setupScreen select:not(.visually-hidden),
+html[data-home="next"] #setupScreen input[type="text"],
+html[data-home="next"] #setupScreen input[type="email"],
+html[data-home="next"] #setupScreen input[type="number"] {
+    min-height: 48px;
+    border-radius: 12px;
+    border: 1px solid var(--hn-line-strong);
+    background-color: var(--color-surface-alt);
+    color: var(--color-text);
+    font-size: 1rem;
+}
+html[data-home="next"] #setupScreen select:focus,
+html[data-home="next"] #setupScreen input:is([type="text"], [type="email"], [type="number"]):focus {
+    border-color: var(--hn-accent);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--hn-accent) 35%, transparent);
+}
+html[data-home="next"] #setupScreen .form-hint { font-size: 0.8125rem; line-height: 1.45; color: var(--color-text-muted); }
+
+/* On/off switches for the setup checkboxes. */
+html[data-home="next"] #setupScreen .checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--color-text);
+    text-transform: none;
+    cursor: pointer;
+}
+html[data-home="next"] #setupScreen :is(.checkbox-label, #casualRecordingSetup label) input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    flex: 0 0 auto;
+    width: 48px;
+    height: 28px;
+    margin: 0;
+    border-radius: 999px;
+    border: 1px solid var(--hn-line-strong);
+    background: color-mix(in srgb, var(--color-text) 18%, var(--color-surface-alt));
+    cursor: pointer;
+    transition: background-color 140ms ease;
+}
+html[data-home="next"] #setupScreen :is(.checkbox-label, #casualRecordingSetup label) input[type="checkbox"]::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px #0006;
+    transition: transform 140ms ease;
+}
+html[data-home="next"] #setupScreen :is(.checkbox-label, #casualRecordingSetup label) input[type="checkbox"]:checked { background: var(--color-success); border-color: var(--color-success); }
+html[data-home="next"] #setupScreen :is(.checkbox-label, #casualRecordingSetup label) input[type="checkbox"]:checked::before { transform: translateX(20px); }
+html[data-home="next"] #setupScreen :is(.checkbox-label, #casualRecordingSetup label) input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }
+html[data-home="next"] #setupScreen :is(.checkbox-label, #casualRecordingSetup label) input[type="checkbox"]:focus-visible { outline: 3px solid var(--hn-focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+    html[data-home="next"] #setupScreen :is(.checkbox-label, #casualRecordingSetup label) input[type="checkbox"],
+    html[data-home="next"] #setupScreen :is(.checkbox-label, #casualRecordingSetup label) input[type="checkbox"]::before { transition: none; }
+}
+
+/* ---------- Players ---------- */
+html[data-home="next"] #setupScreen .players-bot-note {
+    display: flex;
+    gap: 8px;
+    margin: 14px 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--color-text-muted);
+}
+html[data-home="next"] #setupScreen .players-bot-note::before { content: '🤖' / ''; font-size: 1rem; line-height: 1.2; }
+
+html[data-home="next"] #setupScreen .home-next-count-group > label[for="numPlayers"],
+html[data-home="next"] #setupScreen .home-next-count-group > select#numPlayers {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    border: 0;
+    white-space: nowrap;
+}
+html[data-home="next"] #setupScreen .home-next-segmented { margin: 0; padding: 0; border: 0; min-width: 0; }
+html[data-home="next"] #setupScreen .home-next-segmented legend {
+    margin: 0 0 8px;
+    padding: 0;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--color-text-muted);
+}
+html[data-home="next"] #setupScreen .home-next-segmented-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding: 5px;
+    border-radius: 14px;
+    border: 1px solid var(--hn-line);
+    background: var(--color-surface-alt);
+}
+html[data-home="next"] #setupScreen .home-next-segmented label {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 48px;
+    margin: 0;
+    border-radius: 10px;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--color-text);
+    cursor: pointer;
+}
+html[data-home="next"] #setupScreen .home-next-segmented input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+html[data-home="next"] #setupScreen .home-next-segmented label:has(input:checked) {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--color-primary) 40%, transparent);
+}
+html[data-home="next"] #setupScreen .home-next-segmented label:has(input:focus-visible) { outline: 3px solid var(--hn-focus); outline-offset: 2px; }
+html[data-home="next"] #setupScreen .home-next-segmented label.is-disabled { opacity: 0.35; cursor: not-allowed; }
+html[data-home="next"] #setupScreen .home-next-segmented label.is-disabled input { cursor: not-allowed; }
+
+html[data-home="next"] #setupScreen .player-order-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 4px 0 10px;
+}
+html[data-home="next"] #setupScreen .player-order-hint { font-size: 0.8125rem; color: var(--color-text-muted); }
+html[data-home="next"] #setupScreen .player-order-hint strong { display: block; font-size: 0.9375rem; color: var(--color-text); margin: 0 0 2px; }
+html[data-home="next"] #setupScreen #randomizePlayersBtn {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid var(--hn-line-strong);
+    background: var(--color-surface-alt);
+    color: var(--color-text);
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+html[data-home="next"] #setupScreen .player-order-list { gap: 10px; }
+html[data-home="next"] #setupScreen .player-row {
+    padding: 8px;
+    border-radius: 16px;
+    border: 1px solid var(--hn-line);
+    border-left: 1px solid var(--hn-line);
+    background: var(--color-surface-alt);
+    box-shadow: inset 4px 0 0 var(--hn-accent);
+}
+html[data-home="next"] #setupScreen .player-row:nth-child(even) { border-left-color: var(--hn-line); box-shadow: inset 4px 0 0 var(--color-success); }
+html[data-home="next"] #setupScreen .player-row input[type="text"] { background-color: var(--color-bg); font-weight: 700; font-size: 1.125rem; }
+html[data-home="next"] #setupScreen .player-row select { background-color: var(--color-bg); }
+html[data-home="next"] #setupScreen .player-order-drag {
+    border-radius: 12px;
+    border: 1px solid var(--hn-line);
+    background: var(--hn-card);
+}
+html[data-home="next"] #setupScreen .player-order-number { font-family: var(--hn-font); font-weight: 800; font-size: 1.1875rem; }
+html[data-home="next"] #setupScreen .player-order-stepper button {
+    border-radius: 12px;
+    border: 1px solid var(--hn-line);
+    background: var(--hn-card);
+    color: var(--color-text);
+}
+html[data-home="next"] #setupScreen .player-name-chip { border-radius: 999px; border-color: var(--hn-line-strong); }
+
+/* ---------- Presets, recording, account help ---------- */
+html[data-home="next"] #setupScreen details > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    list-style: none;
+    cursor: pointer;
+}
+html[data-home="next"] #setupScreen details > summary::-webkit-details-marker { display: none; }
+html[data-home="next"] #setupScreen details > summary::before {
+    content: '';
+    display: block;
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    margin: 0 4px 0 2px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 140ms ease;
+    color: var(--color-text);
+    background: none;
+    opacity: 0.8;
+}
+html[data-home="next"] #setupScreen details[open] > summary::before { transform: rotate(45deg); }
+html[data-home="next"] #setupScreen #presetsSection > summary.setup-section-label::after { display: none; }
+html[data-home="next"] #setupScreen #presetsSection[open] > summary { margin-bottom: 12px; }
+html[data-home="next"] #setupScreen #presetsSection .config-row { display: flex; gap: 8px; flex-wrap: wrap; }
+html[data-home="next"] #setupScreen #presetsSection .config-row .btn { flex: 1 1 140px; min-height: 48px; border-radius: 12px; }
+html[data-home="next"] #setupScreen :is(#presetsSection, .setup-panel, .home-player-help) :is(.btn--md, .btn--sm):not(#randomizePlayersBtn) { border-radius: 12px; }
+
+html[data-home="next"] #setupScreen #casualRecordingSetup { font-size: 0.875rem; }
+html[data-home="next"] #setupScreen #casualRecordingSetup .casual-recording-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 0.9375rem; font-weight: 700; color: var(--color-text); }
+html[data-home="next"] #setupScreen #casualRecordingSetup > label { display: flex; align-items: center; flex-wrap: nowrap; gap: 10px 12px; min-height: 44px; }
+html[data-home="next"] #setupScreen #casualRecordingHint { margin: 6px 0 8px; font-size: 0.8125rem; line-height: 1.5; color: var(--color-text-muted); }
+html[data-home="next"] #setupScreen #casualLocalHistory > summary { font-size: 0.875rem; font-weight: 700; color: var(--color-text); }
+
+html[data-home="next"] #setupScreen .home-player-help { font-size: 0.875rem; }
+html[data-home="next"] #setupScreen .home-player-help p { color: var(--color-text-muted); font-size: 0.8125rem; }
+
+/* ---------- Footer: roster, maintenance, credit, QR ---------- */
+html[data-home="next"] #setupScreen :is(#rosterSection, #maintenanceSection, .setup-credit, .setup-qr) { box-shadow: var(--hn-shadow-soft); }
+html[data-home="next"] #setupScreen #rosterSection > summary { padding: 0; flex-wrap: wrap; row-gap: 2px; }
+html[data-home="next"] #setupScreen #rosterSection > summary .roster-status { flex: 1 1 100%; padding-left: 22px; }
+html[data-home="next"] #setupScreen #rosterSection .roster-status { font-size: 0.75rem; font-weight: 500; color: var(--color-text-muted); }
+html[data-home="next"] #setupScreen #maintenanceSection > .setup-section-label { margin-bottom: 12px; }
+html[data-home="next"] #setupScreen #maintenanceSection .btn { min-height: 46px; border-radius: 12px; font-size: 0.9375rem; }
+html[data-home="next"] #setupScreen .setup-credit { display: block; text-align: center; }
+html[data-home="next"] #setupScreen .setup-credit .support-btn { margin: 0; }
+html[data-home="next"] #setupScreen .setup-qr { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+html[data-home="next"] #setupScreen .setup-qr img { width: 148px; height: 148px; border-radius: 12px; }
+@media (max-width: 720px) {
+    html[data-home="next"] #setupScreen .setup-qr img { width: 120px; height: 120px; }
+}
+
+/* ---------- Back to game ---------- */
+html[data-home="next"] #setupScreen #backToGameBtn { min-height: 56px; border-radius: 16px; font-size: 1.0625rem; font-weight: 800; }
+
+/* ---------- Start bar (all screen sizes) ---------- */
+html[data-home="next"] #setupScreen #playSection {
+    position: sticky;
+    z-index: 5;
+    bottom: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    padding: 16px 18px;
+    border: 1px solid var(--hn-line-strong);
+    border-radius: var(--hn-radius);
+    background: var(--color-surface);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+    box-shadow: 0 10px 28px color-mix(in srgb, #000 28%, transparent);
+}
+@media (max-width: 720px) {
+    /* Phones: Start stays docked at the bottom of the screen. */
+    html[data-home="next"] #setupScreen .setup-card { padding-bottom: calc(var(--hn-bar-height) + 28px + env(safe-area-inset-bottom, 0px)); }
+    html[data-home="next"] #setupScreen #playSection {
+        position: fixed;
+        z-index: 50;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+        border: 0;
+        border-top: 1px solid var(--hn-line-strong);
+        border-radius: 0;
+        box-shadow: 0 -8px 24px color-mix(in srgb, #000 22%, transparent);
+    }
+}
+@media (min-width: 721px) {
+    /* In the right column: what you are playing on top, a full-width Start below. */
+    html[data-home="next"] #setupScreen #playSection { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    html[data-home="next"] #setupScreen .setup-match-title { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (min-width: 721px) and (max-height: 560px) {
+    /* Short landscape screens: a slim Start card, still always in reach. */
+    html[data-home="next"] #setupScreen #playSection { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 12px; bottom: 8px; }
+    html[data-home="next"] #setupScreen #playSection .setup-match-title { font-size: 1.125rem; white-space: nowrap; }
+    html[data-home="next"] #setupScreen #startGameBtn { min-height: 48px; padding: 0 18px; }
+}
+@media (max-width: 720px) and (max-height: 500px) {
+    /* Landscape phones: a slim bar pinned to the bottom of the screen that
+       moves into place at the end of the page instead of covering it. */
+    html[data-home="next"] #setupScreen .setup-card { padding-bottom: 12px; }
+    /* Like the phone's docked bar, the slim pinned bar comes last, so it stays in reach. */
+    html[data-home="next"] #setupScreen #playSection {
+        order: 20;
+        position: sticky;
+        bottom: 0;
+        margin: 0 -12px;
+        padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+        gap: 12px;
+    }
+    html[data-home="next"] #setupScreen #playSection .setup-match-title { font-size: 1.0625rem; }
+    html[data-home="next"] #setupScreen #startGameBtn { min-height: 44px; padding: 0 18px; font-size: 1.0625rem; }
+}
+html[data-home="next"] #setupScreen #playSection > .setup-section-label { display: block !important; position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+html[data-home="next"] #setupScreen .home-next-match { min-width: 0; }
+html[data-home="next"] #setupScreen .setup-match-title {
+    margin: 0;
+    font-family: var(--hn-font);
+    font-size: 1.375rem;
+    font-weight: 800;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html[data-home="next"] #setupScreen .home-next-summary {
+    display: -webkit-box;
+    margin-top: 3px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-text-muted);
+    overflow: hidden;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+}
+html[data-home="next"] #setupScreen .setup-action-row { display: grid; gap: 8px; }
+html[data-home="next"] #setupScreen #startGameBtn {
+    min-height: 56px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--color-success);
+    color: var(--color-on-success);
+    padding: 0 28px;
+    font-size: 1.1875rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--color-success) 45%, transparent);
+}
+@media (hover: hover) { html[data-home="next"] #setupScreen #startGameBtn:hover { filter: brightness(1.08); } }
+html[data-home="next"] #setupScreen #startGameBtn:focus-visible { outline: 3px solid var(--hn-focus); outline-offset: 3px; }
+html[data-home="next"] #setupScreen #resumeGameBtn {
+    min-height: 44px;
+    border-radius: 12px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    white-space: normal;
+}
+@media (max-width: 720px) {
+    html[data-home="next"] #setupScreen #playSection { gap: 12px; }
+
+    html[data-home="next"] #setupScreen .setup-match-title { font-size: clamp(1rem, 4.9vw, 1.1875rem); }
+    html[data-home="next"] #setupScreen #startGameBtn { min-height: 52px; padding: 0 18px; }
+}
+
+/* ---------- Team builder (shown after Start in team mode) ---------- */
+html[data-home="next"] #teamBuilderScreen .setup-card {
+    /* One clear column: who is left, the two teams side by side, then the buttons. */
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 760px;
+    margin: 16px auto calc(24px + env(safe-area-inset-bottom, 0px));
+    padding: 20px;
+    border: 1px solid var(--hn-line);
+    border-radius: var(--hn-radius);
+    background: var(--hn-card);
+    box-shadow: 0 10px 30px #0000004d;
+}
+html[data-home="next"] #teamBuilderScreen .setup-card > h1 { font-family: var(--hn-font); font-size: 1.625rem; font-weight: 800; margin: 0 0 16px; }
+html[data-home="next"] #teamBuilderScreen .team-zone {
+    border-radius: 16px;
+    border: 1px solid var(--hn-line-strong);
+    background: var(--color-surface-alt);
+}
+html[data-home="next"] #teamBuilderScreen .btn { border-radius: 12px; }
+html[data-home="next"] #teamBuilderScreen .setup-card > * { grid-area: auto; margin-top: 0 !important; margin-bottom: 0; }
+html[data-home="next"] #teamBuilderScreen .setup-card > h1 { margin: 0; text-align: center; }
+html[data-home="next"] #teamBuilderScreen .team-builder-hint { margin: 0; text-align: center; }
+html[data-home="next"] #teamBuilderScreen #teamStartMatchBtn { min-height: 56px; border-radius: 16px; font-size: 1.125rem; font-weight: 800; }
+html[data-home="next"] #teamBuilderScreen :is(input[type="text"], select) { min-height: 44px; border-radius: 12px; }
+
+/* ---------- Customize (only with Menu Style "Current", and only over the setup screen,
+   so the in-game menus look exactly as before) ---------- */
+html[data-home="next"]:not([data-menu-style]):not(:has(#setupScreen[style*="none"])) #settingsModal .modal-content {
+    border: 1px solid var(--hn-line-strong);
+    border-radius: 22px;
+    background: var(--color-surface);
+    box-shadow: 0 24px 60px #000000a6;
+    font-family: var(--hn-font);
+}
+html[data-home="next"]:not([data-menu-style]):not(:has(#setupScreen[style*="none"])) #settingsModal .modal-content h2 { font-family: var(--hn-font); font-weight: 800; }
+html[data-home="next"]:not([data-menu-style]):not(:has(#setupScreen[style*="none"])) #settingsModal .settings-section-label { font-size: 0.8125rem; font-weight: 800; letter-spacing: 0.04em; }
+
+/* Home screen choice in Customize (shown in both layouts). */
+.home-layout-choice { margin: 14px 0 0; padding: 0; border: 0; min-width: 0; }
+.home-layout-choice > legend { float: left; width: 100%; margin: 0 0 8px; padding: 0; }
+.home-layout-choice-row { clear: both; }
+.home-layout-choice-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.home-layout-option {
+    /* Same tile as the X01 & Cricket style choices right above it. */
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: var(--space-md);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    cursor: pointer;
+}
+.home-layout-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.home-layout-option strong { font-size: var(--font-md); font-weight: 800; }
+.home-layout-option span { font-size: var(--font-xs); line-height: 1.25; color: var(--color-text-muted); }
+.home-layout-option:has(input:checked) { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 18%, var(--color-surface)); }
+.home-layout-option:has(input:focus-visible) { outline: 3px solid var(--color-primary-light); outline-offset: 2px; }
+
+/* ---------- Motion ---------- */
+@media (prefers-reduced-motion: no-preference) {
+    html[data-home="next"] #setupScreen .setup-card > * { animation: hn-rise 260ms ease-out backwards; }
+    @keyframes hn-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}
+
+/* Fade the last visible row while more games sit below (where supported). */
+@property --hn-fade { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes hn-list-fade { from { --hn-fade: 32px; } 96% { --hn-fade: 32px; } to { --hn-fade: 0px; } }
+@supports (animation-timeline: scroll(self)) {
+    html[data-home="next"] #setupScreen .game-grid {
+        -webkit-mask-image: linear-gradient(#000 calc(100% - var(--hn-fade)), transparent);
+        mask-image: linear-gradient(#000 calc(100% - var(--hn-fade)), transparent);
+        animation: hn-list-fade linear both;
+        animation-timeline: scroll(self);
+    }
+}
+
+/* No search results: hide the selected game's description under the message. */
+html[data-home="next"] #setupScreen #gamePickerSection:has(.picker-empty) .picker-description { display: none; }
+html[data-home="next"] #setupScreen .picker-empty { padding: 18px 8px; color: var(--color-text-muted); font-size: 0.9375rem; text-align: center; }
+
+/* Favourite star: outline when off, filled when on. */
+html[data-home="next"] #setupScreen .game-card-fav { font-size: 0; }
+html[data-home="next"] #setupScreen .game-card-fav::before { content: '\2606'; font-size: 1.375rem; line-height: 1; }
+html[data-home="next"] #setupScreen .game-card-fav.faved::before { content: '\2605'; }
+html[data-home="next"] #setupScreen .game-card-wrap:has(.game-card.active) .game-card-fav.faved { color: #ffd54a; }
+
+/* Monochrome glyph icons pick up the theme accent; emoji keep their colours. */
+html[data-home="next"] #setupScreen .game-card-icon { font-size: 1.375rem; color: var(--hn-accent); }
+html[data-home="next"] #setupScreen .game-card.active .game-card-icon { color: var(--color-on-primary); }
+html[data-home="next"] #setupScreen #casualRecordingSetup > label > span { flex: 1 1 auto; min-width: 0; }
+
+/* Roster inputs: room inside the taller fields. */
+html[data-home="next"] #setupScreen #rosterSection input:not([type="checkbox"]):not([type="radio"]) { padding: 0 14px; }
+
+/* Keep Start Game primary when a saved game can also be resumed. */
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #startGameBtn {
+    min-height: 44px;
+    background: #075bb7;
+    color: #fff;
+    border: 1px solid #4da3ff;
+    box-shadow: 0 4px 12px #075bb755;
+    font-size: 0.9375rem;
+}
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) .setup-action-row { grid-auto-flow: row; }
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #resumeGameBtn {
+    order: -1;
+    min-height: 52px;
+    border: 0;
+    border-radius: 16px;
+    background: #475569;
+    color: #fff;
+    font-size: 1.1875rem;
+    font-weight: 800;
+}
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) .setup-action-row { display: flex; flex-direction: column; }
+
+/* Small but complete targets in the account and roster areas. */
+html[data-home="next"] #setupScreen :is(.home-player-help .btn, #rosterAddBtn, #rosterShareBtn) { min-height: 44px; }
+html[data-home="next"] #setupScreen .setup-credit a[href^="mailto:"] { display: inline-block; padding: 12px 4px; }
+
+/* Very narrow phones (320–360px). */
+@media (max-width: 360px) {
+    html[data-home="next"] .setup-screen { padding: 0 8px; }
+    html[data-home="next"] #setupScreen :is(.setup-panel, .roster-section, .home-player-help, .setup-credit, .setup-qr) { padding: 14px 12px; }
+    html[data-home="next"] #setupScreen .player-row { padding: 6px; }
+    html[data-home="next"] #setupScreen #startGameBtn { padding: 0 16px; }
+    html[data-home="next"] #setupScreen #playSection { padding-left: 12px; padding-right: 12px; }
+}
+@media (max-width: 480px) {
+    html[data-home="next"] #setupScreen .dev-app-nav { flex-wrap: wrap; overflow-x: visible; }
+}
+
+/* A game in progress: match info on top, Resume and Start side by side. */
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) .setup-action-row { display: grid; flex-direction: initial; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: stretch; }
+/* Resume reads like Start: the game in large bold capitals, and whose game it
+   is on a small line below. Each line ends in "…" rather than wrapping, so
+   long names never grow the bar. (home-next.js splits the label into the two
+   lines without changing its text.) */
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #resumeGameBtn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    box-sizing: border-box;
+    height: 56px;
+    min-height: 0;
+    padding: 4px 10px;
+    overflow: hidden;
+    font-size: 1.0625rem;
+    line-height: 20px;
+    letter-spacing: 0.02em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+html[data-home="next"] #setupScreen #resumeGameBtn :is(.hn-resume-main, .hn-resume-names) {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-main { font-size: 1.0625rem; font-weight: 800; line-height: 20px; text-transform: uppercase; }
+html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-names { font-size: 0.8125rem; font-weight: 700; line-height: 16px; letter-spacing: normal; text-transform: none; }
+/* Start beside it may wrap with large text instead of spilling out. */
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #startGameBtn { min-height: 56px; padding: 4px 10px; white-space: normal; line-height: 1.1; overflow-wrap: anywhere; }
+/* Changing settings mid-game already offers "Back to game", so one green button is enough. */
+html[data-home="next"] #setupScreen:has(#backToGameBtn:not(.hidden)) #resumeGameBtn { display: none !important; }
+/* Short phones with a game in progress: the bar keeps to the game name and the two buttons. */
+@media (max-width: 720px) and (max-height: 700px) {
+    html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) .home-next-summary { display: none; }
+}
+@media (max-width: 720px) {
+    html[data-home="next"] #setupScreen .setup-card:has(#resumeGameBtn:not(.hidden)) { padding-bottom: calc(var(--hn-bar-height) + 90px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Landscape phones and short tablets with a game in progress: one slim row. */
+@media (max-width: 720px) and (max-height: 500px), (min-width: 721px) and (max-width: 1000px) and (max-height: 560px) {
+    html[data-home="next"] #setupScreen .setup-card:has(#resumeGameBtn:not(.hidden)) { padding-bottom: 12px; }
+    html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.7fr); align-items: center; gap: 10px; }
+    html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) .home-next-summary { display: -webkit-box; }
+    html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #resumeGameBtn { flex-direction: row; gap: 8px; height: 44px; padding: 0 10px; }
+    html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #resumeGameBtn .hn-resume-main { flex: 0 0 auto; font-size: 1rem; }
+    html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #resumeGameBtn .hn-resume-names { flex: 0 1 auto; min-width: 0; }
+    html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #startGameBtn { min-height: 44px; font-size: 1rem; }
+}
+
+/* ---------- Theme contrast ---------- */
+/* Neon's green Start and Resume need dark text too. */
+html[data-home="next"][data-theme="neon"] :is(#setupScreen, #teamBuilderScreen) { --color-on-success: #00161c; }
+/* Royal's bright blue is a shade too light behind white text. */
+html[data-home="next"][data-theme="royal"] :is(#setupScreen, #teamBuilderScreen) { --color-primary: #1f63d6; }
+/* Red's olive Start reads as disabled: use a clear, readable green. */
+html[data-home="next"][data-theme="red"] :is(#setupScreen, #teamBuilderScreen) { --color-success: #2e7d32; }
+/* Blue's green Start and Resume: a deeper green keeps white text readable. */
+html[data-home="next"][data-theme="blue"] :is(#setupScreen, #teamBuilderScreen) { --color-success: #00800a; }
+/* A selected favourite keeps its gold: a dark star on a gold disc reads on every theme. */
+html[data-home="next"] #setupScreen .game-card-wrap:has(.game-card.active) .game-card-fav.faved { color: #1a1a1a; background: #ffd54a; }
+html[data-home="next"] #setupScreen .game-card-wrap:has(.game-card.active) .game-card-fav.faved:hover { background: #ffe07a; }
+/* Footer links (support, email) use the body text colour so they read on every theme. */
+html[data-home="next"] #setupScreen .setup-credit a:not(.support-btn) { color: var(--color-text); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Tidy details ---------- */
+html[data-home="next"] #setupScreen .picker-recents-label { text-transform: none; letter-spacing: normal; font-weight: 600; }
+html[data-home="next"] .setup-screen .setup-header .setup-logo { border-radius: 12px; overflow: hidden; }
+html[data-home="next"] #setupScreen :is(.picker-chips, .picker-recents) { padding: 6px 4px; margin-left: -4px; margin-right: -4px; scroll-padding-inline: 4px; }
+html[data-home="next"] #setupScreen .picker-chips { margin-top: -4px; margin-bottom: 8px; }
+html[data-home="next"] #setupScreen .picker-recents { margin-top: -4px; margin-bottom: 10px; }
+/* Throw order needs two or more players. */
+html[data-home="next"] #setupScreen #playersSection:has(#numPlayers > option[value="1"]:checked) .player-order-toolbar { display: none; }
+/* Teams mode: say when teams are made. */
+html[data-home="next"] #setupScreen #playersSection:has(#teamMode:checked) > .setup-section-label::after { content: 'Who is throwing. You split into teams after Start.' / ''; }
+/* A focused game card at the bottom of the list is never hidden by the fade. */
+html[data-home="next"] #setupScreen .game-grid { scroll-padding-block: 12px; }
+html[data-home="next"] #setupScreen .game-grid:has(:focus-visible) { -webkit-mask-image: none; mask-image: none; }
+/* Full-size targets. */
+html[data-home="next"] #setupScreen .setup-credit a[href^="mailto:"] { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
+html[data-home="next"] #teamBuilderScreen .btn { min-height: 44px; }
+/* Team builder title spans the card. */
+
+/* ---------- Tabs: one row, never taller than two lines of text ---------- */
+@media (max-width: 480px) {
+    html[data-home="next"] #setupScreen .dev-app-nav { flex-wrap: nowrap; overflow-x: visible; padding: 4px; gap: 4px; }
+    html[data-home="next"] #setupScreen .dev-app-nav :is(a, button) {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 46px;
+        padding: 4px 6px;
+        font-size: 0.8125rem;
+        line-height: 1.15;
+        white-space: normal;
+        text-align: center;
+        flex-wrap: wrap;
+        row-gap: 2px;
+        column-gap: 4px;
+    }
+}
+
+/* ---------- Small phones: a compact header ---------- */
+@media (max-width: 360px) {
+    html[data-home="next"] .setup-screen .setup-header { padding: 10px 12px; row-gap: 8px; gap: 10px; }
+    html[data-home="next"] .setup-screen .setup-header .setup-logo { width: 60px; height: 34px; flex-basis: 60px; }
+    html[data-home="next"] .setup-screen .setup-header-text h1 { font-size: 1.5rem; }
+    html[data-home="next"] .setup-screen .setup-subtitle { font-size: 0.75rem; margin-top: 2px; }
+    /* Room for a two-line game name in the Start bar. */
+    html[data-home="next"] #setupScreen #playSection:not(:has(#resumeGameBtn:not(.hidden))) .setup-match-title {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+    html[data-home="next"] #setupScreen details > summary::before,
+    html[data-home="next"] #setupScreen .game-card { transition: none; }
+    html[data-home="next"] #setupScreen .game-card:active { transform: none; }
+}
+
+/* Wide phones and landscape: logo, title and buttons fit on one row. */
+@media (min-width: 540px) and (max-width: 720px) {
+    html[data-home="next"] .setup-screen .setup-header { flex-wrap: nowrap; }
+    html[data-home="next"] .setup-screen .setup-header-side { flex: 0 0 auto; margin-left: auto; }
+}
+@media (max-width: 720px) and (max-height: 500px) {
+    html[data-home="next"] .setup-screen .setup-header { padding: 10px 14px; margin-top: 8px; }
+}
+
+/* Team builder on phones: Home above Away, so every name has room. */
+@media (max-width: 600px) {
+    html[data-home="next"] #teamBuilderScreen { padding: 0 10px; }
+    html[data-home="next"] #teamBuilderScreen .setup-card { padding: 16px 14px; gap: 14px; }
+    html[data-home="next"] #teamBuilderScreen .team-zones { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    html[data-home="next"] #teamBuilderScreen .team-zone { min-height: 0; }
+}
+/* Two full-width rows: bot skill + Add BotBlake, then a name + Add. */
+html[data-home="next"] #teamBuilderScreen .team-add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 8px; }
+html[data-home="next"] #teamBuilderScreen .team-add-row > label { grid-column: 1; }
+html[data-home="next"] #teamBuilderScreen #teamAddBotBtn { grid-column: 2 / span 2; }
+html[data-home="next"] #teamBuilderScreen #teamAddName { grid-column: 1 / span 2; }
+html[data-home="next"] #teamBuilderScreen #teamAddBtn { grid-column: 3; }
+html[data-home="next"] #teamBuilderScreen .team-add-row > label { display: flex; align-items: center; gap: 8px; min-width: 0; }
+html[data-home="next"] #teamBuilderScreen .team-add-row > label > select { flex: 1 1 auto; min-width: 0; }
+html[data-home="next"] #teamBuilderScreen .team-add-row > :is(#teamAddBotBtn, #teamAddBtn) { width: 100%; }
+html[data-home="next"] #teamBuilderScreen #teamAddName { flex: 1 1 60%; min-width: 0; }
+html[data-home="next"] #teamBuilderScreen #teamAddBtn { flex: 0 0 auto; }
+
+/* ---------- Round 3 polish ---------- */
+/* The header tagline needs room beside Login and Customize. */
+@media (min-width: 721px) and (max-width: 820px) {
+    html[data-home="next"] .setup-screen .setup-subtitle::after { content: none; }
+}
+/* Customize over the setup screen: Done uses the same readable greens as Start. */
+html[data-home="next"][data-theme="neon"]:not(:has(#setupScreen[style*="none"])) #settingsModal { --color-on-success: #00161c; }
+html[data-home="next"][data-theme="blue"]:not(:has(#setupScreen[style*="none"])) #settingsModal { --color-success: #00800a; }
+html[data-home="next"][data-theme="red"]:not(:has(#setupScreen[style*="none"])) #settingsModal { --color-success: #2e7d32; }
+/* The Home screen choice belongs to the setup screen; Customize opened mid-game stays as it was. */
+html:has(#setupScreen[style*="none"]) #homeLayoutSection { display: none; }
+/* Short landscape screens: the game list fits above the Start card. */
+@media (min-width: 721px) and (max-height: 560px) {
+    html[data-home="next"] #setupScreen .game-grid { max-height: round(down, max(150px, calc(100dvh - 170px)), 1px); }
+}
+/* Phones: the summary may take a second line rather than lose its last part. */
+@media (max-width: 720px) {
+    html[data-home="next"] #setupScreen #playSection:not(:has(#resumeGameBtn:not(.hidden))) .home-next-summary { -webkit-line-clamp: 2; line-clamp: 2; }
+}
+/* Category chips fade out at the edge while more sit off to the side. */
+@property --hn-chip-fade { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes hn-chip-fade { from { --hn-chip-fade: 28px; } 92% { --hn-chip-fade: 28px; } to { --hn-chip-fade: 0px; } }
+@supports (animation-timeline: scroll(self inline)) {
+    html[data-home="next"] #setupScreen .picker-chips {
+        -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--hn-chip-fade)), transparent);
+        mask-image: linear-gradient(90deg, #000 calc(100% - var(--hn-chip-fade)), transparent);
+        animation: hn-chip-fade linear both;
+        animation-timeline: scroll(self inline);
+    }
+    html[data-home="next"] #setupScreen .picker-chips:has(:focus-visible) { -webkit-mask-image: none; mask-image: none; }
+}
+/* Team builder matches the rest of the new look. */
+html[data-home="next"] #teamBuilderScreen .team-section-label { text-transform: none; letter-spacing: normal; font-size: 0.875rem; font-weight: 700; color: var(--color-text-muted); }
+html[data-home="next"] #teamBuilderScreen .setup-card > h1 { color: var(--color-text); text-shadow: none; }
+html[data-home="next"] #teamBuilderScreen :is(.team-chip, .team-zone-member-swap-btn) { min-height: 44px; min-width: 44px; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member-order-btns { gap: 4px; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member-order-btns button { min-height: 36px; min-width: 44px; }
+html[data-home="next"] #teamBuilderScreen .team-zone[tabindex]:focus-visible { outline: 3px solid var(--hn-focus); outline-offset: 2px; }
+/* Light theme: the off switch is easy to see. */
+html[data-home="next"][data-theme="arctic"] #setupScreen :is(.checkbox-label, #casualRecordingSetup label) input[type="checkbox"]:not(:checked) { background: color-mix(in srgb, var(--color-text) 38%, var(--color-surface-alt)); }
+/* Read out by screen readers, never shown. */
+.hn-visually-hidden { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* ---------- Round 4 ---------- */
+/* Two columns: Start closes the match column and the footer follows it. */
+@media (min-width: 1001px), (min-width: 721px) and (min-height: 561px) {
+    html[data-home="next"] #setupScreen .setup-card > #playSection { margin-bottom: var(--hn-gap); }
+    html[data-home="next"] .setup-screen { scroll-padding-bottom: 190px; }
+}
+
+/* Resume: names may take two lines rather than lose who is playing. */
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #resumeGameBtn { height: auto; min-height: 56px; padding: 6px 10px; }
+html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-names { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 720px) and (max-height: 500px), (min-width: 721px) and (max-width: 1000px) and (max-height: 560px) {
+    html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #resumeGameBtn { height: 44px; min-height: 0; padding: 0 10px; }
+    html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-names { display: block; white-space: nowrap; }
+}
+
+/* Match summary: each part stays whole. */
+html[data-home="next"] .home-next-summary .hn-summary-part { white-space: nowrap; }
+
+/* Rules popover: a raised card with a pointer to its ⓘ. */
+html[data-home="next"] .game-rules-pop {
+    width: min(320px, calc(100vw - 16px));
+    padding: 12px 14px;
+    border: 1px solid var(--hn-line-strong);
+    border-radius: var(--hn-radius-sm);
+    background: color-mix(in srgb, var(--color-surface-elevated, var(--color-surface)) 92%, var(--color-text));
+    color: var(--color-text);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    /* A soft scrim behind the card so the covered cards read as background. */
+    box-shadow: 0 12px 32px color-mix(in srgb, #000 55%, transparent), 0 0 0 100vmax color-mix(in srgb, #000 50%, transparent);
+    overscroll-behavior: contain;
+}
+html[data-home="next"] .game-rules-pop strong { margin-bottom: 4px; font-size: 0.9375rem; }
+html[data-home="next"] .game-rules-pop span { color: color-mix(in srgb, var(--color-text) 82%, transparent); }
+html[data-home="next"] .game-rules-pop[data-hn-side]:not([style*="overflow-y"])::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--hn-arrow-x, 50%) - 7px);
+    width: 12px;
+    height: 12px;
+    background: inherit;
+    border: inherit;
+    transform: rotate(45deg);
+}
+html[data-home="next"] .game-rules-pop[data-hn-side="below"]:not([style*="overflow-y"])::before { top: -7px; border-right: 0; border-bottom: 0; }
+html[data-home="next"] .game-rules-pop[data-hn-side="above"]:not([style*="overflow-y"])::before { bottom: -7px; border-left: 0; border-top: 0; }
+
+/* Empty search: a clear way back. */
+html[data-home="next"] #setupScreen .picker-empty { display: grid; justify-items: center; gap: 12px; padding: 24px 12px; }
+html[data-home="next"] #setupScreen #gameTypeGrid:has(.picker-empty) { min-height: 0; }
+html[data-home="next"] #setupScreen .hn-clear-search {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--hn-line-strong);
+    border-radius: 999px;
+    background: var(--hn-card);
+    color: var(--color-text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+html[data-home="next"] #setupScreen .hn-clear-search:focus-visible { outline: 3px solid var(--hn-focus); outline-offset: 2px; }
+
+/* Header: compact on any short screen; the logo itself gets the rounded corners. */
+html[data-home="next"] .setup-screen .setup-header .setup-logo { padding: 0; border: 0; background: none; border-radius: 0; overflow: visible; }
+html[data-home="next"] .setup-screen .setup-header .setup-logo img { border-radius: 12px; object-fit: cover; }
+/* One header row only where it fits (landscape phones, short laptops); a short
+   portrait window (split screen, keyboard) keeps the wrapping header. */
+@media (max-height: 500px) and (min-width: 540px) {
+    html[data-home="next"] .setup-screen .setup-header { flex-wrap: nowrap; padding: 10px 14px; margin-top: 8px; gap: 12px; }
+    html[data-home="next"] .setup-screen .setup-header .setup-logo { width: 60px; height: 34px; flex: 0 0 60px; }
+    html[data-home="next"] .setup-screen .setup-header .setup-logo img { border-radius: 8px; }
+    html[data-home="next"] .setup-screen .setup-header-text h1 { font-size: 1.5rem; }
+    html[data-home="next"] .setup-screen .setup-subtitle { font-size: 0.75rem; margin-top: 2px; }
+    html[data-home="next"] .setup-screen .setup-subtitle::after { content: none; }
+    html[data-home="next"] .setup-screen .setup-header-side { flex: 0 0 auto; margin-left: auto; }
+}
+
+/* Players: names fit, and one player needs no throw-order controls. */
+html[data-home="next"] #setupScreen .player-row input[type="text"] { font-size: 1rem; }
+html[data-home="next"] #setupScreen #playersSection:has(#numPlayers > option[value="1"]:checked) :is(.player-order-drag, .player-order-stepper > button) { display: none; }
+
+/* Readable text in fields and small print. */
+html[data-home="next"] #setupScreen :is(input, textarea)::placeholder { color: var(--color-text-muted); opacity: 1; }
+html[data-home="next"] #setupScreen .setup-qr-label { font-size: 0.875rem; color: var(--color-text); }
+html[data-home="next"] #setupScreen .setup-qr-url { font-size: 0.8125rem; color: var(--color-text-muted); }
+html[data-home="next"] #setupScreen .setup-credit-by { margin-bottom: 12px; }
+html[data-home="next"] #setupScreen #presetsSection > summary:focus-visible { outline: 3px solid var(--hn-focus); outline-offset: 2px; border-radius: var(--hn-radius-sm); }
+
+/* Switches: the off state has a clear edge and knob on every theme. */
+html[data-home="next"] #setupScreen :is(.checkbox-label, #casualRecordingSetup label) input[type="checkbox"]:not(:checked) { border: 2px solid color-mix(in srgb, var(--color-text) 62%, transparent); }
+html[data-home="next"] #setupScreen :is(.checkbox-label, #casualRecordingSetup label) input[type="checkbox"]:not(:checked)::before { top: 2px; left: 2px; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-text) 62%, transparent), 0 1px 3px #0006; }
+
+/* Save preset uses the same readable greens as Start. */
+html[data-home="next"] #setupScreen #saveConfigBtn { background: var(--color-success); border-color: var(--color-success); color: var(--color-on-success, #fff); }
+
+/* Team builder: one tidy row of square buttons per member, bots included. */
+html[data-home="next"] #teamBuilderScreen .team-zone-member { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member-name { flex: 1 1 80px; min-width: 0; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member { justify-content: flex-end; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member > label { order: 5; flex: 1 1 100%; display: flex; align-items: center; gap: 8px; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member > label select { flex: 1 1 auto; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member-order-btns { flex-direction: row; gap: 6px; }
+html[data-home="next"] #teamBuilderScreen :is(.team-zone-member-swap-btn, .team-zone-member-order-btns button, .hn-member-remove) {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0;
+    border: 1px solid var(--hn-line-strong);
+    border-radius: 10px;
+    background: color-mix(in srgb, #000 22%, transparent);
+    color: var(--color-text);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+html[data-home="next"] #teamBuilderScreen :is(.team-zone-member-swap-btn, .team-zone-member-order-btns button, .hn-member-remove):focus-visible { outline: 3px solid var(--hn-focus); outline-offset: 2px; }
+
+/* Short landscape tablets get the same slim, full-width bar as landscape phones. */
+@media (min-width: 721px) and (max-width: 1000px) and (max-height: 500px) {
+    html[data-home="next"] #setupScreen .setup-card { padding-bottom: 12px; }
+    html[data-home="next"] #setupScreen #playSection {
+        order: 20;
+        bottom: 0;
+        margin: 0 -16px;
+        padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+        border-width: 1px 0 0;
+        border-radius: 0;
+        gap: 12px;
+        box-shadow: 0 -8px 24px color-mix(in srgb, #000 22%, transparent);
+    }
+    html[data-home="next"] #setupScreen #playSection .setup-match-title { font-size: 1.0625rem; }
+    html[data-home="next"] #setupScreen #startGameBtn { min-height: 44px; font-size: 1.0625rem; }
+}
+/* Short screens: the step subtitles give way to the games themselves. */
+@media (max-height: 500px) {
+    html[data-home="next"] #setupScreen :is(#gamePickerSection, #gameOptionsSection, #playersSection) > .setup-section-label::after { display: none; }
+    html[data-home="next"] #setupScreen :is(#gamePickerSection, #gameOptionsSection, #playersSection) > .setup-section-label { margin-bottom: 12px; }
+}
+/* Long names wrap instead of being cut. */
+html[data-home="next"] #teamBuilderScreen .team-zone-member-name { white-space: normal; overflow-wrap: break-word; text-overflow: clip; line-height: 1.25; min-width: auto; max-width: 100%; overflow: visible; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member > label { white-space: nowrap; }
+/* Home above Away at every size: each member row has room for its name and buttons. */
+html[data-home="next"] #teamBuilderScreen .team-zones { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+html[data-home="next"] #teamBuilderScreen .team-zone { min-height: 0; }
+/* Game icons keep their own colours; the tile gives each one the same frame. */
+html[data-home="next"] #setupScreen .game-card-icon { color: var(--color-text); box-shadow: inset 0 0 0 1px var(--hn-line-strong); }
+html[data-home="next"] #setupScreen .game-card.active .game-card-icon { color: var(--color-on-primary); }
+
+/* ---------- Round 5 ---------- */
+/* Start card on wide screens: a soft fade above it while it is docked, never a notch. */
+@media (min-width: 1001px), (min-width: 721px) and (min-height: 561px) {
+    html[data-home="next"] #setupScreen #playSection { container-type: scroll-state; }
+    html[data-home="next"] #setupScreen #playSection > .setup-action-row { position: static; }
+    /* Docked: a soft fade above the card and the page colour in the gap below
+       it, so nothing scrolling past shows around its edges. Both hang off the
+       action row, which every state of the card has. */
+    @container scroll-state(stuck: bottom) {
+        html[data-home="next"] #setupScreen #playSection > .setup-action-row::before,
+        html[data-home="next"] #setupScreen #playSection > .setup-action-row::after {
+            content: '';
+            position: absolute;
+            left: -2px;
+            right: -2px;
+            pointer-events: none;
+        }
+        html[data-home="next"] #setupScreen #playSection > .setup-action-row::before {
+            bottom: calc(100% + 12px);
+            left: -12px;
+            right: -12px;
+            height: 16px;
+            background: linear-gradient(color-mix(in srgb, var(--color-bg) 0%, transparent), color-mix(in srgb, var(--color-bg) 75%, transparent) 55%, var(--color-bg));
+        }
+        /* A ring of page colour round the card's rounded edge covers the
+           corners and the gap below, so no card behind shows its edges. */
+        html[data-home="next"] #setupScreen #playSection > .setup-action-row::after {
+            inset: -1px;
+            z-index: -1;
+            border-radius: var(--hn-radius);
+            box-shadow: 0 0 0 12px var(--color-bg);
+        }
+    }
+    /* Footer cards in a row share one height. */
+
+}
+
+/* Slim landscape bars run edge to edge. */
+@media (max-width: 720px) and (max-height: 500px), (min-width: 721px) and (max-width: 1000px) and (max-height: 500px) {
+    html[data-home="next"] #setupScreen #playSection { width: auto; align-self: stretch; box-sizing: border-box; }
+}
+
+/* With a game to resume, the bar is just the two buttons: Resume names its game. */
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) > .home-next-match { display: none !important; }
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) { grid-template-columns: minmax(0, 1fr) !important; }
+@media (max-width: 720px) {
+    html[data-home="next"] #setupScreen .setup-card:has(#resumeGameBtn:not(.hidden)) { padding-bottom: calc(var(--hn-bar-height) + 40px + env(safe-area-inset-bottom, 0px)); }
+}
+/* Each player keeps their own line and their own "…". */
+html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-names {
+    display: flex !important;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 100%;
+    max-height: 32px;
+    overflow: hidden;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+}
+html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-player { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-paren { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 720px) and (max-height: 500px), (min-width: 721px) and (max-width: 1000px) and (max-height: 560px) {
+    html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-names { flex-wrap: nowrap; max-height: 16px; }
+    html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-player { flex: 0 1 auto; }
+}
+
+/* Match summary: dots between parts, never left hanging at the end of a line. */
+html[data-home="next"] #setupScreen .home-next-summary { display: block !important; overflow: hidden; -webkit-line-clamp: none; line-clamp: none; }
+html[data-home="next"] #setupScreen .hn-summary-row { display: flex; flex-wrap: wrap; margin-left: -1em; }
+html[data-home="next"] #setupScreen .hn-summary-part::before { content: '·' / ''; display: inline-block; width: 1em; text-align: center; }
+
+/* Player rows: name with ▲ beside it, the skill picker with ▼ beside it, in that order. One player: no handle column. */
+html[data-home="next"] #setupScreen #playersSection:has(#numPlayers > option[value="1"]:checked) .player-row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'name' 'skill' 'suggest';
+}
+html[data-home="next"] .home-next-count-hint { margin: 8px 0 0; font-size: 0.8125rem; color: var(--color-text-muted); }
+html[data-home="next"] .home-next-count-hint[hidden] { display: none; }
+
+/* Fields: one fill, and an edge that is easy to see. */
+html[data-home="next"] { --hn-field-line: color-mix(in srgb, var(--color-text) 50%, transparent); }
+html[data-home="next"] #setupScreen :is(.picker-search, .player-row input[type="text"], .player-row select, #gameOptionsSection select, #gameOptionsSection input[type="number"]),
+html[data-home="next"] #teamBuilderScreen :is(input[type="text"], select) {
+    border: 1px solid var(--hn-field-line);
+    background-color: var(--color-bg);
+}
+/* Search: a full-size clear button instead of the tiny built-in one. */
+html[data-home="next"] #setupScreen .picker-search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+html[data-home="next"] #setupScreen .picker-search { padding-right: 52px; }
+html[data-home="next"] #setupScreen .hn-search-clear {
+    position: absolute;
+    top: 50%;
+    right: 3px;
+    width: 44px;
+    height: 44px;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: 1.125rem;
+    cursor: pointer;
+}
+html[data-home="next"] #setupScreen .hn-search-clear[hidden] { display: none; }
+html[data-home="next"] #setupScreen .hn-search-clear:focus-visible { outline: 3px solid var(--hn-focus); outline-offset: -3px; }
+html:not([data-home="next"]) .hn-search-clear, html:not([data-home="next"]) .hn-skip-link { display: none !important; }
+
+/* Skip link past the game list, shown when it has focus. */
+html[data-home="next"] #setupScreen .hn-skip-link { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-home="next"] #setupScreen .hn-skip-link:focus {
+    /* Drawn over the top of the list, so nothing below it moves. */
+    position: absolute;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    width: auto;
+    height: auto;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 14px;
+    clip-path: none;
+    box-shadow: 0 6px 18px color-mix(in srgb, #000 45%, transparent);
+    border-radius: 12px;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-weight: 700;
+    text-decoration: none;
+    outline: 3px solid var(--hn-focus);
+    outline-offset: 2px;
+}
+
+/* Focus rings that read on every card, the selected one included. */
+html[data-home="next"] #setupScreen :is(.game-card, .game-card-fav, .game-card-info, .picker-chip, .picker-recent-chip):focus-visible { outline: 3px solid var(--hn-focus); outline-offset: 2px; box-shadow: 0 0 0 5px var(--color-bg); }
+html[data-home="next"] #setupScreen .game-card.active :is(.game-card-fav, .game-card-info):focus-visible { outline-color: var(--color-on-primary); outline-offset: 0; box-shadow: 0 0 0 5px color-mix(in srgb, #000 70%, transparent); }
+html[data-home="next"] #setupScreen :is(.setup-credit a, .setup-qr a, .setup-qr):focus-visible { outline: 3px solid var(--hn-focus); outline-offset: 3px; border-radius: 8px; }
+html[data-home="next"] :is(#teamBuilderScreen h1, #settingsModal h2)[tabindex="-1"]:focus { outline: none; }
+
+/* While typing with an on-screen keyboard up, the Start bar steps aside.
+   home-next.js sets data-hn-typing only on phones, touch screens and short
+   windows when the keyboard takes real height. */
+html[data-home="next"][data-hn-typing] #setupScreen #playSection { display: none; }
+
+/* Collapsed cards with one line of text stay compact. */
+html[data-home="next"] #setupScreen :is(details.setup-panel, details.home-player-help, details.roster-section):not([open]) { padding-top: 6px; padding-bottom: 6px; }
+
+/* Tabs: one line each on phones. */
+@media (max-width: 480px) {
+    html[data-home="next"] #setupScreen .dev-app-nav :is(a, button) { flex: 1 1 auto; white-space: nowrap; flex-wrap: nowrap; padding: 4px 8px; }
+}
+@media (max-width: 340px) {
+    html[data-home="next"] #setupScreen .dev-app-nav .feature-test-badge { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* Phone header: buttons line up under the title, over a darker wash. */
+@media (max-width: 720px) {
+    html[data-home="next"] .setup-screen .setup-header {
+        background:
+            linear-gradient(100deg, #05070bf5 0%, #05070be0 60%, #05070bc7 100%),
+            var(--app-wallpaper, url('../assets/background.jpg')) center 42% / cover;
+    }
+}
+@media (max-width: 720px) and (min-height: 501px) {
+    html[data-home="next"] .setup-screen .setup-header-side { justify-content: flex-start; padding-left: 94px; }
+}
+@media (max-width: 360px) and (min-height: 501px) {
+    html[data-home="next"] .setup-screen .setup-header-side { padding-left: 70px; }
+}
+@media (max-width: 339px) and (min-height: 501px) {
+    html[data-home="next"] .setup-screen .setup-header-side { padding-left: 0; }
+}
+/* The DEV corner tag sits above the header, never on it. */
+@media (max-width: 380px), (max-height: 500px) {
+    html[data-home="next"] .setup-screen .setup-header { margin-top: 26px; }
+}
+
+/* Team builder: readable member rows on every theme. */
+html[data-home="next"] #teamBuilderScreen .team-zone-member { color: var(--color-on-primary); }
+html[data-home="next"] #teamBuilderScreen .team-zone-member :is(.team-zone-member-name, .team-chip-order) { color: var(--color-on-primary); }
+html[data-home="next"] #teamBuilderScreen .team-zone-member :is(.team-zone-member-swap-btn, .team-zone-member-order-btns button, .hn-member-remove) {
+    color: var(--color-on-primary);
+    border-color: color-mix(in srgb, var(--color-on-primary) 45%, transparent);
+    background: color-mix(in srgb, var(--color-on-primary) 12%, transparent);
+}
+html[data-home="next"] #teamBuilderScreen .team-zone-member > label { color: var(--color-on-primary); }
+html[data-home="next"] #teamBuilderScreen .team-zone-first-badge { background: #1b5e20; color: #fff; font-size: 0.8125rem; }
+/* Same layout for every member: name, then the four buttons in one row. */
+html[data-home="next"] #teamBuilderScreen .team-zone { container-type: inline-size; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(4, 44px);
+    align-items: center;
+    gap: 6px;
+}
+html[data-home="next"] #teamBuilderScreen .team-zone-member .team-zone-member-order-btns { display: contents; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member-name { grid-column: 1; grid-row: 1; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member-swap-btn { grid-column: 2; grid-row: 1; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member [data-member-action="up"] { grid-column: 3; grid-row: 1; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member [data-member-action="down"] { grid-column: 4; grid-row: 1; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member .hn-member-remove { grid-column: 5; grid-row: 1; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member > label { grid-column: 1 / -1; grid-row: 2; }
+@container (max-width: 420px) {
+    html[data-home="next"] #teamBuilderScreen .team-zone-member { grid-template-columns: minmax(0, 1fr) repeat(4, 44px); }
+    html[data-home="next"] #teamBuilderScreen .team-zone-member-name { grid-column: 1 / -1; }
+    html[data-home="next"] #teamBuilderScreen .team-zone-member :is(.team-zone-member-swap-btn, [data-member-action="up"], [data-member-action="down"], .hn-member-remove) { grid-row: 2; }
+    html[data-home="next"] #teamBuilderScreen .team-zone-member > label { grid-row: 3; }
+}
+/* Wide enough: Home and Away side by side. */
+@media (min-width: 640px) {
+    html[data-home="next"] #teamBuilderScreen .team-zones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Customize from the home screen: full-size colour swatches. */
+html[data-home="next"] #settingsModal .hn-dialog .theme-swatch { min-width: 44px; }
+html[data-home="next"] #settingsModal .hn-dialog .wallpaper-upload-btn:focus-visible { outline: 3px solid var(--hn-focus); outline-offset: 2px; }
+/* Two columns: the library has the left column to itself and stays in view
+   while everything else scrolls by on the right. Nothing sits under it, so it
+   can never slide over another card. */
+@media (min-width: 721px) and (min-height: 820px) {
+    html[data-home="next"] #setupScreen #gamePickerSection { position: sticky; top: 16px; z-index: 1; }
+}
+
+
+/* ---------- Round 6 ---------- */
+/* Team builder: Home and Away line up, with or without the Throws first badge. */
+@media (min-width: 640px) {
+    html[data-home="next"] #teamBuilderScreen .team-zone:not(.first) .team-zone-first-badge { display: inline-block; visibility: hidden; }
+}
+/* With a player chosen, each team shows its own "Put … in …" button. */
+html[data-home="next"] #teamBuilderScreen .hn-zone-put {
+    align-self: center;
+    max-width: 100%;
+    min-height: 44px;
+    margin: 2px auto 10px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+html[data-home="next"] #teamBuilderScreen .hn-zone-put:focus-visible { outline: 3px solid var(--hn-focus); outline-offset: 2px; }
+html:not([data-home="next"]) .hn-zone-put, html:not([data-home="next"]) .hn-all-games { display: none !important; }
+
+/* Wide screens: the library ends 16px above the bottom of the window, at
+   rest and while it stays in view; its list takes whatever room is left. */
+@media (min-width: 721px) and (min-height: 820px) {
+    html[data-home="next"] #setupScreen #gamePickerSection {
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+        max-height: max(var(--hn-lib-h, calc(100dvh - 32px)), 440px);
+    }
+    html[data-home="next"] #setupScreen #gamePickerSection > * { flex: 0 0 auto; }
+    html[data-home="next"] #setupScreen #gamePickerSection > .game-grid { flex: 1 1 auto; min-height: 160px; max-height: none; }
+}
+
+/* Phones and short screens: a short list in the page, then "Show all games". */
+.hn-all-games { display: none; }
+@media (max-width: 720px), (max-width: 1000px) and (max-height: 560px), (max-height: 819px) {
+    html[data-home="next"] #setupScreen #gamePickerSection .game-grid { max-height: none; overflow: visible; -webkit-mask-image: none; mask-image: none; animation: none; }
+    html[data-home="next"] #setupScreen #gamePickerSection[data-hn-games="few"] .game-grid > .game-card-wrap:nth-child(n+6):not(:has(.game-card.active)) { display: none; }
+    html[data-home="next"] #setupScreen .hn-all-games {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 48px;
+        margin: 10px 0 0;
+        border: 1px solid var(--hn-field-line);
+        border-radius: 12px;
+        background: transparent;
+        color: var(--color-text);
+        font: inherit;
+        font-size: 0.9375rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    html[data-home="next"] #setupScreen .hn-all-games[hidden] { display: none; }
+    html[data-home="next"] #setupScreen .hn-all-games:focus-visible { outline: 3px solid var(--hn-focus); outline-offset: 2px; }
+}
+
+/* Game icons: one family of colour emoji, none with a frame of its own. */
+html[data-home="next"] #setupScreen .game-card-icon { font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', var(--hn-font); }
+html[data-home="next"] #setupScreen .game-card-icon[data-hn-icon] { font-size: 0; }
+html[data-home="next"] #setupScreen .game-card-icon[data-hn-icon]::before { content: attr(data-hn-icon) / ''; font-size: 1.25rem; line-height: 1; }
+
+/* One look for every field: same fill, edge, radius, weight and ▾ caret. */
+html[data-home="next"] #setupScreen select:not(.visually-hidden),
+html[data-home="next"] #teamBuilderScreen select,
+html[data-home="next"]:not([data-menu-style]) #settingsModal .hn-dialog select {
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238a8a8a' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 12px 12px;
+    padding-right: 40px;
+}
+html[data-home="next"] #setupScreen .player-row input[type="text"] { font-weight: 400; }
+html[data-home="next"] #setupScreen .picker-search { border-radius: 12px; }
+html[data-home="next"]:not([data-menu-style]) #settingsModal .hn-dialog select {
+    width: 100%;
+    min-height: 44px;
+    padding-left: 14px;
+    border: 1px solid var(--hn-field-line);
+    border-radius: 12px;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 1rem;
+}
+/* Fields get the same 3px ring as every button. */
+html[data-home="next"] #setupScreen :is(input[type="text"], input[type="search"], input[type="email"], input[type="number"], select):focus-visible,
+html[data-home="next"] #teamBuilderScreen :is(input[type="text"], select):focus-visible,
+html[data-home="next"] #settingsModal .hn-dialog :is(select, input[type="range"]):focus-visible {
+    outline: 3px solid var(--hn-focus);
+    outline-offset: 2px;
+}
+
+/* Customize: the last two settings match the rest, and Done comes last. */
+html[data-home="next"]:not([data-menu-style]) #settingsModal .hn-dialog :is(#cricketMarkColorHelp, .menu-style-picker p) { margin: 6px 0 0; font-size: 0.8125rem; line-height: 1.45; color: var(--color-text-muted); }
+html[data-home="next"]:not([data-menu-style]) #settingsModal .hn-dialog .menu-style-picker { margin: 14px 0 0; }
+html[data-home="next"]:not([data-menu-style]) #settingsModal .hn-dialog .menu-style-picker > label,
+html[data-home="next"]:not([data-menu-style]) #settingsModal .hn-dialog .menu-style-picker > .hn-menu-card > label {
+    display: block;
+    margin: 0 0 8px;
+    font-size: 0.8125rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+html[data-home="next"]:not([data-menu-style]) #settingsModal .hn-dialog .menu-style-picker p:empty { display: none; }
+html[data-home="next"]:not([data-menu-style]) #settingsModal .hn-dialog #settingsCloseBtn { margin-top: 18px; }
+html[data-home="next"] #settingsModal .hn-dialog #uiScale { min-height: 44px; }
+html[data-home="next"] #settingsModal .hn-dialog .wallpaper-upload-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
+.home-layout-option span { color: color-mix(in srgb, var(--color-text) 82%, var(--color-surface-alt)); }
+
+/* Small phones: the bar summary keeps to two lines, and Start to one. */
+@media (max-width: 360px) {
+    html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #startGameBtn { white-space: nowrap; font-size: 0.9375rem; overflow-wrap: normal; }
+}
+
+/* Game types wrap onto a second line instead of running off the edge. */
+html[data-home="next"] #setupScreen .picker-chips { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; animation: none; }
+
+/* Header: the DEV corner tag sits above it wherever the card reaches the corner; the subtitle reads
+   as one line of sentence case; step subtitles never leave one word alone. */
+@media (max-width: 1290px) {
+    html[data-home="next"] .setup-screen .setup-header { margin-top: 26px; }
+}
+html[data-home="next"] .setup-screen .setup-subtitle { text-transform: lowercase; }
+html[data-home="next"] .setup-screen .setup-subtitle::first-letter { text-transform: uppercase; }
+html[data-home="next"] .setup-screen .setup-subtitle::after { color: inherit; opacity: 0.85; }
+html[data-home="next"] #setupScreen .setup-section-label,
+html[data-home="next"] #setupScreen .setup-section-label::after { text-wrap: pretty; }
+
+/* ---------- Round 7 ---------- */
+/* Summary parts move to their own line first, and only wrap inside when a
+   part alone is wider than the space (very large text). */
+html[data-home="next"] #setupScreen .home-next-summary .hn-summary-part { white-space: normal; min-width: 0; }
+
+/* Phone tabs keep their whole label: when the three no longer fit on one
+   row, the last moves to a second row instead of overlapping. */
+@media (max-width: 480px) {
+    html[data-home="next"] #setupScreen .dev-app-nav { flex-wrap: wrap; overflow-x: visible; }
+    html[data-home="next"] #setupScreen .dev-app-nav :is(a, button) { min-width: min-content; }
+}
+
+/* Large text (narrower than 19em): stack what sat side by side. */
+html[data-home="next"][data-hn-tight] #setupScreen .dev-app-nav { flex-wrap: wrap; overflow-x: visible; }
+html[data-home="next"][data-hn-tight] #setupScreen .dev-app-nav :is(a, button) { flex: 1 1 auto; min-width: min-content; }
+html[data-home="next"][data-hn-tight] .setup-screen .setup-header-side { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+html[data-home="next"][data-hn-tight] .setup-screen .setup-header-side > * { max-width: 100%; }
+html[data-home="next"][data-hn-tight] #setupScreen #playSection { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+html[data-home="next"][data-hn-tight] #setupScreen #startGameBtn { width: 100%; white-space: normal; }
+html[data-home="next"][data-hn-tight] #setupScreen .setup-match-title { white-space: normal; }
+
+/* Team rows: a swipe on the row scrolls the page; drag from the grip. */
+html[data-home="next"] #teamBuilderScreen .team-zone-member { touch-action: pan-y; cursor: default; grid-template-columns: 32px minmax(0, 1fr) repeat(4, 44px); }
+html[data-home="next"] #teamBuilderScreen .team-zone-member > .hn-grip {
+    grid-column: 1; grid-row: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 44px; margin-left: -4px;
+    font-size: 1.25rem; line-height: 1;
+    color: currentColor; opacity: 0.6;
+    cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+    position: relative;
+}
+/* Its touch area reaches into the row's padding, so it is at least 44px wide. */
+html[data-home="next"] #teamBuilderScreen .team-zone-member > .hn-grip::after { content: ''; position: absolute; inset: 0 -6px 0 -10px; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member-name { grid-column: 2; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member-swap-btn { grid-column: 3; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member [data-member-action="up"] { grid-column: 4; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member [data-member-action="down"] { grid-column: 5; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member .hn-member-remove { grid-column: 6; }
+@container (max-width: 420px) {
+    html[data-home="next"] #teamBuilderScreen .team-zone-member { grid-template-columns: 32px minmax(0, 1fr) repeat(4, 44px); }
+    html[data-home="next"] #teamBuilderScreen .team-zone-member-name { grid-column: 2 / -1; grid-row: 1; }
+    html[data-home="next"] #teamBuilderScreen .team-zone-member > .hn-grip { grid-row: 1 / span 2; align-self: stretch; height: auto; min-height: 44px; }
+}
+/* The narrowest phones: a slimmer grip and tighter gaps keep the four 44px buttons inside the row. */
+@container (max-width: 300px) {
+    html[data-home="next"] #teamBuilderScreen .team-zone-member { grid-template-columns: 28px minmax(0, 1fr) repeat(4, 44px); column-gap: 4px; padding-left: 8px; padding-right: 8px; }
+    html[data-home="next"] #teamBuilderScreen .team-zone-member > .hn-grip { width: 28px; margin-left: 0; }
+    html[data-home="next"] #teamBuilderScreen .team-zone-member > .hn-grip::after { inset: 0 -4px 0 -8px; }
+    html[data-home="next"] #teamBuilderScreen .team-zone-member-name { grid-column: 1 / -1; }
+    html[data-home="next"] #teamBuilderScreen .team-zone-member > .hn-grip { grid-row: 2; }
+}
+
+/* iOS zooms into fields under 16px. */
+html[data-home="next"] #teamBuilderScreen #teamAddName { font-size: 1rem; }
+/* Long rules: a fade while more text is below, and a focus ring when tabbed into. */
+/* More text below: the bottom fades into the popover's own colour, so nothing behind it shows through. */
+html[data-home="next"] .game-rules-pop[data-hn-more]::after {
+    content: ""; display: block; position: sticky; bottom: -12px; height: 28px; margin: -28px -14px -12px; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--color-surface-elevated, var(--color-surface)) 92%, var(--color-text)));
+}
+html[data-home="next"] .game-rules-pop:focus-visible { outline: 3px solid var(--hn-focus); outline-offset: 2px; }
+/* Customize: a close button pinned to the top corner while the dialog scrolls. */
+html[data-home="next"] #settingsModal .hn-dialog > .hn-dialog-bar {
+    position: sticky; top: 0; z-index: 3;
+    display: flex; justify-content: flex-end; align-items: flex-start;
+    box-sizing: border-box; padding-right: 10px; padding-left: 10px; flex: 0 0 auto;
+    pointer-events: none;
+    background: transparent;
+    transition: background-color .15s, box-shadow .15s;
+}
+html[data-home="next"] #settingsModal .hn-dialog > .hn-dialog-bar.hn-stuck {
+    background: inherit;
+    background-color: var(--hn-bar-bg, var(--color-surface));
+    box-shadow: 0 6px 14px -8px color-mix(in srgb, #000 60%, transparent);
+}
+html[data-home="next"] #settingsModal .hn-dialog .hn-dialog-close {
+    pointer-events: auto;
+    width: 44px; height: 44px; margin: 0; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 999px;
+    background: transparent; color: inherit;
+    font: 600 1.125rem/1 var(--hn-font, inherit); cursor: pointer;
+}
+html[data-home="next"] #settingsModal .hn-dialog > #settingsModalTitle { padding-right: 56px; min-height: 48px; box-sizing: border-box; }
+html[data-home="next"] #settingsModal .hn-dialog .hn-dialog-close:focus-visible { outline: 3px solid var(--hn-focus); outline-offset: 2px; }
+/* The title only takes focus so the dialog opens at the top: no ring on it in any menu style. */
+html[data-home="next"] #settingsModal #settingsModalTitle:focus { outline: none !important; box-shadow: none !important; }
+
+/* One type family for every control in the New look. */
+html[data-home="next"] :is(#setupScreen, #teamBuilderScreen) :is(button, input, select, textarea, a.btn, .picker-chip, .picker-recent-chip),
+html[data-home="next"] #settingsModal .hn-dialog :is(button, input, select, textarea, label.btn) { font-family: var(--hn-font); }
+/* Login and Customize: one button style. */
+html[data-home="next"] .setup-screen :is(.home-account-link, .setup-header-side .settings-gear) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; padding: 0 16px; border-radius: 999px;
+    border: 1px solid #ffffff80; background: #ffffff1a; color: #fff;
+    font: 700 0.875rem/1.2 var(--hn-font); text-decoration: none; white-space: nowrap;
+}
+@media (hover: hover) { html[data-home="next"] .setup-screen :is(.home-account-link, .setup-header-side .settings-gear):hover { background: #ffffff2e; } }
+
+/* "Jump back in": Quick Start and recent games, above the search. */
+html[data-home="next"] #setupScreen .picker-recents {
+    flex-wrap: wrap; overflow: visible;
+    margin: 0 0 12px; padding: 8px 10px;
+    border: 1px solid var(--hn-line); border-radius: 14px;
+    background: var(--hn-tint);
+}
+html[data-home="next"] #setupScreen .picker-recent-chip.picker-quickstart {
+    background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary);
+}
+/* The chosen game's description sits right above the list. */
+html[data-home="next"] #setupScreen .picker-description { margin: 0 0 12px; }
+
+/* Customize: chosen cards all look alike (accent title), and a soft divider. */
+/* The chosen tile's title keeps the normal text colour (readable on every
+   theme); its border and tint show the choice. */
+html[data-home="next"] #settingsModal .hn-dialog .home-layout-option:has(input:checked) strong { color: var(--color-text); }
+html[data-home="next"]:not([data-menu-style]) #settingsModal .hn-dialog .score-skin-choice.active .score-skin-label { color: var(--color-text); }
+html[data-home="next"]:not([data-menu-style]) #settingsModal .hn-dialog .menu-style-picker { border-top-color: var(--hn-line); }
+
+/* Rules popover keeps the 12px page gutter. */
+html[data-home="next"] .game-rules-pop { max-width: calc(100vw - 24px); }
+
+/* The list fades in at the top too once it is scrolled, so cards slide
+   under the search and filters instead of being cut off hard. */
+@property --hn-fade-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes hn-list-fade-top { from { --hn-fade-top: 0px; } 4% { --hn-fade-top: 32px; } to { --hn-fade-top: 32px; } }
+@supports (animation-timeline: scroll(self)) {
+    @media (min-width: 721px) and (min-height: 820px) {
+        html[data-home="next"] #setupScreen .game-grid {
+            -webkit-mask-image: linear-gradient(transparent, #000 var(--hn-fade-top), #000 calc(100% - var(--hn-fade)), transparent);
+            mask-image: linear-gradient(transparent, #000 var(--hn-fade-top), #000 calc(100% - var(--hn-fade)), transparent);
+            animation: hn-list-fade linear both, hn-list-fade-top linear both;
+            animation-timeline: scroll(self), scroll(self);
+        }
+    }
+}
+/* Narrow cards: ★ and ⓘ sit closer, so names keep more room. */
+@container hngrid (max-width: 760px) {
+    html[data-home="next"] #setupScreen .game-card { padding-right: 94px; }
+    html[data-home="next"] #setupScreen .game-card-fav { right: 46px; }
+}
+html[data-home="next"] #setupScreen .game-card-label { text-wrap: balance; }
+/* Short laptops with two columns: six games, so both columns end level. */
+@media (min-width: 721px) and (max-height: 819px) {
+    html[data-home="next"] #setupScreen #gamePickerSection[data-hn-games="few"] .game-grid > .game-card-wrap:nth-child(6):not(:has(.game-card.active)) { display: flex; }
+}
+/* The library list sizes its cards by its own width. */
+html[data-home="next"] #setupScreen #gameTypeGrid { container: hngrid / inline-size; }
+/* Resume: in short landscape each player gets a line too, in smaller type;
+   on small phones the names step down a size so they fit whole. */
+@media (max-width: 720px) and (max-height: 500px), (min-width: 721px) and (max-width: 1000px) and (max-height: 560px) {
+    html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #resumeGameBtn { height: auto; min-height: 44px; padding: 3px 10px; }
+    html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-names { flex-wrap: wrap; justify-content: flex-start; max-height: 28px; font-size: 0.75rem; line-height: 14px; }
+}
+@media (max-width: 360px) {
+    html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-names { font-size: 0.75rem; line-height: 15px; max-height: 30px; }
+}
+/* Jump back in: the chips wrap onto a second line rather than being cut at the edge. */
+html[data-home="next"] #setupScreen .picker-recents { flex-wrap: wrap; overflow: visible; row-gap: 8px; }
+@media (max-width: 360px) {
+    html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) .setup-action-row { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+    html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #resumeGameBtn { padding-left: 6px; padding-right: 6px; }
+    html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #startGameBtn { padding-left: 8px; padding-right: 8px; font-size: 0.875rem; }
+}
+/* One radius scale: 18 for cards and the header strip, 14 for items inside
+   them (games, players, teams, big buttons), 12 for controls. */
+html[data-home="next"] .setup-screen .setup-header,
+html[data-home="next"] #setupScreen .dev-app-nav { border-radius: var(--hn-radius); }
+html[data-home="next"] #setupScreen :is(.game-card, .player-row, #startGameBtn, #backToGameBtn),
+html[data-home="next"] #teamBuilderScreen :is(.team-zone, #teamStartMatchBtn) { border-radius: 14px; }
+html[data-home="next"] #setupScreen .dev-app-nav :is(a, button) { border-radius: 13px; }
+/* The DEV tag in the corner never sits on the team builder card. */
+@media (max-width: 1290px) {
+    html[data-home="next"] #teamBuilderScreen .setup-card { margin-top: 26px; }
+}
+
+/* Round 8: Customize choices show the same strong focus ring as the rest of the dialog,
+   set apart from the chosen item's ring by a gap. */
+html[data-home="next"] #settingsModal .hn-dialog :is(.theme-swatch, .wallpaper-choice, .score-skin-choice):focus-visible {
+    outline: 3px solid var(--hn-focus); outline-offset: 3px;
+}
+html[data-home="next"] #settingsModal .hn-dialog .home-layout-option:has(input:focus-visible) {
+    outline: 3px solid var(--hn-focus); outline-offset: 3px;
+}
+
+/* Round 8: two-column screens shorter than 950px get a one-row Start card
+   (what you are playing on the left, Start on the right), so the Players
+   card stays in view above it. */
+@media (min-width: 721px) and (min-height: 561px) and (max-height: 949px) {
+    html[data-home="next"]:not([data-hn-tight]) #setupScreen #playSection { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 14px 12px 18px; }
+    html[data-home="next"]:not([data-hn-tight]) #setupScreen #playSection #startGameBtn { min-height: 52px; padding: 0 24px; white-space: nowrap; }
+    html[data-home="next"]:not([data-hn-tight]) #setupScreen #playSection .setup-match-title { white-space: normal; overflow-wrap: anywhere; }
+}
+/* Contrast: "Recent:" in full text colour, a stronger drag grip, and filter
+   chip edges that read at 3:1. */
+html[data-home="next"] #setupScreen .picker-recents-label { color: var(--color-text); }
+html[data-home="next"] #teamBuilderScreen .team-zone-member > .hn-grip { opacity: 0.9; }
+html[data-home="next"] #setupScreen .picker-chip:not(.active) { border-color: var(--hn-field-line); }
+/* Team builder rows wear the same colours as the home screen's player rows:
+   a tinted card with a blue (Home) or green (Away) edge, normal text colour. */
+html[data-home="next"] #teamBuilderScreen .team-zone-member {
+    border-radius: 14px;
+    color: var(--color-text);
+    background: color-mix(in srgb, var(--color-primary) 22%, var(--color-surface));
+    border: 2px solid color-mix(in srgb, var(--color-primary) 60%, transparent);
+    box-shadow: inset 4px 0 0 var(--hn-accent);
+}
+html[data-home="next"] #teamBuilderScreen #teamZone1 .team-zone-member {
+    background: color-mix(in srgb, var(--color-success) 20%, var(--color-surface));
+    border-color: color-mix(in srgb, var(--color-success) 60%, transparent);
+    box-shadow: inset 4px 0 0 var(--color-success);
+}
+html[data-home="next"] #teamBuilderScreen .team-zone-member :is(.team-zone-member-name, .team-chip-order),
+html[data-home="next"] #teamBuilderScreen .team-zone-member > label { color: var(--color-text); }
+html[data-home="next"] #teamBuilderScreen .team-zone-member :is(.team-zone-member-swap-btn, .team-zone-member-order-btns button, .hn-member-remove) {
+    color: var(--color-text);
+    border-color: var(--hn-field-line);
+    background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+html[data-home="next"] #teamBuilderScreen .team-chip { border-radius: 12px; }
+/* Start Match is the biggest button on the screen; the two helpers below
+   the zones share one row in equal halves, in the home screen's type size. */
+html[data-home="next"] #teamBuilderScreen #teamStartMatchBtn { font-size: 1.1875rem; font-weight: 800; }
+@media (min-width: 900px) {
+    html[data-home="next"] #teamBuilderScreen .team-builder-actions { flex-wrap: nowrap; }
+    html[data-home="next"] #teamBuilderScreen .team-builder-actions .btn { flex: 1 1 0; min-width: max-content; white-space: nowrap; padding-left: 12px; padding-right: 12px; }
+}
+
+/* Every text field and picker shares one shape: 48px tall, 14px inset, normal weight. */
+html[data-home="next"] #setupScreen :is(.player-row input[type="text"], .player-row select, #gameOptionsSection select, #gameOptionsSection input[type="number"]),
+html[data-home="next"] #teamBuilderScreen :is(input[type="text"], select) {
+    min-height: 48px;
+    padding-left: 14px;
+    font-weight: 400;
+}
+html[data-home="next"] #teamBuilderScreen :is(#teamAddBotBtn, #teamAddBtn) { min-height: 48px; }
+/* Outline buttons share the chips' edge, which reads at 3:1 or better. */
+html[data-home="next"] #setupScreen :is(#randomizePlayersBtn, .player-order-stepper > button:not(:disabled)) {
+    border-color: var(--hn-field-line);
+}
+/* Team builder buttons: one size for every secondary button, Start Match the largest. */
+html[data-home="next"] #teamBuilderScreen :is(#teamAddBotBtn, #teamAddBtn, #teamBackBtn, .hn-zone-put, .team-builder-actions .btn) { font-size: 1rem; font-weight: 700; }
+/* "Recent:" starts its own group, apart from Quick Start. */
+html[data-home="next"] #setupScreen #gameRecentsRow [data-quickstart] + .picker-recents-label { margin-left: 6px; padding-left: 12px; border-left: 1px solid var(--hn-field-line); }
+
+/* One focus ring everywhere: Done, Login and the app tabs get the same 3px
+   accent ring as the other controls. The tabs sit in a scrolling strip with
+   5px of padding, so their ring stays inside it. */
+html[data-home="next"] #settingsModal .hn-dialog #settingsCloseBtn:focus-visible,
+html[data-home="next"] #setupScreen #homeAccountLink:focus-visible { outline: 3px solid var(--hn-focus); outline-offset: 3px; }
+html[data-home="next"] #setupScreen .dev-app-nav :is(a, button):focus-visible { outline: 3px solid var(--hn-focus); outline-offset: 2px; }
+
+/* With a game to resume, Start Game names the game it starts on a second line.
+   Screen readers already hear it from the match summary. */
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #startGameBtn[data-hn-game] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #startGameBtn[data-hn-game]::after {
+    content: attr(data-hn-game) / "";
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 16px;
+    letter-spacing: normal;
+    text-transform: none;
+    color: inherit;
+}
+
+/* Placeholders fit at large text sizes: the empty search drops the room kept
+   for its clear button, and any that still don't fit end in an ellipsis. */
+html[data-home="next"] #setupScreen .picker-search:placeholder-shown { padding-right: 14px; }
+html[data-home="next"] :is(#setupScreen, #teamBuilderScreen) input:is([type="text"], [type="search"], :not([type])) { text-overflow: ellipsis; }
+/* Large text: the bot skill label sits above its menu, and the bot button
+   gets its own row, so neither is squeezed to a sliver. */
+html[data-home="next"][data-hn-tight] #teamBuilderScreen .team-add-row > label { grid-column: 1 / -1; flex-wrap: wrap; }
+html[data-home="next"][data-hn-tight] #teamBuilderScreen .team-add-row > label > select { flex-basis: 100%; }
+html[data-home="next"][data-hn-tight] #teamBuilderScreen .team-add-row > #teamAddBotBtn { grid-column: 1 / -1; }
+
+/* Game cards grow with the text size: line heights scale (the same 20px and
+   16px at normal size) and the icon tile is sized in rem. */
+html[data-home="next"] #setupScreen .game-card { grid-template-columns: 2.5rem minmax(0, 1fr); }
+html[data-home="next"] #setupScreen .game-card-icon { width: 2.5rem; height: 2.5rem; }
+html[data-home="next"] #setupScreen .game-card-label { line-height: 1.18; }
+html[data-home="next"] #setupScreen .game-card-sub { line-height: 1.23; }
+/* The throw-order tile grows with the text, so "2nd" stays inside it. */
+html[data-home="next"] #setupScreen .player-row { grid-template-columns: max(52px, 2.75rem) minmax(0, 1fr) 44px; }
+html[data-home="next"] #setupScreen .player-order-drag { width: max(52px, 2.75rem); }
+
+/* Large text with a game to resume: Resume above a full-width Start. */
+html[data-home="next"][data-hn-tight] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) .setup-action-row { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; gap: 8px; }
+html[data-home="next"][data-hn-tight] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) :is(#resumeGameBtn, #startGameBtn) { width: 100%; height: auto; min-height: 48px; white-space: normal; }
+html[data-home="next"][data-hn-tight] #setupScreen #resumeGameBtn :is(.hn-resume-main, .hn-resume-names) { line-height: 1.2; white-space: normal; }
+html[data-home="next"][data-hn-tight] #setupScreen #resumeGameBtn .hn-resume-names { display: block; -webkit-line-clamp: unset; line-clamp: none; }
+
+/* The drag grip is a full 44px wide at every width (the buttons keep room). */
+html[data-home="next"] #teamBuilderScreen .team-zone-member { grid-template-columns: 44px minmax(0, 1fr) repeat(4, 44px); }
+html[data-home="next"] #teamBuilderScreen .team-zone-member > .hn-grip { width: 44px; margin-left: -4px; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member > .hn-grip::after { inset: 0; }
+@container (max-width: 300px) {
+    html[data-home="next"] #teamBuilderScreen .team-zone-member { grid-template-columns: 44px minmax(0, 1fr) repeat(4, 44px); }
+    html[data-home="next"] #teamBuilderScreen .team-zone-member > .hn-grip { width: 44px; margin-left: 0; }
+}
+/* Large text: the add-player field gets its own full row, so its placeholder reads whole. */
+html[data-home="next"][data-hn-tight] #teamBuilderScreen .team-add-row > #teamAddName,
+html[data-home="next"][data-hn-tight] #teamBuilderScreen .team-add-row > #teamAddBtn { grid-column: 1 / -1; }
+
+/* Team rows, one layout at every width: the name on top, the grip and the four
+   buttons on one line below it. A name short enough to fit beside the buttons
+   shares their line instead (data-hn-inline, set by home-next.js). */
+html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member { grid-template-columns: 44px minmax(0, 1fr) repeat(4, 44px); row-gap: 4px; }
+html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member-name { grid-column: 1 / -1; grid-row: 1; padding-left: 6px; }
+html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member > .hn-grip { grid-column: 1; grid-row: 2; align-self: center; height: 44px; min-height: 44px; }
+html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member .team-zone-member-swap-btn { grid-column: 3; grid-row: 2; }
+html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member [data-member-action="up"] { grid-column: 4; grid-row: 2; }
+html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member [data-member-action="down"] { grid-column: 5; grid-row: 2; }
+html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member .hn-member-remove { grid-column: 6; grid-row: 2; }
+html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member > label { grid-column: 1 / -1; grid-row: 3; }
+html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member[data-hn-inline] :is(.hn-grip, .team-zone-member-swap-btn, [data-member-action="up"], [data-member-action="down"], .hn-member-remove) { grid-row: 1; }
+html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member[data-hn-inline] .team-zone-member-name { grid-column: 2; padding-left: 0; min-width: 0; white-space: nowrap; overflow: hidden; }
+html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member[data-hn-inline] > label { grid-row: 2; }
+
+/* "Put … in Home": a long name gets an ellipsis, the team name always shows. */
+html[data-home="next"] #teamBuilderScreen .hn-zone-put { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+html[data-home="next"] #teamBuilderScreen .hn-zone-put .hn-put-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Team builder: the bot skill label matches the other section labels. */
+html[data-home="next"] #teamBuilderScreen .team-add-row > label { font-size: 0.875rem; font-weight: 700; color: var(--color-text-muted); }
+html[data-home="next"] #teamBuilderScreen .team-add-row > label > select { font-size: 1rem; font-weight: 400; color: var(--color-text); }
+
+/* Short lines don't leave one word alone. */
+html[data-home="next"] #teamBuilderScreen :is(#teamSwapFirstBtn, .team-builder-hint, .hn-team-hint, #teamRandomizeBtn) { text-wrap: balance; }
+
+/* The selected favourite: a round gold disc, like the round info button beside it. */
+html[data-home="next"] #setupScreen .game-card-wrap:has(.game-card.active) .game-card-fav.faved { border-radius: 50%; }
+
+/* Tabs: on every screen wider than a phone the strip hugs its tabs, as on desktop. */
+@media (min-width: 481px) {
+    html[data-home="next"]:not([data-hn-tight]) #setupScreen .dev-app-nav { width: fit-content; justify-self: start; align-self: flex-start; }
+    html[data-home="next"]:not([data-hn-tight]) #setupScreen .dev-app-nav :is(a, button) { flex: 0 0 auto; padding: 0 20px; }
+}
+
+/* Customize, scrolled: the pinned strip carries a small title beside the ✕. */
+html[data-home="next"] #settingsModal .hn-dialog > .hn-dialog-bar { justify-content: space-between; gap: 12px; }
+html[data-home="next"] #settingsModal .hn-dialog .hn-dialog-bar-title {
+    flex: 1 1 auto; min-width: 0; padding-left: max(0px, calc(var(--hn-bar-pad, 16px) - 10px));
+    font: 700 1.0625rem/44px var(--hn-font, inherit);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s;
+}
+html[data-home="next"] #settingsModal .hn-dialog > .hn-dialog-bar.hn-stuck .hn-dialog-bar-title { opacity: 1; visibility: visible; }
+@media (prefers-reduced-motion: reduce) { html[data-home="next"] #settingsModal .hn-dialog .hn-dialog-bar-title { transition: none; } }
+
+/* Only bots at the board: "Add a human player" on a line of its own, in the warning colour. */
+html[data-home="next"] #setupScreen .hn-summary-part.hn-summary-warn { flex: 1 0 100%; padding-left: 1em; color: color-mix(in srgb, var(--color-warning) 70%, var(--color-text)); font-weight: 700; white-space: normal; }
+html[data-home="next"] #setupScreen .hn-summary-part.hn-summary-warn::before { content: '\26A0\FE0E' / ''; width: auto; margin-right: 0.35em; }
+/* The narrowest phones: the team boxes give their rows a little more room,
+   and the grip plus four 44px buttons fill the row's second line. */
+@media (max-width: 340px) {
+    html[data-home="next"] #teamBuilderScreen .team-zone { padding-left: 6px; padding-right: 6px; }
+}
+@container (max-width: 300px) {
+    html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member { grid-template-columns: 44px repeat(4, 44px); justify-content: space-between; column-gap: 4px; padding-left: 8px; padding-right: 8px; }
+    html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member .team-zone-member-swap-btn { grid-column: 2; }
+    html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member [data-member-action="up"] { grid-column: 3; }
+    html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member [data-member-action="down"] { grid-column: 4; }
+    html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member .hn-member-remove { grid-column: 5; }
+    html[data-home="next"] #teamBuilderScreen .team-zone .team-zone-member > .hn-grip { margin-left: 0; }
+}
+/* Large text: the whole name shows, over two lines if it must. */
+html[data-home="next"][data-hn-tight] #teamBuilderScreen .hn-zone-put { display: inline-block; white-space: normal; text-wrap: balance; padding: 6px 16px; line-height: 1.25; }
+html[data-home="next"][data-hn-tight] #teamBuilderScreen .hn-zone-put .hn-put-name { overflow: visible; }
+
+/* Landscape phones and short tablets with a game to resume: the slim bar needs
+   no extra room under the card (repeats the earlier rule, which a later phone rule overrode). */
+@media (max-width: 720px) and (max-height: 500px), (min-width: 721px) and (max-width: 1000px) and (max-height: 560px) {
+    html[data-home="next"] #setupScreen .setup-card:has(#resumeGameBtn:not(.hidden)) { padding-bottom: 12px; }
+}
+
+/* "Jump back in": the divider now follows the hidden break after Quick Start.
+   When the row wraps, Quick Start keeps its own line and "Recent:" leads the next. */
+html[data-home="next"] #setupScreen #gameRecentsRow .hn-recents-break { display: none; }
+html[data-home="next"] #setupScreen #gameRecentsRow .hn-recents-break + .picker-recents-label { margin-left: 6px; padding-left: 12px; border-left: 1px solid var(--hn-field-line); }
+html[data-home="next"] #setupScreen #gameRecentsRow[data-hn-stack] .hn-recents-break { display: block; flex: 0 0 100%; height: 0; margin: 0; }
+html[data-home="next"] #setupScreen #gameRecentsRow[data-hn-stack] .hn-recents-break + .picker-recents-label { margin-left: 0; padding-left: 4px; border-left: 0; }
+html:not([data-home="next"]) .hn-recents-break { display: none !important; }
+
+/* Utility cards (Presets, App Maintenance, Manage Players, Players on this device):
+   one secondary-button size and one hint style. */
+html[data-home="next"] #setupScreen :is(#presetsSection, #maintenanceSection, #rosterSection, .home-player-help) .btn {
+    font-size: 0.9375rem; font-weight: 700; min-height: 44px;
+}
+html[data-home="next"] #setupScreen :is(#maintenanceSection #updateStatus, #maintenanceSection .setup-forget-names-status, #rosterSection .roster-hint, #rosterSection .roster-empty, #rosterSection .roster-share-status, .home-player-help p) {
+    font-size: 0.8125rem; font-style: normal; line-height: 1.45; color: var(--color-text-muted);
+}
+/* Their buttons start on the same edge as the text above them. */
+html[data-home="next"] #setupScreen .home-player-help > button { margin: 4px 8px 8px 0; }
+/* Manage Players: the name gets a full row, then email beside Add, so the
+   email placeholder reads whole. */
+html[data-home="next"] #setupScreen #rosterSection .roster-add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+html[data-home="next"] #setupScreen #rosterSection .roster-add-row > #rosterAddName { grid-column: 1 / -1; }
+html[data-home="next"] #setupScreen #rosterSection .roster-add-row > * { min-width: 0; width: auto; margin: 0; }
+
+/* Customize: labels and descriptions at least 12px, in the text colour where
+   they sat on busy tiles; the theme swatches in an even grid. */
+html[data-home="next"] #settingsModal .hn-dialog :is(.theme-swatch-label, .wallpaper-label, .score-skin-desc, .home-layout-option span) { font-size: max(0.75rem, 12px); line-height: 1.3; }
+html[data-home="next"] #settingsModal .hn-dialog .wallpaper-label { color: var(--color-text); }
+html[data-home="next"] #settingsModal .hn-dialog .theme-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+html[data-home="next"] #settingsModal .hn-dialog .theme-picker .theme-swatch { min-width: 0; width: auto; min-height: 52px; justify-content: center; }
+@media (min-width: 560px) {
+    html[data-home="next"] #settingsModal .hn-dialog .theme-picker { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+/* The selected favourite: a 32px gold disc inside the 44px button. */
+html[data-home="next"] #setupScreen .game-card-wrap:has(.game-card.active) .game-card-fav.faved,
+html[data-home="next"] #setupScreen .game-card-wrap:has(.game-card.active) .game-card-fav.faved:hover { background: transparent; color: #1a1a1a; }
+html[data-home="next"] #setupScreen .game-card-wrap:has(.game-card.active) .game-card-fav.faved::before {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; border-radius: 50%; background: #ffd54a; font-size: 1.125rem;
+}
+@media (hover: hover) { html[data-home="next"] #setupScreen .game-card-wrap:has(.game-card.active) .game-card-fav.faved:hover::before { background: #ffe07a; } }
+
+/* Section hints don't leave a word alone on their last line. */
+html[data-home="next"] #setupScreen :is(#gamePickerSection, #gameOptionsSection, #playersSection) > .setup-section-label::after { text-wrap: balance; }
+
+/* Customize theme swatches: the grid takes as many columns as their names
+   allow (set by home-next.js); each name stays whole on one line. */
+html[data-home="next"] #settingsModal .hn-dialog .theme-picker { grid-template-columns: repeat(var(--hn-swatch-cols, 4), minmax(0, 1fr)); }
+html[data-home="next"] #settingsModal .hn-dialog .theme-swatch-label { white-space: nowrap; word-break: keep-all; overflow-wrap: normal; letter-spacing: 0.02em; }
+
+/* Astra 6.2 lays Customize on paper: wallpaper names in its dark ink. */
+html[data-home="next"][data-menu-style="astra62"] #settingsModal .hn-dialog .wallpaper-label { color: var(--am-ink, #17251d); }
+
+/* Neon: Customize section labels at least 12px. */
+html[data-home="next"][data-menu-style="neon"] #settingsModal .hn-dialog :is(.settings-section > :is(h2, h3, h4, .settings-section-label), .menu-style-picker > label, .menu-style-picker > .hn-menu-card > label) { font-size: max(0.75rem, 12px); }
+
+/* Large text: the stacked header lines up on the left and its logo grows with the text. */
+html[data-home="next"][data-hn-tight] .setup-screen .setup-header-side { padding-left: 0; justify-content: flex-start; }
+html[data-home="next"][data-hn-tight] .setup-screen .setup-header .setup-logo { width: 5rem; height: 2.75rem; flex-basis: 5rem; }
+
+/* Small icons grow with the text: step discs, search glass, field caret,
+   throw-order grip and arrows. At the normal size nothing changes. */
+html[data-home="next"] #setupScreen :is(#gamePickerSection, #gameOptionsSection, #playersSection) > .setup-section-label::before { width: max(30px, 1.875rem); height: max(30px, 1.875rem); }
+html[data-home="next"] #setupScreen :is(#gamePickerSection, #gameOptionsSection, #playersSection) > .setup-section-label { grid-template-columns: max(30px, 1.875rem) minmax(0, 1fr); }
+html[data-home="next"] #setupScreen .picker-search { height: max(48px, 3rem); min-height: max(48px, 3rem); padding-left: calc(max(16px, 0.75rem) + max(20px, 1rem) + 10px); background-size: max(20px, 1rem); background-position: max(16px, 0.75rem) 50%; }
+html[data-home="next"] #setupScreen select:not(.visually-hidden),
+html[data-home="next"] #teamBuilderScreen select,
+html[data-home="next"]:not([data-menu-style]) #settingsModal .hn-dialog select { background-size: max(12px, 0.75rem) max(12px, 0.75rem); background-position: right max(14px, 0.875rem) center; }
+html[data-home="next"] #setupScreen .player-order-grip { font-size: max(20px, 1.25rem); }
+html[data-home="next"] #setupScreen .player-order-stepper button { font-size: max(18px, 1.125rem); }
+
+/* Utility cards: their buttons share one width and one corner. */
+html[data-home="next"] #setupScreen .home-player-help > button,
+html[data-home="next"] #setupScreen #rosterShareBtn { width: 100%; margin: 4px 0 8px; }
+html[data-home="next"] #setupScreen :is(#rosterAddBtn, #rosterShareBtn) { border-radius: 12px; }
+
+/* Typography: no lone word on the description's last line. */
+html[data-home="next"] #setupScreen .picker-description { text-wrap: pretty; }
+html[data-home="next"] #setupScreen #gamePickerSection > .setup-section-label::after { content: 'Tap a game to choose\00a0it. ⓘ shows the\00a0rules.' / ''; }
+
+/* With only bots at the board, Start reads as unavailable. */
+html[data-home="next"] #setupScreen #startGameBtn[aria-disabled="true"] { filter: saturate(0.25); opacity: 0.6; box-shadow: none; }
+
+/* Large text: a tab label too long for the row wraps inside its tab. */
+html[data-home="next"][data-hn-tight] #setupScreen .dev-app-nav :is(a, button) { white-space: normal; text-align: center; text-wrap: balance; max-width: 100%; }
+
+/* Large text on a narrow card: ☆ and ⓘ move below the name, so game names
+   keep whole words. Words break only when one cannot fit a line at all. */
+html[data-home="next"] #setupScreen .game-card-wrap { container: hn-card / inline-size; }
+html[data-home="next"] #setupScreen :is(.game-card-label, .game-card-sub) { overflow-wrap: break-word; }
+@container hn-card (max-width: calc(124px + 8.9rem)) {
+    html[data-home="next"] #setupScreen .game-card { grid-template-columns: min(2.5rem, 48px) minmax(0, 1fr); padding: 10px 12px 52px; }
+    html[data-home="next"] #setupScreen .game-card-icon { width: min(2.5rem, 48px); height: min(2.5rem, 48px); }
+    html[data-home="next"] #setupScreen :is(.game-card-fav, .game-card-info) { top: auto; bottom: 4px; transform: none; }
+}
+
+/* Large text on a narrow screen: the throw-order tile and its arrows on one
+   line, the name and the skill picker full width below. */
+html[data-home="next"] #setupScreen .player-order-list { container: hn-players / inline-size; }
+@container hn-players (max-width: calc(88px + 7.75rem)) {
+    html[data-home="next"] #setupScreen .player-row {
+        grid-template-columns: max(52px, 2.75rem) minmax(0, 1fr) 44px 44px;
+        grid-template-areas: 'handle . up down' 'name name name name' 'skill skill skill skill' 'suggest suggest suggest suggest';
+    }
+}
+
+/* Round 13: focus rings stand out in every theme. Crimson's and Arctic's
+   accent sits near 3:1 against their page, so their ring gets its own colour. */
+html[data-home="next"][data-theme="red"] { --hn-focus: #ff8f8f; }
+html[data-home="next"][data-theme="arctic"] { --hn-focus: #1d4fae; }
+html[data-home="next"] :is(#setupScreen, #teamBuilderScreen, #settingsModal .hn-dialog) :focus-visible { outline-color: var(--hn-focus); }
+html[data-home="next"] #setupScreen .setup-panel:has(:focus-visible) { box-shadow: 0 0 0 2px color-mix(in srgb, var(--hn-focus) 45%, transparent), var(--hn-shadow); }
+
+/* Round 13: the Sample badge in the app tabs keeps its size on narrow phones. */
+html[data-home="next"] #setupScreen .dev-app-nav .feature-test-badge { flex-shrink: 0; line-height: 1.2; white-space: nowrap; }
+
+/* Round 13: the ☰ tile scrolls the page when swiped up or down; only the
+   number and the grip pick a player up for dragging. */
+html[data-home="next"] #setupScreen .player-order-drag { touch-action: pan-y; }
+html[data-home="next"] #setupScreen .player-order-drag > span { touch-action: none; }
+@media (max-width: 449px) {
+    html[data-home="next"] #setupScreen .dev-app-nav :is(a, button):has(.feature-test-badge) { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.1; }
+    html[data-home="next"] #setupScreen .dev-app-nav .feature-test-badge { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-size: 0.625rem; padding: 0 5px; }
+}
+/* Round 23: wider windows stack the badge too whenever the words don't fit
+   beside it (larger text). */
+@media (min-width: 450px) {
+    html[data-home="next"] #setupScreen .dev-app-nav[data-hn-stack] :is(a, button):has(.feature-test-badge) { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.1; }
+    html[data-home="next"] #setupScreen .dev-app-nav[data-hn-stack] .feature-test-badge { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-size: 0.625rem; padding: 0 5px; }
+}
+
+/* Round 13: Resume's lines grow with the text size, so large text never
+   cuts the second player's name. */
+html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-main { line-height: 1.2; }
+html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-names { line-height: 1.25; max-height: 2.5em; }
+@media (max-width: 720px) and (max-height: 500px), (min-width: 721px) and (max-width: 1000px) and (max-height: 560px) {
+    html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-names { line-height: 1.2; max-height: 2.4em; }
+}
+@media (max-width: 360px) {
+    html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-names { line-height: 1.25; max-height: 2.5em; }
+}
+html[data-home="next"][data-hn-tight] #setupScreen #resumeGameBtn .hn-resume-names { max-height: none; }
+
+/* Round 13: the header title measures its own width (home-next.js checks
+   whether title and buttons fit side by side). */
+html[data-home="next"] .setup-screen .setup-header-text h1 { width: max-content; max-width: 100%; }
+html[data-home="next"] .setup-screen .setup-header[data-hn-wrap] { flex-wrap: wrap; row-gap: 12px; }
+html[data-home="next"] .setup-screen .setup-header[data-hn-wrap] .setup-header-side { flex: 1 1 100%; flex-wrap: wrap; margin-left: 0; justify-content: flex-start; padding-left: var(--hn-side-indent, 132px); }
+html[data-home="next"] .setup-screen .setup-header[data-hn-wrap] .setup-header-text h1 { white-space: normal; }
+/* Round 13: a narrow Start card on a wide screen puts the game above Start. */
+html[data-home="next"] #setupScreen #playSection[data-hn-stack] { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+html[data-home="next"] #setupScreen #playSection[data-hn-stack] #startGameBtn { width: 100%; white-space: normal; padding: 8px 16px; }
+html[data-home="next"] #setupScreen #playSection[data-hn-stack] :is(.setup-match-title, .home-next-summary) { overflow-wrap: break-word; }
+html[data-home="next"] #setupScreen .home-next-summary { overflow-wrap: break-word; }
+
+/* Round 13: on shorter laptops the game library stays in view too; it fits
+   the window and its list scrolls inside it. */
+@media (min-width: 721px) and (min-height: 561px) and (max-height: 819px) {
+    html[data-home="next"] #setupScreen #gamePickerSection { position: sticky; top: 16px; z-index: 1; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
+}
+
+/* Round 13: Home is always blue and Away always green, whatever the theme,
+   so the two teams never look alike (Neon) or turn red and green (Crimson). */
+html[data-home="next"] #teamBuilderScreen { --hn-home: #3b8cf0; --hn-away: #34a853; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member {
+    background: color-mix(in srgb, var(--hn-home) 20%, var(--color-surface));
+    border-color: color-mix(in srgb, var(--hn-home) 60%, transparent);
+    box-shadow: inset 4px 0 0 var(--hn-home);
+}
+html[data-home="next"] #teamBuilderScreen #teamZone1 .team-zone-member {
+    background: color-mix(in srgb, var(--hn-away) 18%, var(--color-surface));
+    border-color: color-mix(in srgb, var(--hn-away) 60%, transparent);
+    box-shadow: inset 4px 0 0 var(--hn-away);
+}
+/* The bot's skill picker matches the "Bot skill level" field above it. */
+html[data-home="next"] #teamBuilderScreen .team-zone-member > label { font-size: 0.875rem; font-weight: 700; }
+html[data-home="next"] #teamBuilderScreen select { padding-right: calc(max(12px, 0.75rem) + 28px); }
+/* Round 13: "Recent" sits on its own line, so wrapped chips line up. */
+html[data-home="next"] #setupScreen #gameRecentsRow[data-hn-stack] .picker-recents-label { flex: 0 0 100%; margin-bottom: -2px; }
+/* Round 13: the same 16px between cards across and down on wide screens. */
+@media (min-width: 1001px) {
+    html[data-home="next"] #setupScreen .setup-card { column-gap: var(--hn-gap); }
+}
+/* Round 13: "Throw order" uses the same field-label style as "Players at the board". */
+html[data-home="next"] #setupScreen .player-order-hint strong { font-size: 0.8125rem; font-weight: 700; color: var(--color-text-muted); margin: 0 0 2px; }
+html[data-home="next"] #setupScreen .player-order-hint { font-size: 0.75rem; }
+/* Round 13: in the dark Fable 5.2 and Neon dialogs the wallpaper names take
+   the dialog's own light text, not a light theme's dark text. */
+html[data-home="next"][data-menu-style="fable52"] #settingsModal .hn-dialog .wallpaper-label { color: inherit; }
+html[data-home="next"][data-menu-style="neon"] #settingsModal .hn-dialog .wallpaper-label { color: var(--nm-ink, var(--neon-ink, #f5fbff)); }
+/* Round 13: the chosen layout is marked without :has() too. */
+.home-layout-option input:checked + strong::after { content: ' \2713'; }
+#homeLayoutSection[hidden] { display: none !important; }
+
+/* Round 14: the long name in "Put NAME in Home" wraps inside its button at large text. */
+
+html[data-home="next"][data-hn-tight] #teamBuilderScreen .hn-put-name { overflow-wrap: anywhere; }
+/* Round 14: the check mark on the chosen layout is decoration: it stays on the
+   title's line and screen readers skip it (the radio already says checked). */
+.home-layout-option input:checked + strong::after { content: '\00a0\2713' / ''; white-space: nowrap; }
+.home-layout-option strong { white-space: nowrap; }
+/* Round 14: the footer email address never pushes the page sideways. */
+html[data-home="next"] #setupScreen .setup-credit a { overflow-wrap: anywhere; }
+/* Round 14: Customize uses more of a landscape phone's width. */
+@media (max-height: 500px) and (min-width: 560px) {
+    html[data-home="next"] #settingsModal .hn-dialog { width: min(560px, calc(100vw - 32px)); max-width: min(560px, calc(100vw - 32px)); }
+}
+/* Round 14: at large text on phones "BlakeOut DEV" may wrap rather than run past the header. */
+html[data-home="next"][data-hn-tight] .setup-screen .setup-header-text h1 { white-space: normal; }
+
+/* Round 15: on shorter laptops the short game list fits the window whole
+   (home-next.js takes games off the end); if it can't, the library joins
+   the page instead of scrolling inside itself. */
+html[data-home="next"] #setupScreen #gameTypeGrid > .game-card-wrap[data-hn-over] { display: none !important; }
+@media (min-width: 721px) and (min-height: 561px) and (max-height: 819px) {
+    html[data-home="next"] #setupScreen #gamePickerSection[data-hn-flow] { position: static; max-height: none; overflow: visible; }
+}
+/* Round 15: a docked Start card too narrow for both names puts Resume above a
+   full-width Start, and the names wrap rather than being cut short. */
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection[data-hn-resume-stack]:has(#resumeGameBtn:not(.hidden)) .setup-action-row { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; gap: 8px; }
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection[data-hn-resume-stack]:has(#resumeGameBtn:not(.hidden)) :is(#resumeGameBtn, #startGameBtn) { width: 100%; height: auto; min-height: 48px; white-space: normal; }
+html[data-home="next"] #setupScreen #playSection[data-hn-resume-stack] #resumeGameBtn .hn-resume-names { max-height: none; }
+html[data-home="next"] #setupScreen #playSection[data-hn-resume-stack] #resumeGameBtn .hn-resume-player { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+/* Round 15: cards in one row are the same height at every text size. */
+html[data-home="next"] #setupScreen #gameTypeGrid > .game-card-wrap { display: flex; flex-direction: column; }
+html[data-home="next"] #setupScreen #gameTypeGrid > .game-card-wrap > .game-card { flex: 1 1 auto; }
+/* Round 15: the ✕ sits level with the Customize title in every menu style. */
+html[data-home="next"] #settingsModal .hn-dialog > .hn-dialog-bar:not(.hn-stuck) .hn-dialog-close { translate: 0 var(--hn-close-dy, 0px); }
+
+/* Round 15: Customize. Menu Style's label, field and note share a card
+   (home-next.js wraps them); Done follows it. */
+html[data-home="next"] #settingsModal .hn-dialog .hn-menu-card { display: contents; }
+html[data-home="next"][data-menu-style="neon"] #settingsModal .hn-dialog .menu-style-picker > .hn-menu-card > label {
+    display: block; margin: 0 0 8px;
+    font-family: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+    font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--nm-ink-muted);
+}
+/* Fable 5.2 and Astra 6.2: the same card, label and field as the settings above it. */
+html[data-home="next"]:is([data-menu-style="fable52"], [data-menu-style="astra62"]) #settingsModal .hn-dialog .menu-style-picker { border-top: 0; padding-top: 0; }
+html[data-home="next"]:is([data-menu-style="fable52"], [data-menu-style="astra62"]) #settingsModal .hn-dialog .menu-style-picker > .hn-menu-card > label {
+    display: block; margin: 0 0 8px; font-size: var(--font-sm); text-transform: uppercase;
+}
+html[data-home="next"]:is([data-menu-style="fable52"], [data-menu-style="astra62"]) #settingsModal .hn-dialog #settingsCloseBtn { margin-top: 16px; }
+html[data-home="next"][data-menu-style="fable52"] #settingsModal .hn-dialog .hn-menu-card {
+    display: block; min-inline-size: 0; padding: .75rem;
+    background: rgba(10, 14, 19, .55); border: 1px solid var(--f52-line); border-radius: var(--f52-radius);
+}
+html[data-home="next"][data-menu-style="fable52"] #settingsModal .hn-dialog .hn-menu-card > label {
+    color: var(--f52-brass); padding-inline-start: .625rem; border-inline-start: 4px solid var(--f52-brass);
+    font-weight: 800; letter-spacing: .08em; line-height: 1.35;
+}
+html[data-home="next"][data-menu-style="fable52"] #settingsModal .hn-dialog .hn-menu-card > select {
+    min-height: var(--f52-tap); color: var(--f52-chalk); background-color: var(--f52-ink);
+    border: 2px solid var(--f52-line); border-radius: .625rem; padding-inline: .5rem; font-size: 1rem;
+}
+html[data-home="next"][data-menu-style="fable52"] #settingsModal .hn-dialog .hn-menu-card > p { color: var(--f52-muted); }
+html[data-home="next"][data-menu-style="astra62"] #settingsModal .hn-dialog .hn-menu-card {
+    display: block; min-width: 0; padding: 12px;
+    background: #fffdf3; color: var(--am-ink); border: 1px solid var(--am-line); border-radius: 4px;
+}
+html[data-home="next"][data-menu-style="astra62"] #settingsModal .hn-dialog .hn-menu-card > label { color: var(--am-ink); font-weight: 700; letter-spacing: .06em; }
+/* Astra 6.2: both pickers are full-size fields with the ▾ caret. */
+html[data-home="next"][data-menu-style="astra62"] #settingsModal .hn-dialog :is(.hn-menu-card > select, #cricketMarkColor) {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; min-height: 44px; padding: 0 40px 0 12px;
+    border: 1px solid var(--am-line); border-radius: 4px;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23152820' d='M6 8L1 3h10z'/%3E%3C/svg%3E") no-repeat right 14px center / 12px 12px;
+    color: var(--am-ink); font: inherit; font-size: 1rem;
+}
+/* One hint size under every setting. */
+html[data-home="next"][data-menu-style] #settingsModal .hn-dialog :is(#cricketMarkColorHelp, .menu-style-picker p) { font-size: 0.8125rem; line-height: 1.45; margin: 6px 0 0; }
+html[data-home="next"][data-menu-style] #settingsModal .hn-dialog .menu-style-picker p:empty { display: none; }
+/* Neon: Done is the main button, centred and full width, like Done in every other style. */
+html[data-home="next"][data-menu-style="neon"] #settingsModal .hn-dialog #settingsCloseBtn {
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    width: 100%; min-height: 48px; margin-top: 12px; padding: 10px 16px;
+    border: 1px solid var(--nm-cyan, #1cf2ff); border-radius: 12px;
+    background: var(--nm-cyan, #1cf2ff); color: #00161c; text-shadow: none;
+    font-size: 1rem; font-weight: 800; letter-spacing: 0.02em;
+    box-shadow: 0 0 16px rgba(28, 242, 255, 0.32);
+}
+html[data-home="next"][data-menu-style="neon"] #settingsModal .hn-dialog #settingsCloseBtn::before { display: none; }
+html[data-home="next"][data-menu-style="neon"] #settingsModal .hn-dialog #settingsCloseBtn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+html[data-home="next"][data-menu-style="neon"] #settingsModal .hn-dialog .menu-style-picker > .hn-menu-card > label {
+    display: flex; align-items: center; gap: 7px; padding: 0 4px;
+    color: var(--nm-cyan); text-shadow: 0 0 10px rgba(28, 242, 255, 0.4);
+}
+html[data-home="next"][data-menu-style="neon"] #settingsModal .hn-dialog .menu-style-picker > .hn-menu-card > label::before {
+    content: ""; width: 6px; height: 6px; border-radius: 2px; flex: 0 0 auto;
+    background: var(--nm-cyan); box-shadow: 0 0 8px var(--nm-cyan);
+}
+/* Round 15: the bot row's "Skill level" matches the other field labels and
+   starts where the name above it starts. */
+html[data-home="next"] #teamBuilderScreen .team-zone-member > label { color: color-mix(in srgb, var(--color-text-muted) 70%, var(--color-text)); padding-left: 6px; }
+/* Round 15: a search with no matches keeps the library its usual height on
+   wide screens, with the message in the middle of the list area. */
+@media (min-width: 721px) and (min-height: 820px) {
+    html[data-home="next"] #setupScreen #gamePickerSection:has(.picker-empty) { height: max(var(--hn-lib-h, calc(100dvh - 32px)), 440px); }
+}
+@media (min-width: 721px) and (min-height: 561px) and (max-height: 819px) {
+    html[data-home="next"] #setupScreen #gamePickerSection:has(.picker-empty) { display: flex; flex-direction: column; min-height: min(32rem, calc(100dvh - 32px)); }
+    html[data-home="next"] #setupScreen #gamePickerSection:has(.picker-empty) > * { flex: 0 0 auto; }
+}
+html[data-home="next"] #setupScreen #gameTypeGrid:has(.picker-empty) { flex: 1 1 auto; align-content: center; }
+
+/* Round 16: "Put NAME in Home" keeps its spaces in the one-line (flex) layout. */
+html[data-home="next"] #teamBuilderScreen .hn-zone-put > .hn-put-word { white-space: pre; flex: 0 0 auto; margin-inline-end: 0.3em; }
+html[data-home="next"] #teamBuilderScreen .hn-zone-put > .hn-put-word--after { margin-inline: 0.3em 0; }
+/* Large text: the button wraps as plain text, so the gaps are real spaces. */
+html[data-home="next"][data-hn-tight] #teamBuilderScreen .hn-zone-put > .hn-put-word { white-space: normal; margin-inline: 0; }
+html[data-home="next"][data-hn-tight] #teamBuilderScreen .hn-zone-put > .hn-put-word:not(.hn-put-word--after)::after { content: " "; }
+html[data-home="next"][data-hn-tight] #teamBuilderScreen .hn-zone-put > .hn-put-word--after::before { content: " "; }
+/* Round 16: Customize at large text on small phones. The title fits beside the ✕. */
+html[data-home="next"][data-hn-tight] #settingsModal .hn-dialog > #settingsModalTitle { font-size: min(1.75rem, 9vw); overflow-wrap: anywhere; }
+/* The layout titles wrap (the check mark stays with the last word), one card per line. */
+.home-layout-option strong { white-space: normal; }
+html[data-hn-tight] .home-layout-choice-row { grid-template-columns: minmax(0, 1fr); }
+/* Pickers keep their whole value: a little less padding and a size smaller. */
+html[data-home="next"][data-hn-tight] #settingsModal .hn-dialog select { font-size: 0.8125rem !important; padding-left: 10px !important; padding-right: 30px !important; background-position: right 10px center !important; }
+html[data-home="next"][data-hn-tight][data-menu-style="fable52"] #settingsModal .hn-dialog :is(.settings-section, .hn-menu-card) { padding: 8px; }
+/* Round 16: a Start bar that would cover more than a fifth of a phone at large
+   text keeps only Start, which names the game; the summary stays for screen
+   readers, and an all-bots warning still shows. */
+html[data-home="next"] #setupScreen #playSection[data-hn-compact] > .home-next-match:not(:has(.hn-summary-warn)) {
+    position: absolute !important; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+html[data-home="next"] #setupScreen #playSection[data-hn-compact] > .home-next-match:has(.hn-summary-warn) :is(.setup-match-title, .hn-summary-part:not(.hn-summary-warn)) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+html[data-home="next"] #setupScreen #playSection[data-hn-compact] #startGameBtn[data-hn-game] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+html[data-home="next"] #setupScreen #playSection[data-hn-compact] #startGameBtn[data-hn-game]::after {
+    content: attr(data-hn-game) / ""; display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 0.8125rem; font-weight: 700; line-height: 1.2; text-transform: none; letter-spacing: normal;
+}
+/* With a game to resume, Resume already names its game. */
+html[data-home="next"] #setupScreen #playSection[data-hn-compact]:has(#resumeGameBtn:not(.hidden)) #startGameBtn[data-hn-game]::after { display: none !important; }
+/* ...and with a game to resume, its players share one line, each cut short. */
+html[data-home="next"] #setupScreen #playSection[data-hn-compact] { padding-top: 8px; padding-bottom: 8px; }
+html[data-home="next"][data-hn-tight] #setupScreen #playSection[data-hn-compact] #resumeGameBtn .hn-resume-names { flex-direction: row !important; flex-wrap: nowrap !important; justify-content: center; max-width: 100%; min-width: 0; }
+html[data-home="next"][data-hn-tight] #setupScreen #playSection[data-hn-compact] #resumeGameBtn .hn-resume-player { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: pre !important; }
+/* Round 16: "N more games" under a library list that scrolls (tall wide screens). */
+.hn-more-cue { display: none; }
+@media (min-width: 721px) and (min-height: 820px) {
+    html[data-home="next"] #setupScreen #gamePickerSection > .hn-more-cue:not([hidden]) {
+        display: flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 6px;
+        margin: 10px 0 0; min-height: 20px; font-size: 0.8125rem; font-weight: 700; line-height: 1.2;
+        color: var(--color-text-muted); cursor: pointer; user-select: none;
+    }
+    html[data-home="next"] #setupScreen #gamePickerSection > .hn-more-cue:not([hidden])::after {
+        content: ""; width: 0.45em; height: 0.45em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-0.15em) rotate(45deg);
+    }
+    html[data-home="next"] #setupScreen #gamePickerSection > .hn-more-cue[data-end] { visibility: hidden; }
+}
+html:not([data-home="next"]) .hn-more-cue { display: none !important; }
+/* Round 16: Customize ends the same way in every style. Menu Style is a card
+   like the settings above it, the same distance below them, with no rule
+   above it; Done follows the card. */
+html[data-home="next"] #settingsModal .hn-dialog > .menu-style-picker { border-top: 0; padding-top: 0; margin-top: 16px; }
+html[data-home="next"][data-menu-style="astra62"] #settingsModal .hn-dialog > .menu-style-picker { margin-top: 8px; }
+html[data-home="next"][data-menu-style="neon"] #settingsModal .hn-dialog > .menu-style-picker {
+    margin-top: 16px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+html[data-home="next"][data-menu-style="neon"] #settingsModal .hn-dialog .hn-menu-card {
+    display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px;
+    border-radius: 14px; border: 1px solid var(--nm-line);
+    background: linear-gradient(180deg, rgba(20, 29, 52, 0.78), var(--nm-plate));
+    box-shadow: inset 0 1px 0 rgba(245, 251, 255, 0.08), 0 4px 14px rgba(0, 0, 0, 0.34);
+}
+html[data-home="next"][data-menu-style="neon"] #settingsModal .hn-dialog .hn-menu-card > label { margin: 0; }
+html[data-home="next"][data-menu-style="neon"] #settingsModal .hn-dialog #settingsCloseBtn { margin-top: 16px; }
+/* Round 16: a taller fade above the docked Start card on wide screens, so the
+   top edge of a card passing behind it never shows as a stray sliver. */
+@media (min-width: 1001px), (min-width: 721px) and (min-height: 561px) {
+    @container scroll-state(stuck: bottom) {
+        html[data-home="next"] #setupScreen #playSection > .setup-action-row::before {
+            bottom: calc(100% + 1px);
+            height: 60px;
+            background: linear-gradient(color-mix(in srgb, var(--color-bg) 0%, transparent), color-mix(in srgb, var(--color-bg) 80%, transparent) 25%, var(--color-bg) 45%);
+        }
+    }
+}
+/* Round 17: a bot's skill picker drops below its label when the row is too
+   narrow to show the chosen level beside it (large text, small phones). */
+html[data-home="next"] #teamBuilderScreen .team-zone-member > label { flex-wrap: wrap; row-gap: 6px; }
+html[data-home="next"] #teamBuilderScreen .team-zone-member > label select { flex: 1 1 7.5em; min-width: 0; }
+
+/* ---------- Round 17 ---------- */
+/* The selected favourite's gold disc has a dark ring, so it stands out on
+   bright selected cards (Sunburst, Neon, Volt) as well as dark ones. */
+html[data-home="next"] #setupScreen .game-card-wrap:has(.game-card.active) .game-card-fav.faved::before { box-shadow: 0 0 0 2px #1a1a1a; }
+/* "Throws first" takes its own team's colour (Home blue, Away green). */
+html[data-home="next"] #teamBuilderScreen #teamZone0 .team-zone-first-badge { background: color-mix(in srgb, var(--hn-home) 55%, #000); color: #fff; }
+html[data-home="next"] #teamBuilderScreen #teamZone1 .team-zone-first-badge { background: color-mix(in srgb, var(--hn-away) 55%, #000); color: #fff; }
+/* The all-bots warning wraps in even lines. */
+html[data-home="next"] #setupScreen .hn-summary-part.hn-summary-warn { text-wrap: balance; }
+/* The Sample badge is 12px, like the smallest text elsewhere. */
+html[data-home="next"] #setupScreen .dev-app-nav .feature-test-badge { font-size: 0.75rem !important; }
+/* On tablets and desktops the page colour under the docked Start card runs to
+   the bottom of the window, so no card corner shows below it. */
+@media (min-width: 1001px), (min-width: 721px) and (min-height: 561px) {
+    @container scroll-state(stuck: bottom) {
+        html[data-home="next"] #setupScreen #playSection > .setup-action-row::after {
+            box-shadow: 0 0 0 12px var(--color-bg), 0 48px 0 12px var(--color-bg);
+        }
+    }
+}
+/* Customize on landscape phones: a smaller title, so the settings show. */
+@media (max-height: 480px) {
+    html[data-home="next"] #settingsModal .hn-dialog > #settingsModalTitle { font-size: 1.5rem; min-height: 44px; }
+}
+/* A field with focus has its own ring; its card does not add a second one. */
+html[data-home="next"] #setupScreen .setup-panel:has(:is(input, select, textarea):focus-visible) { box-shadow: var(--hn-shadow); }
+
+/* Round 18 */
+/* Phones and short landscape: recent games that don't fit on the one row of
+   "Jump back in" give way (home-next.js marks them). */
+html[data-home="next"] #setupScreen #gameRecentsRow .picker-recent-chip[data-hn-overflow] { display: none; }
+/* Customize: a focused setting scrolls fully into view, clear of the pinned
+   title bar at the top and the rounded edge at the bottom. */
+html[data-home="next"] #settingsModal .hn-dialog { scroll-padding-top: 92px; scroll-padding-bottom: 16px; }
+/* Fable 5.2 and Neon: Customize's pickers use the same ▾ caret as every other
+   select in the New look. */
+html[data-home="next"]:is([data-menu-style="fable52"], [data-menu-style="neon"]) #settingsModal .hn-dialog select {
+    -webkit-appearance: none; appearance: none; padding-right: 40px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23f6f2e7' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center; background-size: 12px 12px;
+}
+/* The support button's second line meets the 12px floor. */
+html[data-home="next"] #setupScreen .support-btn-sub { font-size: 0.75rem; }
+/* Team builder: the bot skill picker is sized for its words, beside Add BotBlake. */
+@media (min-width: 721px) {
+    html[data-home="next"]:not([data-hn-tight]) #teamBuilderScreen .team-add-row { grid-template-columns: max-content auto minmax(0, 1fr) auto; }
+    html[data-home="next"]:not([data-hn-tight]) #teamBuilderScreen #teamAddBotBtn { grid-column: 2 / -1; }
+    html[data-home="next"]:not([data-hn-tight]) #teamBuilderScreen #teamAddName { grid-column: 1 / span 3; }
+    html[data-home="next"]:not([data-hn-tight]) #teamBuilderScreen #teamAddBtn { grid-column: 4; }
+    html[data-home="next"]:not([data-hn-tight]) #teamBuilderScreen .team-add-row > label > select { flex: 0 0 15rem; width: 15rem; }
+}
+html[data-home="next"] #setupScreen #gameRecentsRow[data-hn-quiet] > :is(.picker-recents-label, .hn-recents-break) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Reduced motion: controls change state at once, with no transitions. */
+@media (prefers-reduced-motion: reduce) {
+    html[data-home="next"] :is(#setupScreen, #playSection, #teamBuilderScreen, #settingsModal > .modal-content.hn-dialog) :is(*, *::before, *::after) { transition: none !important; }
+}
+/* Neon menu style: the light stripe stays on the dialog's edge while its
+   content scrolls (a background layer, which doesn't scroll with content). */
+html[data-home="next"][data-menu-style="neon"] #settingsModal > .modal-content.hn-dialog::before { display: none; }
+html[data-home="next"][data-menu-style="neon"] #settingsModal > .modal-content.hn-dialog:not([hidden]):not(.hidden):not(:empty) {
+    background-image:
+        linear-gradient(180deg, var(--nm-cyan, #1cf2ff) 0%, #77a8ff 44%, var(--nm-violet, #b66bff) 74%, var(--nm-crimson, #ff3b6b) 100%),
+        radial-gradient(120% 35% at 0% 0%, rgba(28, 242, 255, 0.14), rgba(0, 0, 0, 0) 62%),
+        radial-gradient(120% 35% at 100% 100%, rgba(182, 107, 255, 0.14), rgba(0, 0, 0, 0) 62%);
+    background-size: 3.5px 100%, auto, auto;
+    background-position: left top, 0 0, 0 0;
+    background-repeat: no-repeat;
+}
+/* Customize, X01 & Cricket style cards: the chosen card's words stay readable. */
+html[data-home="next"][data-theme="neon"] #settingsModal .hn-dialog .score-skin-choice.active .score-skin-desc { color: #b4b8e0; }
+html[data-home="next"][data-theme="arctic"] #settingsModal .hn-dialog .score-skin-choice.active .score-skin-label { color: #0b4fc4; }
+/* Team builder: each Put button wears its team's colour, so colour always means team. */
+html[data-home="next"] #teamBuilderScreen #teamZone0 .hn-zone-put { background: color-mix(in srgb, var(--hn-home) 62%, #000); color: #fff; }
+html[data-home="next"] #teamBuilderScreen #teamZone1 .hn-zone-put { background: color-mix(in srgb, var(--hn-away) 55%, #000); color: #fff; }
+/* Large text on phones: the logo stays at its usual size beside the title. */
+@media (max-width: 480px) {
+    html[data-home="next"][data-hn-tight] .setup-screen .setup-header .setup-logo { width: 60px; height: 34px; flex: 0 0 60px; }
+}
+html[data-home="next"][data-menu-style="neon"] #settingsModal .hn-dialog .hn-dialog-bar { box-shadow: inset 3.5px 0 0 var(--nm-cyan, #1cf2ff); }
+/* Compact screens: when even the latest recent game is too long for the
+   one line, its chip shortens with an ellipsis. */
+html[data-home="next"] #setupScreen #gameRecentsRow[data-hn-squeeze] { flex-wrap: nowrap; }
+html[data-home="next"] #setupScreen #gameRecentsRow[data-hn-squeeze] > .picker-recent-chip:not([data-quickstart]) { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-home="next"] #setupScreen #gameRecentsRow[data-hn-squeeze] > [data-quickstart] { flex: 0 0 auto; }
+html[data-home="next"] #setupScreen .dev-app-nav[data-hn-wrap] { flex-wrap: wrap; overflow-x: visible; width: auto; justify-self: stretch; align-self: stretch; }
+html[data-home="next"] #setupScreen .dev-app-nav[data-hn-wrap] :is(a, button) { flex: 1 1 auto; min-width: min-content; white-space: normal; }
+
+/* Round 20: one even gap round "vs" in the resume names, however a name is cut. */
+html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-vs { display: inline-block; white-space: normal; margin-inline: 0 0.3em; }
+html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-names { column-gap: 0.3em; }
+/* Round 20: the Quick Start bolt sits on a small dark disc, so it shows on every accent (Sunburst, Volt...). */
+html[data-home="next"] #setupScreen .picker-recent-chip.picker-quickstart > span[aria-hidden="true"] {
+    display: inline-grid; place-items: center; flex: 0 0 auto; width: 1.45em; height: 1.45em; margin-inline-end: 0.4em;
+    border-radius: 50%; background: rgba(0, 0, 0, 0.55); font-size: 0.85em; line-height: 1;
+}
+/* The disc and the words share one centre line. */
+html[data-home="next"] #setupScreen .picker-recent-chip.picker-quickstart { display: inline-flex; align-items: center; }
+/* Round 20: a toggle right under a field gets the same gap as any other field. */
+html[data-home="next"] #setupScreen .form-group > :is(select, input:not([type="checkbox"])) + .checkbox-label { margin-top: 10px; }
+html[data-home="next"] #teamBuilderScreen :is(.team-builder-actions .btn, #teamBackBtn) { min-height: 48px; }
+/* Round 20: team builder from tablet width up. Tray chips in the body size,
+   one control height, and the three helpers stacked full width, as on phones. */
+@media (min-width: 721px) {
+    html[data-home="next"] #teamBuilderScreen #teamTray .team-chip { font-size: 1rem; }
+    html[data-home="next"]:not([data-hn-tight]) #teamBuilderScreen .team-builder-actions {
+        display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch;
+    }
+    html[data-home="next"]:not([data-hn-tight]) #teamBuilderScreen .team-builder-actions .btn { min-width: 0; }
+}
+/* Round 20: phone tab strip, equal cells so the active pill keeps one width. */
+@media (max-width: 480px) {
+    html[data-home="next"]:not([data-hn-tight]) #setupScreen .dev-app-nav:not([data-hn-wrap]) :is(a, button) {
+        flex: 1 1 0; min-width: 0; padding: 2px 6px; white-space: normal; text-align: center; text-wrap: balance; line-height: 1.15;
+    }
+}
+/* Round 21: Fable 5.2 and Neon style the Mark Color picker with two IDs, so
+   the caret rule needs the same weight (the :is() carries an ID). */
+html[data-home="next"]:is([data-menu-style="fable52"], [data-menu-style="neon"]) #settingsModal > .modal-content.hn-dialog select:is(#cricketMarkColor, select) {
+    -webkit-appearance: none; appearance: none; padding-right: 40px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23f6f2e7' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center; background-size: 12px 12px;
+}
+/* Round 21: at large text the ☆ and ⓘ keep their 44px boxes with a clear
+   gap between them and an 8px inset from the card's edge; their glyphs grow
+   only as far as the box allows. */
+/* Round 23: the boxes grow with the text too (up to 56px), so the glyphs
+   can grow with the card titles. */
+html[data-home="next"][data-hn-tight] #setupScreen .game-card-wrap { --hn-ib: min(max(44px, 2.75rem), 56px); }
+html[data-home="next"][data-hn-tight] #setupScreen :is(.game-card-fav, .game-card-info) { width: var(--hn-ib); height: var(--hn-ib); }
+html[data-home="next"][data-hn-tight] #setupScreen .game-card-info { right: 8px; font-size: min(1.125rem, 30px); }
+html[data-home="next"][data-hn-tight] #setupScreen .game-card-fav { right: calc(var(--hn-ib) + 16px); }
+html[data-home="next"][data-hn-tight] #setupScreen .game-card-fav::before { font-size: min(1.375rem, 36px); }
+@container hn-card (min-width: calc(148px + 8.9rem)) {
+    html[data-home="next"][data-hn-tight] #setupScreen .game-card { padding-right: calc(2 * var(--hn-ib) + 28px); }
+}
+@container hn-card (max-width: calc(148px + 8.9rem)) {
+    html[data-home="next"][data-hn-tight] #setupScreen :is(.game-card-fav, .game-card-info) { bottom: 8px; }
+    html[data-home="next"][data-hn-tight] #setupScreen .game-card { padding-bottom: calc(var(--hn-ib) + 16px); }
+}
+/* Round 21: Quick Start alone ("Jump back in" too narrow for any game): no "Recent" label either. */
+html[data-home="next"] #setupScreen #gameRecentsRow[data-hn-alone] > :is(.picker-recents-label, .hn-recents-break) { display: none; }
+/* Round 21: the smallest phones with the "Add a human player" warning. The
+   other facts give way to the warning, and Start is a little narrower, so the
+   warning reads on one line. */
+@media (max-width: 360px) {
+    html[data-home="next"]:not([data-hn-tight]) #setupScreen #playSection .home-next-match:has(.hn-summary-warn) .hn-summary-part:not(.hn-summary-warn) { display: none; }
+    html[data-home="next"]:not([data-hn-tight]) #setupScreen #playSection:has(.hn-summary-warn) #startGameBtn { padding: 0 12px; font-size: 1rem; }
+}
+/* Round 21: every theme dot has a thin ring in the text colour, so a light dot
+   (Arctic) shows on a light tile and a dark one on a dark tile. */
+html[data-home="next"] #settingsModal .hn-dialog .theme-swatch-dot { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.15), 0 0 0 1px color-mix(in srgb, var(--color-text) 40%, transparent); }
+/* Round 21: landscape phones with a tall docked bar (large text) and a game
+   to resume: Resume and Start share one row, so the docked bar stays near a fifth of the window. */
+@media (max-height: 500px) and (orientation: landscape) {
+    html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection[data-hn-compact]:has(#resumeGameBtn:not(.hidden)) .setup-action-row {
+        display: grid !important; flex-direction: initial; grid-auto-flow: column; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: stretch; gap: 8px;
+    }
+    html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection[data-hn-compact]:has(#resumeGameBtn:not(.hidden)) :is(#resumeGameBtn, #startGameBtn) { min-height: 44px; margin: 0; }
+    html[data-home="next"] #setupScreen #playSection[data-hn-compact] #resumeGameBtn .hn-resume-names { flex-direction: row !important; flex-wrap: nowrap !important; min-width: 0; max-height: none; }
+    html[data-home="next"] #setupScreen #playSection[data-hn-compact] #resumeGameBtn .hn-resume-player { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: pre !important; overflow-wrap: normal; }
+}
+/* Round 21: while a search or type filter leaves the chosen game out of the
+   list, its description steps aside (it would read as a header for the results). */
+html[data-home="next"] #setupScreen #gamePickerSection:not(:has(#gameTypeGrid .game-card.active)) #gameDescription { display: none; }
+/* Round 21: with a game in progress (Change Settings), Back to Game is the one
+   green button; Start, which ends that game, is an outline button. */
+html[data-home="next"] #setupScreen:has(#backToGameBtn:not(.hidden)) #startGameBtn {
+    background: transparent; color: var(--color-text); box-shadow: none;
+    border: 2px solid color-mix(in srgb, var(--color-success) 70%, var(--color-text));
+}
+/* Round 21: the ☆ and ⓘ tap areas never overlap (4px apart, also on narrow cards). */
+html[data-home="next"]:not([data-hn-tight]) #setupScreen .game-card-fav { right: 52px; }
+@container hngrid (max-width: 760px) {
+    html[data-home="next"]:not([data-hn-tight]) #setupScreen .game-card { padding-right: 100px; }
+}
+
+/* ---------- Round 22 ---------- */
+/* Docked Start card on tablets and desktops: the page-colour cover no longer
+   ends in a hard edge. Above the card the fade softens out at the sides;
+   the same soft cover runs down beside the card and under it, the card's
+   corner cut-outs are filled, and the gap below has a soft shade where the
+   card's shadow falls. */
+@media (min-width: 1001px), (min-width: 721px) and (min-height: 561px) {
+    @container scroll-state(stuck: bottom) {
+        html[data-home="next"] #setupScreen #playSection > .setup-action-row::before {
+            left: -16px;
+            right: -16px;
+            -webkit-mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+            mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+        }
+        html[data-home="next"] #setupScreen #playSection > .setup-action-row::after {
+            --hn-r: var(--hn-radius);
+            inset: -1px -17px auto;
+            height: calc(100% + 62px);
+            border-radius: 0;
+            box-shadow: none;
+            background:
+                linear-gradient(color-mix(in srgb, #000 12%, var(--color-bg)), var(--color-bg) 28px) left bottom / 100% 60px no-repeat,
+                var(--color-bg);
+            -webkit-mask:
+                linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent) left bottom / 100% 60px no-repeat,
+                linear-gradient(to right, transparent, #000 16px, transparent 16px, transparent calc(100% - 16px), #000 calc(100% - 16px), transparent),
+                radial-gradient(circle at 100% 100%, transparent calc(var(--hn-r) - 0.5px), #000 var(--hn-r)) 16px 0 / var(--hn-r) var(--hn-r) no-repeat,
+                radial-gradient(circle at 0 100%, transparent calc(var(--hn-r) - 0.5px), #000 var(--hn-r)) calc(100% - 16px) 0 / var(--hn-r) var(--hn-r) no-repeat,
+                radial-gradient(circle at 100% 0, transparent calc(var(--hn-r) - 0.5px), #000 var(--hn-r)) 16px calc(100% - 60px) / var(--hn-r) var(--hn-r) no-repeat,
+                radial-gradient(circle at 0 0, transparent calc(var(--hn-r) - 0.5px), #000 var(--hn-r)) calc(100% - 16px) calc(100% - 60px) / var(--hn-r) var(--hn-r) no-repeat;
+            mask:
+                linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent) left bottom / 100% 60px no-repeat,
+                linear-gradient(to right, transparent, #000 16px, transparent 16px, transparent calc(100% - 16px), #000 calc(100% - 16px), transparent),
+                radial-gradient(circle at 100% 100%, transparent calc(var(--hn-r) - 0.5px), #000 var(--hn-r)) 16px 0 / var(--hn-r) var(--hn-r) no-repeat,
+                radial-gradient(circle at 0 100%, transparent calc(var(--hn-r) - 0.5px), #000 var(--hn-r)) calc(100% - 16px) 0 / var(--hn-r) var(--hn-r) no-repeat,
+                radial-gradient(circle at 100% 0, transparent calc(var(--hn-r) - 0.5px), #000 var(--hn-r)) 16px calc(100% - 60px) / var(--hn-r) var(--hn-r) no-repeat,
+                radial-gradient(circle at 0 0, transparent calc(var(--hn-r) - 0.5px), #000 var(--hn-r)) calc(100% - 16px) calc(100% - 60px) / var(--hn-r) var(--hn-r) no-repeat;
+        }
+    }
+}
+/* Landscape phones with a game to resume (normal text): the title and the
+   two short name lines sit as one block in the middle of the button, and
+   the second line starts with "vs" flush, never with a blank. */
+@media (max-width: 720px) and (max-height: 500px), (min-width: 721px) and (max-width: 1000px) and (max-height: 560px) {
+    /* Round 23: two players only; three or four keep the one-line layout. */
+    html[data-home="next"]:not([data-hn-tight]) #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:not([data-hn-compact]):has(#resumeGameBtn:not(.hidden)) #resumeGameBtn:not(:has(.hn-resume-player ~ .hn-resume-player ~ .hn-resume-player)) { justify-content: center; }
+    html[data-home="next"]:not([data-hn-tight]) #setupScreen #playSection:not([data-hn-compact]) #resumeGameBtn .hn-resume-names:not(:has(.hn-resume-player ~ .hn-resume-player ~ .hn-resume-player)) { display: grid !important; grid-template-columns: minmax(0, max-content); justify-content: start; justify-items: start; text-align: start; }
+}
+/* The hover pad behind ☆ and ⓘ is round, like the favourite's disc. */
+html[data-home="next"] #setupScreen :is(.game-card-fav, .game-card-info) { border-radius: 50%; }
+/* The Put button's name is shortened in script, so the browser adds no "…" of its own. */
+html[data-home="next"]:not([data-hn-tight]) #teamBuilderScreen .hn-zone-put .hn-put-name { text-overflow: clip; }
+/* Inside the card's column the fade above the docked Start card ends in the
+   panels' own colour, so a light panel passing behind stays light up to the
+   card; outside the column it ends in the page colour. */
+@media (min-width: 1001px), (min-width: 721px) and (min-height: 561px) {
+    @container scroll-state(stuck: bottom) {
+        /* Round 23: the card's own 1px side borders stay uncovered, so a card
+           passing behind keeps its edges right down to the Start card. */
+        html[data-home="next"] #setupScreen #playSection > .setup-action-row::before {
+            background:
+                linear-gradient(color-mix(in srgb, var(--hn-card) 0%, transparent), color-mix(in srgb, var(--hn-card) 80%, transparent) 25%, var(--hn-card) 45%) 17px 0 / calc(100% - 34px) 100% no-repeat,
+                linear-gradient(color-mix(in srgb, var(--color-bg) 0%, transparent), color-mix(in srgb, var(--color-bg) 80%, transparent) 25%, var(--color-bg) 45%) 0 0 / 16px 100% no-repeat,
+                linear-gradient(color-mix(in srgb, var(--color-bg) 0%, transparent), color-mix(in srgb, var(--color-bg) 80%, transparent) 25%, var(--color-bg) 45%) 100% 0 / 16px 100% no-repeat;
+        }
+    }
+}
+/* Round 23: Resume's names on one line (three or four players, and every
+   compact bar). Each name is cut inside its own box with its own "…", every
+   "vs" stays whole, the row is centred, and when a name would keep fewer
+   than three letters the row reads "4 players" instead. Two players outside
+   a compact bar keep their own layouts. */
+html[data-home="next"] #setupScreen #resumeGameBtn .hn-resume-count { display: none; }
+html[data-home="next"] #setupScreen #playSection:not([data-hn-resume-stack]) #resumeGameBtn[data-hn-many] .hn-resume-names,
+html[data-home="next"] #setupScreen #playSection[data-hn-compact]:not([data-hn-resume-stack]) #resumeGameBtn .hn-resume-names {
+    display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; justify-content: center !important; align-items: baseline;
+    min-width: 0; max-width: 100%; max-height: none !important; overflow: hidden; white-space: nowrap; column-gap: 0 !important;
+    -webkit-line-clamp: unset; line-clamp: none; text-align: center;
+}
+html[data-home="next"] #setupScreen #playSection:not([data-hn-resume-stack]) #resumeGameBtn[data-hn-many] .hn-resume-player,
+html[data-home="next"] #setupScreen #playSection[data-hn-compact]:not([data-hn-resume-stack]) #resumeGameBtn .hn-resume-player {
+    display: flex !important; flex: 0 1 auto !important; min-width: 0 !important; max-width: none; overflow: hidden; white-space: pre !important; text-overflow: clip !important; translate: none !important;
+}
+html[data-home="next"] #setupScreen #playSection:not([data-hn-resume-stack]) #resumeGameBtn[data-hn-many] .hn-resume-vs,
+html[data-home="next"] #setupScreen #playSection[data-hn-compact]:not([data-hn-resume-stack]) #resumeGameBtn .hn-resume-vs { flex: none; display: inline-block; white-space: normal; margin-inline: 0.3em; }
+html[data-home="next"] #setupScreen #playSection:not([data-hn-resume-stack]) #resumeGameBtn[data-hn-many] .hn-resume-who,
+html[data-home="next"] #setupScreen #playSection[data-hn-compact]:not([data-hn-resume-stack]) #resumeGameBtn .hn-resume-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+html[data-home="next"] #setupScreen #playSection:not([data-hn-resume-stack]) #resumeGameBtn[data-hn-count] .hn-resume-player { display: none !important; }
+html[data-home="next"] #setupScreen #playSection:not([data-hn-resume-stack]) #resumeGameBtn[data-hn-count] .hn-resume-count { display: inline; }
+/* Round 23: a control that would show only a sliver above the docked
+   Start card fades out (it comes back as soon as it can be seen whole). */
+html[data-home="next"] #setupScreen [data-hn-sliver] { opacity: 0; transition: opacity 0.15s ease; }
+@media (prefers-reduced-motion: reduce) { html[data-home="next"] #setupScreen [data-hn-sliver] { transition: none; } }
+/* Round 23: Manage Players' three lines share the one hint style: 13px,
+   muted and flush with the card's content edge, like Players on this device. */
+html[data-home="next"] #setupScreen #rosterSection > summary .roster-status { padding-left: 0; font-size: 0.8125rem; font-weight: 400; line-height: 1.45; }
+html[data-home="next"] #setupScreen #rosterSection .roster-empty { text-align: left; padding-left: 0; padding-right: 0; }
+/* Round 23: in Neon the Menu Style picker matches Cricket Mark Color above it. */
+html[data-home="next"][data-menu-style="neon"] #settingsModal > .modal-content.hn-dialog .menu-style-picker select#settingsModalMenuStyle {
+    border-color: rgba(28, 242, 255, 0.38); background-color: rgb(7, 11, 21); font-weight: 600; padding-left: 10px;
+}
+/* Round 23: the rules popover's scrim dims the fixed DEV badge too. */
+html[data-home="next"] body.dev-build:has(#gameRulesPop)::before { filter: brightness(0.5); }
+/* ---------- Round 24 ---------- */
+/* Docked Start card on tablets and desktops: a short 24px fade above it.
+   It takes the panels' colour (side borders left showing) only while a card
+   passes behind it; over a gap between cards it is the page colour. */
+@media (min-width: 1001px), (min-width: 721px) and (min-height: 561px) {
+    @container scroll-state(stuck: bottom) {
+        html[data-home="next"] #setupScreen #playSection > .setup-action-row::before {
+            height: 24px;
+            background: linear-gradient(color-mix(in srgb, var(--color-bg) 0%, transparent), color-mix(in srgb, var(--color-bg) 80%, transparent) 40%, var(--color-bg) 70%);
+        }
+        html[data-home="next"] #setupScreen #playSection[data-hn-cover] > .setup-action-row::before {
+            background:
+                linear-gradient(color-mix(in srgb, var(--hn-card) 0%, transparent), color-mix(in srgb, var(--hn-card) 80%, transparent) 40%, var(--hn-card) 70%) 17px 0 / calc(100% - 34px) 100% no-repeat,
+                linear-gradient(color-mix(in srgb, var(--color-bg) 0%, transparent), color-mix(in srgb, var(--color-bg) 80%, transparent) 40%, var(--color-bg) 70%) 0 0 / 16px 100% no-repeat,
+                linear-gradient(color-mix(in srgb, var(--color-bg) 0%, transparent), color-mix(in srgb, var(--color-bg) 80%, transparent) 40%, var(--color-bg) 70%) 100% 0 / 16px 100% no-repeat;
+        }
+    }
+}
+/* Header pills and app tabs grow with large text instead of squeezing it
+   into a fixed 44px. */
+html[data-home="next"] .setup-screen :is(.home-account-link, .setup-header-side .settings-gear) { padding-top: 0.35em; padding-bottom: 0.35em; line-height: 1.2; }
+html[data-home="next"] #setupScreen .dev-app-nav :is(a, button) { padding-top: max(4px, 0.3em); padding-bottom: max(4px, 0.3em); }
+/* A Put button whose name can't keep three letters on one line wraps the
+   full name, as on narrow phones. */
+html[data-home="next"] #teamBuilderScreen .hn-zone-put[data-hn-wrap] { display: inline-block; white-space: normal; text-wrap: balance; padding-top: 6px; padding-bottom: 6px; line-height: 1.25; }
+html[data-home="next"] #teamBuilderScreen .hn-zone-put[data-hn-wrap] .hn-put-name { overflow: visible; overflow-wrap: anywhere; }
+html[data-home="next"] #teamBuilderScreen .hn-zone-put[data-hn-wrap] > .hn-put-word { white-space: normal; margin-inline: 0; }
+html[data-home="next"] #teamBuilderScreen .hn-zone-put[data-hn-wrap] > .hn-put-word:not(.hn-put-word--after)::after { content: " "; }
+html[data-home="next"] #teamBuilderScreen .hn-zone-put[data-hn-wrap] > .hn-put-word--after::before { content: " "; }
+/* Rows faded out above the docked Start card take no taps or clicks. */
+html[data-home="next"] #setupScreen [data-hn-sliver] { pointer-events: none; }
+/* Phones: "Jump back in" keeps all its games on one sideways-scrolling line. */
+html[data-home="next"] #setupScreen #gameRecentsRow[data-hn-scroll] { position: relative; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; border-color: transparent; background: transparent; scroll-padding-inline: 28px 56px; }
+html[data-home="next"] #setupScreen #gameRecentsRow[data-hn-scroll]::-webkit-scrollbar { display: none; }
+html[data-home="next"] #setupScreen #gameRecentsRow[data-hn-scroll] > * { flex: 0 0 auto; }
+/* "+N ›" over the fade while recent games are off to the right (phones). */
+
+/* Round 25: the phone recents row. A box behind the row draws the panel
+   (border and tint), so the fade only touches the games: at the right while
+   more is off-screen, with "+N ›" past it, and at the left once scrolled. */
+html[data-home="next"] #setupScreen .hn-recents-more { position: relative; height: 0; margin: 0; pointer-events: none; }
+html[data-home="next"] #setupScreen .hn-recents-more::before { content: ''; position: absolute; left: var(--hn-row-x, 0px); top: var(--hn-row-y, 0px); width: var(--hn-row-w, 0px); height: var(--hn-row-h, 0px); box-sizing: border-box; border: 1px solid var(--hn-line); border-radius: 14px; background: var(--hn-tint); }
+html[data-home="next"] #setupScreen .hn-recents-more { font-size: 0.8125rem; font-weight: 700; color: var(--color-text-muted); }
+html[data-home="next"] #setupScreen .hn-recents-more > .hn-recents-count { position: absolute; top: var(--hn-row-y, 0px); left: calc(var(--hn-row-x, 0px) + var(--hn-row-w, 0px) - 8px); transform: translateX(-100%); height: var(--hn-row-h, 0px); display: flex; align-items: center; white-space: nowrap; }
+html:not([data-home="next"]) .hn-recents-more { display: none !important; }
+html[data-home="next"] #setupScreen #gameRecentsRow[data-hn-scroll][data-hn-more] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--hn-fade, 52px) - 14px), transparent calc(100% - var(--hn-fade, 52px))); mask-image: linear-gradient(to right, #000 calc(100% - var(--hn-fade, 52px) - 14px), transparent calc(100% - var(--hn-fade, 52px))); }
+html[data-home="next"] #setupScreen #gameRecentsRow[data-hn-scroll][data-hn-less] { -webkit-mask-image: linear-gradient(to right, transparent 1px, #000 28px); mask-image: linear-gradient(to right, transparent 1px, #000 28px); }
+html[data-home="next"] #setupScreen #gameRecentsRow[data-hn-scroll][data-hn-less][data-hn-more] { -webkit-mask-image: linear-gradient(to right, transparent 1px, #000 28px, #000 calc(100% - var(--hn-fade, 52px) - 14px), transparent calc(100% - var(--hn-fade, 52px))); mask-image: linear-gradient(to right, transparent 1px, #000 28px, #000 calc(100% - var(--hn-fade, 52px) - 14px), transparent calc(100% - var(--hn-fade, 52px))); }
+html[data-home="next"] #setupScreen [data-hn-clip] { clip-path: inset(0 -8px var(--hn-clip, 0px) -8px); }
+/* Round 27: the cut edge fades out over 14px instead of ending in a hard line. */
+html[data-home="next"] #setupScreen [data-hn-clip] { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--hn-clip, 0px) - 14px), transparent calc(100% - var(--hn-clip, 0px))); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--hn-clip, 0px) - 14px), transparent calc(100% - var(--hn-clip, 0px))); }
+html:not([data-home="next"]) [data-hn-clip] { clip-path: none !important; -webkit-mask-image: none !important; mask-image: none !important; }
+/* Round 25: Start Game beside (or under) Resume keeps even room above its
+   label and below the game name, at any text size. */
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #startGameBtn[data-hn-game] { padding-top: 6px; padding-bottom: 6px; line-height: 1.15; }
+html[data-home="next"] #setupScreen:not(:has(#backToGameBtn:not(.hidden))) #playSection:has(#resumeGameBtn:not(.hidden)) #startGameBtn[data-hn-game]::after { line-height: 1.2; }
+/* Round 25: on tablets and desktop the library keeps its fades while a card
+   has keyboard focus; the focused card scrolls in clear of them. */
+@supports (animation-timeline: scroll(self)) {
+    @media (min-width: 721px) and (min-height: 820px) {
+        html[data-home="next"] #setupScreen .game-grid { scroll-padding-block: 44px; }
+        html[data-home="next"] #setupScreen .game-grid:has(:focus-visible) {
+            -webkit-mask-image: linear-gradient(transparent, #000 var(--hn-fade-top), #000 calc(100% - var(--hn-fade)), transparent);
+            mask-image: linear-gradient(transparent, #000 var(--hn-fade-top), #000 calc(100% - var(--hn-fade)), transparent);
+        }
+    }
+}
+html[data-home="next"] #setupScreen .setup-credit a[href^="mailto:"] { max-width: 100%; flex-wrap: wrap; justify-content: center; text-align: center; }
+html[data-home="next"] #teamBuilderScreen .team-add-row > .hn-team-add-label { grid-column: 1 / -1; margin: 4px 0 -2px; font-size: 0.875rem; font-weight: 600; color: var(--color-text-muted); }
+html:not([data-home="next"]) .hn-team-add-label { display: none !important; }
+/* ---------- Round 26 ---------- */
+/* Large text: game chips, recent chips and the app tabs grow with it, the
+   way the Login and Customize pills do. */
+html[data-home="next"] #setupScreen#setupScreen .dev-app-nav :is(a, button) { height: auto; min-height: 46px; padding-top: 0.3em; padding-bottom: 0.3em; }
+html[data-home="next"] #setupScreen#setupScreen :is(.picker-chip, .picker-recent-chip) { height: auto; min-height: max(44px, 1.9em); padding-top: 0.25em; padding-bottom: 0.25em; line-height: 1.2; }
+html[data-home="next"] #setupScreen#setupScreen .dev-app-nav .feature-test-badge { padding: 0.15em 0.4em; }
+/* Team builder: "Bot skill level" sits above its picker, like "Add a player
+   by name" in the row below, at every width. */
+html[data-home="next"] #teamBuilderScreen .team-add-row > label:not(.hn-team-add-label) { flex-direction: column; align-items: stretch; gap: 4px; font-size: 0.875rem; font-weight: 600; color: var(--color-text-muted); }
+html[data-home="next"] #teamBuilderScreen .team-add-row > label:not(.hn-team-add-label) > select { flex: 0 0 auto; width: 100%; font-size: 1rem; font-weight: 400; color: var(--color-text); }
+@media (min-width: 721px) {
+    html[data-home="next"]:not([data-hn-tight]) #teamBuilderScreen .team-add-row > label:not(.hn-team-add-label) > select { width: 15rem; flex: 0 0 auto; }
+}
+/* Manage Players: the status sub-line starts under the label, not the chevron. */
+html[data-home="next"] #setupScreen #rosterSection > summary .roster-status { padding-left: 22px; }
+/* Round 26: big text on a phone gives each Customize choice its own row. */
+html[data-hn-tight] #settingsModal .hn-dialog .score-skin-row { grid-template-columns: minmax(0, 1fr); }
+/* Round 26: wrapped app tabs are three equal cells, or one tab per row. */
+html[data-home="next"] #setupScreen#setupScreen .dev-app-nav[data-hn-cols] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+html[data-home="next"] #setupScreen#setupScreen .dev-app-nav[data-hn-cols="1"] { grid-template-columns: minmax(0, 1fr); }
+html[data-home="next"] #setupScreen#setupScreen .dev-app-nav[data-hn-cols] :is(a, button) { min-width: 0; max-width: none; width: auto; white-space: normal; overflow-wrap: normal; word-break: normal; text-align: center; padding-left: 6px; padding-right: 6px; }
+/* Round 26: on a phone with big text the title stops at 48px, so the logo
+   can stay beside it (the DEV mark may drop under the name). */
+@media (max-width: 480px) {
+    html[data-home="next"][data-hn-tight] .setup-screen .setup-header-text h1 { font-size: min(1.875rem, 48px); }
+    html[data-home="next"][data-hn-tight] .setup-screen .setup-header-text { flex: 1 1 0; min-width: 0; }
+    html[data-home="next"][data-hn-tight] .setup-screen .setup-header .setup-logo { align-self: flex-start; margin-top: 12px; }
+}
+/* Round 27: the bot row matches the name row below it: the field fills,
+   the button keeps its size, and the two buttons line up. */
+@media (min-width: 0) {
+    html[data-home="next"]:not([data-hn-tight]) #teamBuilderScreen .team-add-row { grid-template-columns: minmax(0, 1fr) auto; }
+    html[data-home="next"]:not([data-hn-tight]) #teamBuilderScreen #teamAddBotBtn { grid-column: 2; }
+    html[data-home="next"]:not([data-hn-tight]) #teamBuilderScreen #teamAddName { grid-column: 1; }
+    html[data-home="next"]:not([data-hn-tight]) #teamBuilderScreen #teamAddBtn { grid-column: 2; }
+    html[data-home="next"]:not([data-hn-tight]) #teamBuilderScreen .team-add-row > label:not(.hn-team-add-label) > select { width: 100%; }
+}
+/* Round 27: the X01 & Cricket style cards sit two to a row like the Home
+   screen choices, and an odd last card spans the row instead of sitting alone. */
+html[data-home="next"] #settingsModal .hn-dialog .score-skin-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html[data-home="next"] #settingsModal .hn-dialog .score-skin-row > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+html[data-home="next"][data-hn-tight] #settingsModal .hn-dialog .score-skin-row { grid-template-columns: minmax(0, 1fr); }
+/* Round 27: in short landscape the compact Start bar is one row: the game
+   name sits beside "Start Game" and the label stops at 24px, so the bar
+   stays about a sixth of the window even with big text. */
+@media (max-height: 500px) and (orientation: landscape) {
+    html[data-home="next"] #setupScreen #playSection[data-hn-compact] #startGameBtn[data-hn-game] { flex-direction: row; gap: 0.6em; font-size: min(1em, 24px); min-height: 48px; height: auto; padding-top: 4px; padding-bottom: 4px; }
+    html[data-home="next"] #setupScreen #playSection[data-hn-compact] #startGameBtn[data-hn-game]::after { font-size: 0.75em; min-width: 0; }
+    html[data-home="next"] #setupScreen #playSection[data-hn-compact]:has(#resumeGameBtn:not(.hidden)) :is(#resumeGameBtn, #startGameBtn) { font-size: min(1em, 22px); }
+}
+/* Round 27: a disabled ▲ or ▼ lets a tap through to its row, so tapping
+   anywhere in a team box still places the chosen player there. */
+html[data-home="next"] #teamBuilderScreen .team-zone-member :is(button, [data-member-action]):disabled { pointer-events: none; }
+/* Round 27: "Show all N games" keeps room inside its border at large text. */
+html[data-home="next"] #setupScreen #homeNextAllGames { padding-left: 12px; padding-right: 12px; height: auto; min-height: 48px; padding-top: 0.3em; padding-bottom: 0.3em; white-space: normal; text-wrap: balance; }
+/* Round 27: the pinned title never outgrows the heading it stands in for. */
+html[data-home="next"] #settingsModal .hn-dialog .hn-dialog-bar-title { font-size: min(1.0625rem, 22px); }

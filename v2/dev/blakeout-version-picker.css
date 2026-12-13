@@ -1,0 +1,57 @@
+
+.blake-version-picker{display:inline-flex;align-items:center;flex:none}
+.blake-version-picker .blake-versions{display:inline-flex;gap:2px;padding:2px;background:#182133;color:#f5f7fc;border:1px solid #667490;border-radius:9px}
+.blake-version-picker .blake-version{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:34px;min-width:38px;padding:4px 7px;border-radius:6px;font:750 13px/1 system-ui,sans-serif;text-decoration:none;color:#edf2fa;white-space:nowrap}
+.blake-version-picker .blake-version[aria-current="page"]{background:#c9f653;color:#152000}
+.blake-version-picker a.blake-version:hover{background:#303d54;color:#fff;text-decoration:underline}
+.blake-version-picker a.blake-version:focus-visible{outline:3px solid #97c6ff;outline-offset:1px}
+.blake-version-picker .blake-version-hint{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* V2's header is independent of the legacy flex-wrap heuristic. */
+#setupScreen .setup-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+}
+#setupScreen .setup-header .setup-logo { align-self: center; margin-top: 0; }
+#setupScreen .setup-header .setup-header-text h1 {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+#setupScreen .setup-header .setup-header-side {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: flex-end;
+    justify-self: end;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+}
+#setupScreen .setup-header-side :is(.home-account-link, .settings-gear) {
+    flex: none;
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+@media (max-width: 560px) {
+    #setupScreen .setup-header {
+        grid-template-columns: auto minmax(0, 1fr);
+        row-gap: 8px;
+    }
+    #setupScreen .setup-header .setup-header-side {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+}
+@media (min-width: 561px) and (max-width: 860px) {
+    #setupScreen .setup-header .setup-logo { width: 60px; height: 44px; }
+    #setupScreen .setup-header .setup-header-text h1 { font-size: clamp(1.5rem, 4.5vw, 2.25rem); }
+}
+/* Keep the three action groups together on common small phone widths. */
+@media (max-width: 360px) {
+    #setupScreen .setup-header .setup-header-side { gap: 4px; }
+    #setupScreen .setup-header-side .blake-version { min-width: 32px; padding-inline: 4px; }
+    #setupScreen .setup-header-side :is(.home-account-link, .settings-gear) { padding-inline: 6px; }
+}

@@ -1,0 +1,391 @@
+#winnerModal,
+#chicagoLegModal {
+    background: rgba(5, 9, 16, .8);
+    backdrop-filter: blur(12px);
+    padding: 16px;
+}
+
+.winner-modal-content {
+    position: relative;
+    isolation: isolate;
+    max-width: 560px;
+    max-height: calc(100dvh - 32px);
+    padding: clamp(24px, 5vw, 40px);
+    border: 1px solid var(--color-border-light);
+    border-top: 3px solid var(--color-primary-light);
+    border-radius: 22px;
+    background:
+        radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--color-primary) 18%, transparent), transparent 65%),
+        var(--color-surface);
+    color: var(--color-text);
+    box-shadow: 0 28px 100px rgba(0, 0, 0, .5);
+    text-align: left;
+    animation: winner-arrive .35s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.winner-brand {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .15em;
+}
+
+.winner-brand span:last-child {
+    color: var(--color-text-muted);
+    font-size: 9px;
+    text-align: right;
+}
+
+.winner-emblem {
+    width: 64px;
+    height: 64px;
+    margin: 24px 0 14px;
+    color: var(--color-primary-light);
+}
+
+.winner-emblem svg {
+    width: 100%;
+    height: 100%;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.winner-bull { fill: currentColor; stroke: none; }
+
+.winner-modal-content h2 {
+    font-size: clamp(32px, 7vw, 48px);
+    line-height: 1;
+    font-weight: 900;
+    letter-spacing: -.045em;
+    margin: 0 0 26px;
+}
+
+.winner-eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .2em;
+    color: var(--color-text-muted);
+    margin-bottom: 8px;
+}
+
+.winner-name {
+    font-size: clamp(26px, 6vw, 40px);
+    font-weight: 750;
+    line-height: 1.15;
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+    margin: 0 0 24px;
+    text-shadow: none;
+}
+
+.winner-name span { display: inline-block; line-height: 1.5; letter-spacing: normal; }
+
+#winnerModal .blakeout-message {
+    padding: 14px 16px;
+    margin: 0 0 20px;
+    border: 1px solid color-mix(in srgb, var(--color-primary-light) 45%, var(--color-border));
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
+    font-size: 13px;
+    color: var(--color-text);
+    text-shadow: none;
+    animation: none;
+}
+
+#winnerModal .blakeout-message strong { letter-spacing: .1em; }
+#winnerModal .blakeout-message span { display: block; margin-top: 4px; font-size: 13px; color: var(--color-text-muted); }
+
+.winner-modal-content .modal-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 0;
+    padding-top: 20px;
+    border-top: 1px solid var(--color-border);
+}
+
+.winner-modal-content button {
+    min-height: 48px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+#playAgainBtn, #chicagoContinueBtn, #winnerModal #tournamentSaveResult, #winnerModal #casualSaveResult, #winnerModal #tournamentNextLeg {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border: 1px solid var(--color-primary);
+    flex: 1;
+}
+
+#newGameBtn, #winnerModal #tournamentResultReturn {
+    background: var(--color-surface-elevated);
+    color: var(--color-text);
+    border: 1px solid var(--color-border-light);
+    flex: 1;
+}
+
+#winnerCancelBtn {
+    flex-basis: 100%;
+    background: transparent;
+    border: 1px solid transparent;
+    box-shadow: none;
+    color: var(--color-text-muted);
+    font-size: 13px;
+}
+
+.winner-modal-content button:focus-visible { outline: 3px solid var(--color-primary-light); outline-offset: 3px; }
+.winner-modal-content [hidden] { display: none !important; }
+#winnerModal .modal-buttons:not(:has(button:not([hidden]))) { display: none; }
+#winnerModal #tournamentResultPanel { border-top: 1px solid var(--color-border); padding-top: 16px; }
+#winnerModal #tournamentResultPanel p { font-size: 14px; color: var(--color-text-muted); }
+.winner-leg-content h2 { margin-top: 28px; }
+.winner-scoreline { font-size: 18px; line-height: 1.5; color: var(--color-text-muted); margin: 0 0 24px; overflow-wrap: anywhere; }
+#chicagoContinueBtn { width: 100%; }
+
+@keyframes winner-arrive {
+    from { opacity: 0; transform: translateY(14px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-height: 650px) {
+    .winner-modal-content { padding: 22px 28px; }
+    .winner-brand { padding-bottom: 14px; }
+    .winner-emblem { width: 44px; height: 44px; margin: 16px 0 12px; }
+    .winner-modal-content h2 { font-size: 34px; margin-bottom: 20px; }
+    .winner-name { font-size: 28px; margin-bottom: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .winner-modal-content { animation: none; }
+}
+
+/* Match-night stage: the existing dart strike and arena sparks frame the
+   result, not the controls. All foreground ink follows the selected game
+   palette, including light and score-mode-specific palettes. */
+#winnerModal .winner-brand {
+    padding-block-end: 12px;
+    border-block-end-color: color-mix(in srgb, var(--color-primary) 32%, var(--color-border));
+    letter-spacing: .15em;
+}
+
+#winnerModal .winner-stage {
+    display: grid;
+    grid-template-columns: clamp(76px, 23vw, 152px) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(12px, 3vw, 24px);
+    margin: 16px 0;
+    padding: clamp(12px, 3vw, 24px);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 40%, var(--color-border));
+    border-radius: 14px;
+    background:
+        linear-gradient(132deg, color-mix(in srgb, var(--color-primary) 18%, var(--color-surface)),
+                       var(--color-surface) 57%),
+        var(--color-surface);
+}
+
+#winnerModal .winner-stage .winner-emblem {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    margin: 0;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+    border-radius: 50%;
+    background:
+        repeating-conic-gradient(from 9deg,
+            transparent 0deg 17deg, color-mix(in srgb, var(--color-primary) 26%, transparent) 17deg 18deg),
+        radial-gradient(circle, color-mix(in srgb, var(--color-primary) 27%, var(--color-surface)),
+            var(--color-surface) 72%);
+}
+
+#winnerModal .winner-spotlight {
+    min-width: 0;
+    padding-block: 4px;
+}
+
+#winnerModal .winner-spotlight .winner-eyebrow {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 26px;
+    margin: 0 0 7px;
+    padding: 2px 10px;
+    border: 1px solid var(--color-primary);
+    border-radius: 5px;
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    font-weight: 850;
+    line-height: 1.2;
+    letter-spacing: .17em;
+}
+
+#winnerModal .winner-stage #winnerHeading {
+    margin: 0 0 8px;
+    color: var(--color-text-muted);
+    font-size: clamp(14px, 3vw, 23px);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: .04em;
+    text-align: start;
+    text-transform: uppercase;
+}
+
+#winnerModal .winner-spotlight .winner-name {
+    margin: 0;
+    color: var(--color-text);
+    font-size: clamp(30px, 8.25vw, 65px);
+    line-height: 1;
+    font-weight: 950;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+#winnerModal .winner-modal-content .modal-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding-block-start: 12px;
+}
+
+#winnerModal .modal-buttons #playAgainBtn,
+#winnerModal .modal-buttons #winnerCancelBtn {
+    grid-column: 1 / -1;
+}
+
+#winnerModal .modal-buttons #newGameBtn {
+    grid-column: 1 / -1;
+}
+
+#winnerModal .modal-buttons #playAgainBtn {
+    min-height: 54px;
+    font-weight: 850;
+}
+
+#winnerModal .modal-buttons #winnerCancelBtn {
+    min-height: 44px;
+    padding-block: 5px;
+    text-decoration: underline;
+    text-underline-offset: .19em;
+}
+
+#winnerModal :is(#tournamentResultPanel, #minnesotaPlacesPanel):not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-block-start: 9px;
+    padding-block-start: 12px;
+    border-top: 1px solid var(--color-border);
+}
+
+#winnerModal :is(#tournamentResultPanel, #minnesotaPlacesPanel) p {
+    flex-basis: 100%;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+#winnerModal :is(#tournamentResultPanel, #minnesotaPlacesPanel) button {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+}
+
+#winnerModal #playForPlacesBtn:not(:disabled) {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-color: var(--color-primary);
+    font-weight: 850;
+}
+
+@media (max-width: 410px) {
+    #winnerModal { padding: 10px; }
+    #winnerModal .winner-modal-content { max-height: calc(100dvh - 20px); padding: 16px; }
+    #winnerModal .winner-stage { grid-template-columns: minmax(0, 1fr); gap: 6px; text-align: center; }
+    #winnerModal .winner-stage .winner-emblem { width: 80px; margin-inline: auto; }
+    #winnerModal .winner-stage #winnerHeading,
+    #winnerModal .winner-spotlight .winner-name { text-align: center; }
+    #winnerModal .winner-spotlight .winner-name { font-size: clamp(31px, 10vw, 41px); }
+}
+
+@media (max-height: 590px) {
+    #winnerModal .winner-stage {
+        grid-template-columns: clamp(46px, 15vw, 80px) minmax(0, 1fr);
+        gap: 9px;
+        margin-block: 10px;
+        padding: 8px 10px;
+    }
+    #winnerModal .winner-stage .winner-emblem { width: 100%; }
+    #winnerModal .winner-stage #winnerHeading,
+    #winnerModal .winner-spotlight .winner-name { text-align: start; }
+}
+
+@media (forced-colors: active) {
+    #winnerModal .winner-stage { border-color: CanvasText; }
+    #winnerModal .winner-spotlight .winner-eyebrow {
+        background-color: Highlight;
+        border-color: Highlight;
+        color: HighlightText;
+    }
+}
+
+/* Long-name winner scaling keeps real multi-word names intact without
+   mid-word breaks on desktop or pushing primary actions off-screen on phone. */
+#winnerModal .winner-spotlight .winner-name[data-name-length="long"] {
+    font-size: clamp(24px, 5vw, 40px);
+    line-height: 1.12;
+}
+
+#winnerModal .winner-spotlight .winner-name[data-name-length="xlong"] {
+    font-size: clamp(20px, 4.2vw, 32px);
+    line-height: 1.15;
+}
+
+@media (max-width: 410px) {
+    #winnerModal .winner-spotlight .winner-name[data-name-length="long"] {
+        font-size: clamp(24px, 7.2vw, 32px);
+    }
+    #winnerModal .winner-spotlight .winner-name[data-name-length="xlong"] {
+        font-size: clamp(20px, 6vw, 26px);
+    }
+}
+
+/* Legacy Neon & Royal primary fill contrast on winner badge and primary action. */
+:root[data-theme="neon"] #winnerModal .winner-spotlight .winner-eyebrow,
+:root[data-theme="neon"] :is(#winnerModal, #chicagoLegModal) :is(#playAgainBtn, #chicagoContinueBtn, #tournamentSaveResult, #casualSaveResult, #tournamentNextLeg) {
+    color: var(--color-text-dark);
+}
+
+:root[data-theme="royal"] #winnerModal .winner-spotlight .winner-eyebrow,
+:root[data-theme="royal"] :is(#winnerModal, #chicagoLegModal) :is(#playAgainBtn, #chicagoContinueBtn, #tournamentSaveResult, #casualSaveResult, #tournamentNextLeg) {
+    background-color: var(--color-primary-dark);
+    border-color: var(--color-primary-dark);
+}
+
+/* Programmatic heading focus announces the dialog without boxing the heading. */
+:is(#winnerModal, #chicagoLegModal) h2[tabindex="-1"]:focus {
+    outline: none;
+}
+
+/* Keep tournament save/next-leg primary action directly beneath the winner stage,
+   with Undo winning turn subordinate underneath. */
+#winnerModal .winner-modal-content:has(#tournamentResultPanel:not([hidden])):has(#playAgainBtn[hidden]) {
+    display: flex;
+    flex-direction: column;
+}
+
+#winnerModal .winner-modal-content:has(#tournamentResultPanel:not([hidden])):has(#playAgainBtn[hidden]) #tournamentResultPanel {
+    order: 1;
+}
+
+#winnerModal .winner-modal-content:has(#tournamentResultPanel:not([hidden])):has(#playAgainBtn[hidden]) .modal-buttons {
+    order: 2;
+    margin-top: 8px;
+    padding-top: 8px;
+}

@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta http-equiv="Content-Security-Policy" content="connect-src 'self'; form-action 'none'; object-src 'none'">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#cc6600">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="assets/icon-192.png">
+    <title>BlakeOut V2</title>
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/scoreboard-palettes.css">
+    <link rel="stylesheet" href="css/layout.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/games.css">
+    <link rel="stylesheet" href="css/setup.css">
+    <link rel="stylesheet" href="css/dev.css">
+    <link rel="stylesheet" href="css/platform-nav.css">
+    <link rel="stylesheet" href="css/feature-availability.css">
+    <link rel="stylesheet" href="css/tournament-scoring.css">
+    <link rel="stylesheet" href="css/winner.css">
+    <link rel="stylesheet" href="css/winner-celebration.css">
+    <link rel="stylesheet" href="css/dot-better.css">
+    <link rel="stylesheet" href="css/fable.css">
+    <link rel="stylesheet" href="css/astra-flight-deck.css">
+    <script type="module" src="js/platform-nav.js"></script>
+    <script type="module" src="js/home-account.js"></script>
+<link rel="stylesheet" href="css/menu-astra62.css">
+<link rel="stylesheet" href="css/menu-fable52.css">
+<link rel="stylesheet" href="css/menu-neon.css">
+<link rel="stylesheet" href="css/menu-style-picker.css">
+<link rel="stylesheet" href="css/appearance-profile.css">
+<link rel="stylesheet" href="css/home-next.css">
+    <script>
+    // New-look home layout flag, set before first paint (ES5, no module needed).
+    (function () {
+        var layout = 'next';
+        try { if (localStorage.getItem('blakeout_dev_home_layout_v1') === 'classic') layout = 'classic'; } catch (e) {}
+        document.documentElement.setAttribute('data-home', layout);
+    }());
+    </script>
+<link rel="stylesheet" href="blakeout-version-picker.css?v=3">
+</head>
+<body class="dev-build">
+    <!-- Kept inline and ES5: this must work even when the module graph cannot load. -->
+    <section id="startupNotice" role="status" aria-live="polite" aria-atomic="true" style="position:fixed;z-index:100000;top:12px;left:12px;right:12px;max-height:75vh;overflow:auto;margin:0;padding:16px;border:2px solid #ffbf47;border-radius:8px;background:#161616;color:#fff;font:16px/1.5 sans-serif;max-width:720px;box-sizing:border-box;">
+        <strong id="startupTitle">Loading BlakeOut</strong>
+        <p id="startupMessage">Waiting for the game controls. If this stays visible, the app has not finished starting. JavaScript must be enabled and the app files must be available.</p>
+        <p>Do not clear website data: it may contain saved games. This notice does not change your saves.</p>
+        <p><a href="compat/" target="_blank" rel="noopener" style="color:#8bd5ff;">Open simple 301/501/Minnesota scoring in another tab</a>. Separate saves; no accounts or automatic game transfer. Old-device compatibility is still being tested.</p>
+        <button id="startupRetry" type="button" style="min-height:44px;padding:8px 16px;font:inherit;">Retry loading scorer</button>
+        <button id="startupDismiss" type="button" style="min-height:44px;padding:8px 16px;font:inherit;">Dismiss notice</button>
+        <noscript><p>JavaScript is disabled or unavailable. BlakeOut needs JavaScript to display and score games. Saved games have not been removed.</p></noscript>
+    </section>
+    <script id="startupGuard">
+    (function () {
+        'use strict';
+        var box = document.getElementById('startupNotice');
+        var title = document.getElementById('startupTitle');
+        var message = document.getElementById('startupMessage');
+        var done = false, dismissed = false, failed = false, confirmedFailure = false, timer;
+        var missing = [];
+        var probe = document.createElement('script');
+        if (!('noModule' in probe)) missing.push('JavaScript modules');
+        if (!window.Promise || !window.Map || !window.Set || !Array.from || !Array.prototype.includes || !Object.assign || !Object.entries || !Object.values) missing.push('modern JavaScript APIs');
+        if (!Array.prototype.at || !Object.hasOwn) missing.push('current scoring APIs');
+        if (!window.crypto || typeof window.crypto.randomUUID !== 'function') missing.push('secure game identifiers');
+        var unsupported = missing.length > 0;
+        function show(heading, text, state) {
+            title.textContent = heading;
+            message.textContent = text;
+            box.setAttribute('data-startup-state', state);
+            if (!dismissed) box.style.display = 'block';
+        }
+        function failure(step) {
+            if (done || unsupported) return;
+            failed = true;
+            var label = typeof step === 'string' && /^[a-zA-Z][a-zA-Z0-9]{0,30}$/.test(step) ? step : '';
+            if (label) confirmedFailure = true;
+            show('BlakeOut could not finish starting', (label ? 'Startup step: ' + label + '. ' : '') + 'A game file or startup step failed. This can be caused by a loading, cached-file, browser compatibility or saved-settings problem; the cause is not confirmed. Keep this page and report your device, browser version and page address. Do not clear website data.', 'failed');
+        }
+        // User-triggered full-page retry also works before a worker is installed.
+        // Do not clear storage/caches or retry a partially evaluated module graph.
+        document.getElementById('startupRetry').onclick = function () {
+            this.disabled = true;
+            window.location.reload();
+        };
+        document.getElementById('startupDismiss').onclick = function () {
+            dismissed = true;
+            box.style.display = 'none';
+        };
+        window.BlakeOutStartup = {
+            fail: failure,
+            ready: function () {
+                if (confirmedFailure) return;
+                if (!document.querySelector('#gameTypeGrid [data-game-value]')) { failure('gamePicker'); return; }
+                done = true;
+                failed = false;
+                window.clearTimeout(timer);
+                if (!unsupported) { box.setAttribute('data-startup-state', 'ready'); box.style.display = 'none'; }
+            }
+        };
+        if (unsupported) {
+            show('This browser is missing features BlakeOut needs', 'Unavailable: ' + missing.join(', ') + '. Use the HTTPS site and an up-to-date browser supported by your device. If the device cannot update, use a newer device for play; saves on this device do not transfer automatically. A browser version minimum has not yet been verified.', 'unsupported');
+        } else {
+            box.setAttribute('data-startup-state', 'loading');
+            timer = window.setTimeout(function () {
+                if (!done && !failed) show('BlakeOut is taking longer to start', 'The game controls are not ready yet. Slow or unavailable files, a cached-file mismatch, or browser compatibility may be involved. This delay alone does not mean your browser is unsupported. Check your connection and report your device, browser version and page address if it continues.', 'slow');
+            }, 12000);
+        }
+        window.addEventListener('error', function (event) {
+            var target = event.target;
+            if (!done && (target === window || (target && target.tagName === 'SCRIPT' && target.type === 'module'))) failure();
+        }, true);
+    }());
+    </script>
+    <svg style="position:absolute;width:0;height:0" aria-hidden="true">
+        <defs>
+            <filter id="chalk" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+                <feTurbulence type="fractalNoise" baseFrequency="0.09 0.6" numOctaves="2" seed="8" result="noise"/>
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="0.65" xChannelSelector="R" yChannelSelector="G" result="ink"/>
+                <feColorMatrix in="noise" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.32 0 0 0 0.68" result="coverage"/>
+                <feComposite in="ink" in2="coverage" operator="in"/>
+            </filter>
+        </defs>
+    </svg>
+
+    <main id="appMain">
+    <!-- Setup Screen -->
+    <div class="setup-screen" id="setupScreen">
+        <div class="setup-card">
+            <header class="setup-header">
+                <div class="setup-logo">
+                    <img src="assets/logo.png" alt="BlakeOut" onerror="this.style.display='none'">
+                </div>
+                <div class="setup-header-text">
+                    <h1>BlakeOut</h1>
+                    <span class="brisket-credit" id="brisketSetupCredit" hidden title="Brisket — idea by Bert" aria-label="Brisket, idea by Bert"><svg viewBox="0 0 48 40" aria-hidden="true" focusable="false"><path d="M24 34C16 27 5 20 7 11C9 3 19 3 24 10C29 3 39 3 41 11C43 20 32 28 24 34Z"/><path d="M3 33L44 4M35 4H44V13M3 28V33H8"/></svg><span>Bert</span></span>
+                    <div class="setup-subtitle">DARTS SCORER</div>
+                </div>
+                <div class="setup-header-side">
+                    <div class="blake-version-picker" role="navigation" aria-label="BlakeOut version"><div class="blake-versions"><a class="blake-version" href="/" aria-label="Version 1, public BlakeOut" aria-describedby="blakeVersionHint" title="Open default public BlakeOut">V1</a><span class="blake-version" aria-current="page" aria-label="Version 2, familiar BlakeOut">V2</span><a class="blake-version" href="/v3/" aria-label="Version 3, Astra" aria-describedby="blakeVersionHint" title="Switch build · saves are separate">V3</a></div><span class="blake-version-hint" id="blakeVersionHint">The versions keep separate saves.</span></div>
+                    <span class="home-account-link" title="Guest scoring and local tournaments; no account required">Guest play</span>
+                    <button type="button" class="btn btn--md btn--neutral settings-gear" id="settingsBtnSetup" aria-label="Customize" title="Themes, wallpaper and scoreboard style">⚙ Customize</button>
+                </div>
+            </header>
+
+
+            <button class="btn btn--lg btn--success btn--block hidden" id="backToGameBtn" style="margin-bottom:var(--space-lg);">Back to Game</button>
+
+            <section class="setup-section setup-panel" id="gamePickerSection">
+                <div class="setup-section-label">Game</div>
+                <div class="picker-toolbar">
+                    <input type="search" id="gameSearchInput" class="picker-search" placeholder="Search games…" autocomplete="off" aria-label="Search games">
+                </div>
+                <div class="picker-chips" id="gameCategoryChips"></div>
+                <div class="picker-recents hidden" id="gameRecentsRow"></div>
+                <div class="game-grid" id="gameTypeGrid"></div>
+                <div class="picker-description" id="gameDescription"></div>
+                <!-- Keep the native select for state — hidden visually, still
+                     driven by the card grid above. -->
+                <select id="gameType" class="visually-hidden" tabindex="-1" aria-hidden="true">
+                    <option value="301">301</option>
+                    <option value="501" selected>501</option>
+                    <option value="701">701</option>
+                    <option value="801">801</option>
+                    <option value="901">901</option>
+                    <option value="1101">1101</option>
+                    <option value="1501">1501</option>
+                    <option value="cricket">Cricket</option>
+                    <option value="spanish">Spanish (20-10)</option>
+                    <option value="bullshit">Bullshit (10-1)</option>
+                    <option value="minnesota">Minnesota Cricket</option>
+                    <option value="chaos">Chaos Cricket</option>
+                    <option value="quickie">Cricket Quickie</option>
+                    <option value="cutthroat">Cut-Throat Cricket</option>
+                    <option value="wildcard">Wild Card Cricket</option>
+                    <option value="hammer">Hammer Cricket</option>
+                    <option value="teamhammer">Team Hammer</option>
+                    <option value="chicago">Chicago (Best of 3)</option>
+                    <option value="121">121 Game</option>
+                    <option value="baseball">Baseball</option>
+                    <option value="bermuda">Bermuda Triangle</option>
+                    <option value="golf">Golf</option>
+                    <option value="shanghai">Shanghai</option>
+                    <option value="countup">Count Up</option>
+                    <option value="gotcha">Gotcha!</option>
+                    <option value="sharktank">Shark Tank</option>
+                    <option value="tictactoe">Tic Tac Toe</option>
+                    <option value="robinhood">Robin Hood</option>
+                    <option value="doubledown">Double Down Cricket</option>
+                    <option value="teamcricket">Team Cricket/400</option>
+                </select>
+            </section>
+
+            <section class="setup-section setup-panel setup-options-panel" id="gameOptionsSection">
+                <div class="setup-section-label">Game Options</div>
+
+            <div class="form-group hidden" id="game121Options">
+                <label for="dartsPerLeg">Darts Per Leg</label>
+                <select id="dartsPerLeg">
+                    <option value="9">9 Darts</option>
+                    <option value="12" selected>12 Darts</option>
+                    <option value="15">15 Darts</option>
+                </select>
+                <label for="totalLegs121" style="margin-top:10px;">Total Legs</label>
+                <select id="totalLegs121">
+                    <option value="5" selected>5 Legs</option>
+                    <option value="10">10 Legs</option>
+                    <option value="25">25 Legs</option>
+                    <option value="infinite">Infinite (play until stopped)</option>
+                </select>
+                <label class="checkbox-label" style="margin-top:10px;">
+                    <input type="checkbox" id="game121SoloMode">
+                    <span>Solo / Co-op (1 team, beat your last score)</span>
+                </label>
+                <label for="legLossPenalty121" style="margin-top:10px;">Leg-Loss Penalty</label>
+                <select id="legLossPenalty121">
+                    <option value="1" selected>-1 point</option>
+                    <option value="2">-2 points</option>
+                    <option value="3">-3 points</option>
+                    <option value="5">-5 points</option>
+                </select>
+                <div class="form-hint">Points subtracted from the next leg's starting score when you lose a leg. Floor is always 121.</div>
+            </div>
+
+            <!-- Baseball options -->
+            <div class="form-group hidden" id="baseballOptions">
+                <label for="baseballVariant">Baseball Variant</label>
+                <select id="baseballVariant">
+                    <option value="standard" selected>Standard 9-inning</option>
+                    <option value="extras">Extra-innings tiebreak</option>
+                    <option value="stretch">7th-inning stretch (bull)</option>
+                </select>
+                <div class="form-hint" id="baseballVariantHint">
+                    Standard 9 innings: each player throws 3 darts per inning at the inning's number (1–9). Single = 1 run, Double = 2 runs, Triple = 3 runs. Highest total runs after 9 innings wins.
+                </div>
+            </div>
+
+            <!-- Golf options -->
+            <div class="form-group hidden" id="golfOptions">
+                <label for="golfVariant">Golf Variant</label>
+                <select id="golfVariant">
+                    <option value="18hole" selected>18 holes (standard)</option>
+                    <option value="9hole">9 holes (front nine)</option>
+                    <option value="stableford">18 holes Stableford (points)</option>
+                </select>
+                <div class="form-hint" id="golfVariantHint">
+                    18 holes (1 → 18). Each player throws 3 darts per hole at the hole's number. Triple = 1 stroke (eagle), Double = 2 (birdie), Single = 3 (par), miss = 5. Lowest total strokes wins.
+                </div>
+            </div>
+
+            <!-- Shanghai options -->
+            <div class="form-group hidden" id="shanghaiOptions">
+                <label for="shanghaiVariant">Shanghai Variant</label>
+                <select id="shanghaiVariant">
+                    <option value="rounds17" selected>Rounds 1→7 (standard)</option>
+                    <option value="rounds120">Rounds 1→20 (marathon)</option>
+                </select>
+                <div class="form-hint" id="shanghaiVariantHint">
+                    Standard: rounds 1→7, 3 darts per round at the round's number. Score = face × multiplier. Single + Double + Triple in one turn = SHANGHAI — instant win. Otherwise highest total after round 7 wins.
+                </div>
+            </div>
+
+            <!-- Chaos Cricket note -->
+            <div class="form-group hidden" id="chaosOptions">
+                <div class="form-hint">
+                    🎲 Chaos Cricket: 6 numbers are drawn at random (plus Bull) when the game starts — every match plays a different board. Standard cricket marks, closing and points rules apply. "Play Again" re-rolls the numbers.
+                </div>
+            </div>
+
+            <!-- Bermuda Triangle options -->
+            <div class="form-group hidden" id="bermudaOptions">
+                <label for="bermudaVariant">Bermuda Triangle Variant</label>
+                <select id="bermudaVariant">
+                    <option value="halveit" selected>Halve-It (default)</option>
+                    <option value="classic">Classic 13 targets</option>
+                    <option value="simple">Simple 9 targets</option>
+                </select>
+                <div class="form-hint" id="bermudaVariantHint">
+                    Halve-It: 13 targets (12, 13, 14, 15, Double, 16, 17, 18, Triple, 19, 20, 25, Bullseye). Each turn = 3 darts; score = sum × multiplier. If you miss with all 3 darts on ANY target, your score halves. Most competitive version. Highest score at the end wins.
+                </div>
+            </div>
+
+            <div class="form-group hidden" id="cricketOptions">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="cricketPoints" checked>
+                    <span id="cricketPointsLabel">Enable Points</span>
+                </label>
+                <label class="checkbox-label hidden" id="minnesotaCutthroatOption"><input type="checkbox" id="minnesotaCutthroat"><span>Cutthroat · points go to open opponents; lowest score wins</span></label>
+                <label class="checkbox-label hidden" id="spanishBullsOption" style="margin-top:10px;">
+                    <input type="checkbox" id="spanishBulls">
+                    <span>Include Bulls (20-10 + Bull)</span>
+                </label>
+            </div>
+
+            <div class="form-group hidden" id="brisketOptions">
+                <label for="brisketStart">Brisket numbered targets</label>
+                <select id="brisketStart"><option value="1">1–6 (default)</option><option value="2">2–7</option><option value="3">3–8</option><option value="4">4–9</option><option value="5">5–10</option><option value="6">6–11</option><option value="7">7–12</option><option value="8">8–13</option><option value="9">9–14</option><option value="10">10–15</option><option value="11">11–16</option><option value="12">12–17</option><option value="13">13–18</option><option value="14">14–19</option><option value="15">15–20</option></select>
+                <label class="checkbox-label"><input type="checkbox" id="brisketBulls" checked><span>Include Bull</span></label>
+                <p class="form-hint">Always six numbered targets, plus Bull when selected. Points use each target’s face value.</p>
+            </div>
+            <div class="form-group hidden" id="teamCricketOptions">
+                <label for="teamCricketRules">Team Cricket Rules</label>
+                <select id="teamCricketRules">
+                    <option value="traditional" selected>Traditional — both teammates close</option>
+                    <option value="new">New — one teammate closes</option>
+                </select>
+                <div class="form-hint">Both teammates must close a target before the team can score on it. Team lead is capped at 400 points.</div>
+            </div>
+
+            <div class="form-group" id="finishTypeOptions">
+                <label for="finishType">Finish Type</label>
+                <select id="finishType">
+                    <option value="open">Open Out</option>
+                    <option value="double-out" selected>Double Out</option>
+                    <option value="double-in-out">Double In/Double Out</option>
+                </select>
+            </div>
+            </section>
+
+            <!-- Roster autocomplete: typing a roster name attributes the
+                 game to that player; otherwise it's a one-off guest entry. -->
+            <datalist id="rosterDatalist"></datalist>
+
+            <section class="setup-section setup-panel" id="playersSection">
+                <div class="setup-section-label">Players</div><p class="players-bot-note">BotBlake: X01, Cricket, Spanish, Bullshit, and Cutthroat, including teams. Auto lets a human start and follows the running human average. Bot matches are local practice.</p>
+                <div class="form-group" id="numPlayersGroup">
+                    <label for="numPlayers">Players at the board</label>
+                    <select id="numPlayers">
+                        <option value="1">1 Player</option>
+                        <option value="2" selected>2 Players</option>
+                        <option value="3">3 Players</option>
+                        <option value="4">4 Players</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="teamMode">
+                        <span>Team mode</span>
+                    </label>
+                </div>
+
+                <div class="player-order-toolbar" id="playerOrderControls">
+                    <div class="player-order-hint"><strong>Throw order</strong> Drag ☰ or tap ▲ ▼</div>
+                    <button type="button" class="btn btn--sm btn--neutral" id="randomizePlayersBtn">🎲 Randomize</button>
+                </div>
+
+                <div class="player-order-list" id="playerOrderList">
+                <div class="player-row" id="player1Group" data-player-index="0">
+                    <button type="button" class="player-order-drag" data-player-drag-index="0" aria-label="Drag first player"><span class="player-order-number" data-player-order-number aria-hidden="true">1</span><span class="player-order-grip" aria-hidden="true">☰</span></button>
+                    <label for="player1" class="player-order-label" data-player-order-label>Throws 1st</label>
+                    <input type="text" id="player1" value="Home" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-controls="player1Suggestions">
+                    <span class="player-order-stepper">
+                        <button type="button" data-player-order-action="up" data-player-index="0" aria-label="Move first player earlier" disabled>▲</button>
+                        <button type="button" data-player-order-action="down" data-player-index="0" aria-label="Move first player later">▼</button>
+                    </span>
+                    <label class="bot-skill-label"><span class="visually-hidden">Skill level</span><select id="player1Skill"><option value="off">Human</option><option value="auto">BotBlake Auto</option><option value="easy">BotBlake — Easy</option><option value="medium">BotBlake — Medium</option><option value="hard">BotBlake — Hard</option><option value="expert">BotBlake — Expert</option></select></label>
+                    <div class="player-name-suggestions" id="player1Suggestions" data-player-suggestions="0" role="group" aria-label="Recent names for throw 1st" hidden></div>
+                </div>
+                <div class="player-row" id="player2Group" data-player-index="1">
+                    <button type="button" class="player-order-drag" data-player-drag-index="1" aria-label="Drag second player"><span class="player-order-number" data-player-order-number aria-hidden="true">2</span><span class="player-order-grip" aria-hidden="true">☰</span></button>
+                    <label for="player2" class="player-order-label" data-player-order-label>Throws 2nd</label>
+                    <input type="text" id="player2" value="Away" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-controls="player2Suggestions">
+                    <span class="player-order-stepper">
+                        <button type="button" data-player-order-action="up" data-player-index="1" aria-label="Move second player earlier">▲</button>
+                        <button type="button" data-player-order-action="down" data-player-index="1" aria-label="Move second player later" disabled>▼</button>
+                    </span>
+                    <label class="bot-skill-label"><span class="visually-hidden">Skill level</span><select id="player2Skill"><option value="off">Human</option><option value="auto">BotBlake Auto</option><option value="easy">BotBlake — Easy</option><option value="medium">BotBlake — Medium</option><option value="hard">BotBlake — Hard</option><option value="expert">BotBlake — Expert</option></select></label>
+                    <div class="player-name-suggestions" id="player2Suggestions" data-player-suggestions="1" role="group" aria-label="Recent names for throw 2nd" hidden></div>
+                </div>
+                <div class="player-row hidden" id="player3Group" data-player-index="2">
+                    <button type="button" class="player-order-drag" data-player-drag-index="2" aria-label="Drag third player"><span class="player-order-number" data-player-order-number aria-hidden="true">3</span><span class="player-order-grip" aria-hidden="true">☰</span></button>
+                    <label for="player3" class="player-order-label" data-player-order-label>Throws 3rd</label>
+                    <input type="text" id="player3" value="Player 3" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-controls="player3Suggestions">
+                    <span class="player-order-stepper">
+                        <button type="button" data-player-order-action="up" data-player-index="2" aria-label="Move third player earlier">▲</button>
+                        <button type="button" data-player-order-action="down" data-player-index="2" aria-label="Move third player later" disabled>▼</button>
+                    </span>
+                    <label class="bot-skill-label"><span class="visually-hidden">Skill level</span><select id="player3Skill"><option value="off">Human</option><option value="auto">BotBlake Auto</option><option value="easy">BotBlake — Easy</option><option value="medium">BotBlake — Medium</option><option value="hard">BotBlake — Hard</option><option value="expert">BotBlake — Expert</option></select></label>
+                    <div class="player-name-suggestions" id="player3Suggestions" data-player-suggestions="2" role="group" aria-label="Recent names for throw 3rd" hidden></div>
+                </div>
+                <div class="player-row hidden" id="player4Group" data-player-index="3">
+                    <button type="button" class="player-order-drag" data-player-drag-index="3" aria-label="Drag fourth player"><span class="player-order-number" data-player-order-number aria-hidden="true">4</span><span class="player-order-grip" aria-hidden="true">☰</span></button>
+                    <label for="player4" class="player-order-label" data-player-order-label>Throws 4th</label>
+                    <input type="text" id="player4" value="Player 4" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-controls="player4Suggestions">
+                    <span class="player-order-stepper">
+                        <button type="button" data-player-order-action="up" data-player-index="3" aria-label="Move fourth player earlier">▲</button>
+                        <button type="button" data-player-order-action="down" data-player-index="3" aria-label="Move fourth player later" disabled>▼</button>
+                    </span>
+                    <label class="bot-skill-label"><span class="visually-hidden">Skill level</span><select id="player4Skill"><option value="off">Human</option><option value="auto">BotBlake Auto</option><option value="easy">BotBlake — Easy</option><option value="medium">BotBlake — Medium</option><option value="hard">BotBlake — Hard</option><option value="expert">BotBlake — Expert</option></select></label>
+                    <div class="player-name-suggestions" id="player4Suggestions" data-player-suggestions="3" role="group" aria-label="Recent names for throw 4th" hidden></div>
+                </div>
+                </div>
+            </section>
+
+            <details class="setup-section setup-panel setup-section--collapsible" id="presetsSection">
+                <summary class="setup-section-label">Presets</summary>
+                <div class="form-group">
+                    <div class="config-row">
+                        <button class="btn btn--md btn--success-dark" id="saveConfigBtn">Save preset</button>
+                        <button class="btn btn--md btn--neutral" id="loadLastBtn" disabled>Load last</button>
+                    </div>
+                    <div id="savedConfigsList"></div>
+                </div>
+            </details>
+
+            <section class="setup-section setup-panel setup-play-panel" id="playSection">
+                <div class="setup-section-label">Play</div>
+                <div class="setup-match-title" id="selectedGameTitle" aria-live="polite">501</div>
+                <div class="setup-action-row">
+                    <button class="btn btn--lg btn--primary btn--block btn--hero" id="startGameBtn">Start Game</button>
+                    <button class="btn btn--lg btn--resume btn--block hidden" id="resumeGameBtn">Resume Game</button>
+                </div>
+            </section>
+
+            <section class="setup-section setup-panel setup-maintenance-panel" id="maintenanceSection">
+                <div class="setup-section-label">App Maintenance</div>
+                <button class="btn btn--md btn--neutral btn--block" id="updateAppBtn">Check for Updates</button>
+                <div id="updateStatus" style="text-align:center;font-size:var(--font-sm);color:var(--color-text-muted);margin-top:var(--space-xs);"></div>
+                <button type="button" class="btn btn--md btn--neutral btn--block setup-forget-names" id="clearRecentNamesBtn">Clear recent player names</button>
+                <div class="setup-forget-names-status" id="clearRecentNamesStatus" aria-live="polite"></div>
+            </section>
+
+            <!-- Roster manager — collapsible. Players added here sync to
+                 Firestore so their lifetime stats follow them across devices. -->
+            <details class="roster-section" id="rosterSection">
+                <summary>Manage Players <span class="roster-status" id="rosterStatus"></span></summary>
+                <div class="roster-body">
+                    <div class="roster-list" id="rosterList"></div>
+                    <div class="roster-add-row">
+                        <input type="text" id="rosterAddName" placeholder="Player name" autocomplete="off" aria-label="New player name">
+                        <input type="email" id="rosterAddEmail" placeholder="email@example.com" autocomplete="off" aria-label="New player email">
+                        <button class="btn btn--md btn--primary" id="rosterAddBtn">Add</button>
+                    </div>
+                    <div class="roster-hint">Your roster is private to this device. Use <strong>Share roster</strong> to let another device (a partner's phone, the bar tablet) use the same list — anyone with that link can view and edit it.</div>
+                    <div class="roster-share-row">
+                        <button class="btn btn--sm btn--neutral" id="rosterShareBtn">🔗 Share roster</button>
+                        <span class="roster-share-status" id="rosterShareStatus"></span>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Credit footer -->
+            <div class="setup-credit">
+                <div class="setup-credit-by">Created by Mike D.</div>
+                <div class="setup-tip-links" role="group" aria-label="Optional tips">
+                    <a class="support-btn" id="supportBtn"
+                       href="https://cash.app/$MikeDurbin"
+                       target="_blank" rel="noopener noreferrer"
+                       aria-label="Buy me a Monster — tip $MikeDurbin on Cash App">
+                        <span class="support-btn-icon" aria-hidden="true">🥤</span>
+                        <span class="support-btn-text">
+                            <span class="support-btn-title">Buy me a Monster</span>
+                            <span class="support-btn-sub">Cash App · $MikeDurbin</span>
+                        </span>
+                    </a>
+                    <a class="support-btn support-btn--venmo" id="venmoSupportBtn"
+                       href="https://venmo.com/u/Durby111" target="_blank" rel="noopener noreferrer"
+                       aria-label="Buy me a Monster — tip @Durby111 on Venmo">
+                        <span class="support-btn-icon" aria-hidden="true">V</span>
+                        <span class="support-btn-text">
+                            <span class="support-btn-title">Venmo</span>
+                            <span class="support-btn-sub">@Durby111</span>
+                        </span>
+                    </a>
+                </div>
+                <div class="setup-credit-links">
+                    <a href="mailto:DartsBlakeOut@gmail.com">DartsBlakeOut@gmail.com</a>
+                </div>
+            </div>
+
+            <!-- Prod-app QR — scan with a phone to open the live BlakeOut app.
+                 Pre-rendered SVG so we don't depend on a runtime encoder. -->
+            <div class="setup-qr" id="setupQR">
+                <div class="setup-qr-label">Scan to open BlakeOut on your phone</div>
+                <a href="https://blakeoutdarts.com/" target="_blank" rel="noopener" id="setupQRLink">
+                    <img src="assets/qr-prod.svg" alt="QR code linking to https://blakeoutdarts.com/">
+                </a>
+                <div class="setup-qr-url">blakeoutdarts.com</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Team Builder Screen (Phase 2 — only used when Team Mode is on) -->
+    <div class="setup-screen" id="teamBuilderScreen" style="display:none;">
+        <div class="setup-card card">
+            <h1>Build Teams</h1>
+
+            <div class="team-tray-section">
+                <div class="team-section-label">Available Players</div>
+                <div class="team-tray" id="teamTray"></div>
+                <div class="team-add-row">
+                    <label>Bot skill level<select id="teamBotSkill"><option value="auto">Auto</option><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select></label><button class="btn btn--md btn--neutral" id="teamAddBotBtn">Add BotBlake</button><input type="text" id="teamAddName" placeholder="Add ad-hoc player" aria-label="Add ad-hoc player" list="rosterDatalist" autocomplete="off">
+                    <button class="btn btn--md btn--primary" id="teamAddBtn">Add</button>
+                </div>
+            </div>
+
+            <div class="team-zones" id="teamZones">
+                <div class="team-zone" id="teamZone0" data-team="0">
+                    <div class="team-zone-label" id="teamZone0Label">Home</div>
+                    <div class="team-zone-first-badge" id="teamZone0FirstBadge">Throws first</div>
+                    <div class="team-zone-members" id="teamZone0Members"></div>
+                </div>
+                <div class="team-zone" id="teamZone1" data-team="1">
+                    <div class="team-zone-label" id="teamZone1Label">Away</div>
+                    <div class="team-zone-first-badge" id="teamZone1FirstBadge">Throws first</div>
+                    <div class="team-zone-members" id="teamZone1Members"></div>
+                </div>
+            </div>
+
+            <div class="team-builder-hint" id="teamBuilderHint">Tap a player chip, then tap Home or Away. Tap a member to remove them.</div>
+
+            <div class="team-builder-actions">
+                <button class="btn btn--md btn--neutral" id="teamSwapFirstBtn">Swap which team throws first</button>
+                <button class="btn btn--md btn--neutral" id="teamRandomizeBtn">🎲 Randomize team order</button>
+                <button class="btn btn--md btn--neutral" id="teamLoadLastBtn">Load last team setup</button>
+            </div>
+
+            <button class="btn btn--lg btn--success btn--block" id="teamStartMatchBtn" style="margin-top:var(--space-lg);" disabled>Start Match</button>
+            <button class="btn btn--md btn--neutral btn--block" id="teamBackBtn" style="margin-top:var(--space-md);">Back to Setup</button>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div class="game-screen" id="gameScreen">
+        <!-- Header -->
+        <div class="score-header" id="scoreHeader">
+            <div class="player-header home" id="homeHeader">
+                <div class="player-name" id="homeName">Home</div>
+                <div class="score-display-header">
+                    <span class="avg-small" id="homeMPR">0.0</span>
+                    <span class="score-big" id="homeScore">0</span>
+                    <span class="score-delta" id="homeDelta"></span>
+                    <span class="avg-small" id="homeMPR2">0.0</span>
+                </div>
+            </div>
+
+            <div class="center-logo">
+                <button type="button" class="end-game-btn" id="menuBtn"><span id="menuButtonText">Menu</span></button>
+                <div class="round-badge" id="roundBadge">1</div>
+                <div class="version-text">v2.4.2-dev</div>
+            </div>
+
+            <div class="player-header away" id="awayHeader">
+                <div class="player-name" id="awayName">Away</div>
+                <div class="score-display-header">
+                    <span class="avg-small" id="awayMPR">0.0</span>
+                    <span class="score-big" id="awayScore">0</span>
+                    <span class="score-delta" id="awayDelta"></span>
+                    <span class="avg-small" id="awayMPR2">0.0</span>
+                </div>
+            </div>
+
+            <div class="player-header player3" id="player3Header" style="display:none;">
+                <div class="player-name" id="player3Name">Player 3</div>
+                <div class="score-display-header">
+                    <span class="avg-small" id="player3MPR">0.0</span>
+                    <span class="score-big" id="player3Score">0</span>
+                    <span class="score-delta" id="player3Delta"></span>
+                    <span class="avg-small" id="player3MPR2">0.0</span>
+                </div>
+            </div>
+
+            <div class="player-header player4" id="player4Header" style="display:none;">
+                <div class="player-name" id="player4Name">Player 4</div>
+                <div class="score-display-header">
+                    <span class="avg-small" id="player4MPR">0.0</span>
+                    <span class="score-big" id="player4Score">0</span>
+                    <span class="score-delta" id="player4Delta"></span>
+                    <span class="avg-small" id="player4MPR2">0.0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cricket Main -->
+        <div class="cricket-main hidden" id="cricketMain">
+
+            <div id="cricketGrid"></div>
+        </div>
+
+        <!-- X01 Main -->
+        <div class="x01-main hidden" id="x01Main">
+            <div class="score-history-col left" id="p1HistoryCol"></div>
+            <div class="score-history-col left" id="p2HistoryCol" style="display:none;"></div>
+            <div class="round-numbers-col" id="roundNumCol"></div>
+            <div class="score-history-col right" id="p3HistoryCol" style="display:none;"></div>
+            <div class="score-history-col right" id="p4HistoryCol" style="display:none;"></div>
+        </div>
+
+        <!-- Target Game Main (Baseball, Bermuda Triangle) -->
+        <div class="target-game-main hidden" id="targetGameMain">
+            <div class="target-stage" id="targetStage">Inning</div>
+            <div class="target-value" id="targetValue">1</div>
+            <div class="target-hint" id="targetHint">Throw 3 darts. Single = +1, Double = +2, Triple = +3.</div>
+        </div>
+
+        <!-- Tic Tac Toe Darts -->
+        <div class="tic-tac-toe-main hidden" id="ticTacToeMain">
+            <div class="tic-game-hint">Four marks claims a square. Connect three in a row.</div>
+            <div class="tic-grid" id="ticTacToeGrid"></div>
+        </div>
+
+        <!-- Double Down Cricket -->
+        <div class="double-down-main hidden" id="doubleDownMain">
+            <div class="double-down-phase" id="doubleDownPhase">DOUBLE IN</div>
+            <div class="double-down-hint" id="doubleDownHint"></div>
+            <div class="double-down-board" id="doubleDownBoard"></div>
+            <div class="double-down-players" id="doubleDownPlayers"></div>
+        </div>
+
+        <!-- Official Team Cricket / 400 -->
+        <div class="team-cricket-main hidden" id="teamCricketMain">
+            <div class="team-cricket-rules-label" id="teamCricketRulesLabel"></div>
+            <div class="team-cricket-headings" id="teamCricketHeadings"></div>
+            <div class="team-cricket-grid" id="teamCricketGrid"></div>
+        </div>
+
+        <!-- Bottom Controls (Cricket) -->
+        <div class="bottom-controls hidden" id="cricketControls">
+            <div class="cricket-controls-left">
+                <button class="btn btn--md btn--primary" id="redoBtn" disabled style="display:none;">REDO</button>
+                <button class="btn btn--lg btn--undo" id="undoBtn" disabled>UNDO</button>
+            </div>
+            <div class="center-area">
+                <div class="pending-text" id="pendingText"></div>
+                <div class="score-diff-indicator" id="scoreDiffIndicator"></div>
+            </div>
+            <div class="cricket-controls-right">
+                <div class="miss-enter-slot">
+                    <button class="btn btn--lg btn--miss" id="missBtn">MISS</button>
+                    <button class="btn btn--lg btn--success" id="enterBtn" style="display:none;">ENTER</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Controls (X01) -->
+        <div class="controls-area hidden" id="x01Controls">
+            <div class="checkout-suggestion" id="checkoutSuggestion" style="display:none;"></div>
+            <div class="finish-indicator" id="finishIndicator"></div>
+
+            <div class="x01-input-row">
+                <button class="btn btn--md btn--undo" id="undoBtnX01" disabled>UNDO</button>
+                <button class="btn btn--md btn--primary" id="redoBtnX01" disabled style="display:none;">REDO</button>
+                <div class="input-display" id="inputDisplay">0</div>
+            </div>
+
+            <div class="number-pad">
+                <div class="quick-col">
+                    <button class="x01-quick-btn" data-quick="26">26</button>
+                    <button class="x01-quick-btn" data-quick="40">40</button>
+                    <button class="x01-quick-btn" data-quick="41">41</button>
+                    <button class="x01-quick-btn" data-quick="45">45</button>
+                    <button class="x01-quick-btn" data-quick="60">60</button>
+                </div>
+
+                <div class="pad-center">
+                    <button class="x01-num-btn" data-digit="1">1</button>
+                    <button class="x01-num-btn" data-digit="2">2</button>
+                    <button class="x01-num-btn" data-digit="3">3</button>
+                    <button class="x01-num-btn" data-digit="4">4</button>
+                    <button class="x01-num-btn" data-digit="5">5</button>
+                    <button class="x01-num-btn" data-digit="6">6</button>
+                    <button class="x01-num-btn" data-digit="7">7</button>
+                    <button class="x01-num-btn" data-digit="8">8</button>
+                    <button class="x01-num-btn" data-digit="9">9</button>
+                    <button class="x01-num-btn" data-op="*">×</button>
+                    <button class="x01-num-btn" data-digit="0">0</button>
+                    <button class="x01-num-btn" data-op="+">+</button>
+                </div>
+
+                <div class="quick-col">
+                    <button class="x01-quick-btn" data-quick="81">81</button>
+                    <button class="x01-quick-btn" data-quick="85">85</button>
+                    <button class="x01-quick-btn" data-quick="100">100</button>
+                    <button class="x01-quick-btn" data-quick="140">140</button>
+                    <button class="x01-quick-btn" data-quick="180">180</button>
+                </div>
+            </div>
+
+            <div class="x01-bottom-row">
+                <button class="btn btn--lg btn--miss" id="x01MissBtn">MISS</button>
+                <button class="btn btn--lg btn--bust" id="x01BustBtn">BUST</button>
+                <button class="btn btn--lg btn--success" id="x01EnterBtn" style="display:none;">ENTER</button>
+            </div>
+        </div>
+
+        <!-- Bottom Controls (Target Game — Baseball, Bermuda) -->
+        <div class="controls-area hidden" id="targetGameControls">
+            <div class="target-turn-display">
+                <span class="target-turn-label">This turn:</span>
+                <span class="target-turn-score" id="targetTurnScore">0</span>
+            </div>
+            <div class="target-hit-buttons">
+                <button class="btn btn--lg btn--primary" data-hit="single" id="hitSingleBtn">Single</button>
+                <button class="btn btn--lg btn--primary" data-hit="double" id="hitDoubleBtn">Double</button>
+                <button class="btn btn--lg btn--primary" data-hit="triple" id="hitTripleBtn">Triple</button>
+                <button class="btn btn--lg btn--miss" data-hit="miss" id="targetMissDartBtn" style="display:none;">Miss Dart</button>
+            </div>
+            <div class="target-bottom-row">
+                <button class="btn btn--md btn--undo" id="targetUndoBtn" disabled>UNDO</button>
+                <button class="btn btn--md btn--miss" id="targetClearBtn">CLEAR</button>
+                <button class="btn btn--lg btn--success" id="targetEndTurnBtn">END TURN</button>
+            </div>
+        </div>
+
+        <div class="controls-area tic-controls hidden" id="ticTacToeControls">
+            <div class="tic-pending" id="ticPendingText">Choose Single, Double or Triple, then tap a square.</div>
+            <div class="tic-multiplier-row">
+                <button class="btn btn--lg btn--primary active" data-tic-mult="1">Single · 1 mark</button>
+                <button class="btn btn--lg btn--primary" data-tic-mult="2">Double · 2 marks</button>
+                <button class="btn btn--lg btn--primary" data-tic-mult="3">Triple · 3 marks</button>
+                <button class="btn btn--lg btn--miss" id="ticMissBtn">Miss</button>
+            </div>
+            <div class="tic-bottom-row">
+                <button class="btn btn--md btn--undo" id="ticUndoBtn" disabled>UNDO</button>
+                <button class="btn btn--lg btn--success" id="ticEndTurnBtn">END TURN</button>
+            </div>
+        </div>
+
+        <div class="controls-area double-down-controls hidden" id="doubleDownControls">
+            <div class="double-down-pending" id="doubleDownPending">Record up to three darts, then end the turn.</div>
+            <div class="double-down-bottom-row">
+                <button class="btn btn--md btn--undo" id="doubleDownUndoBtn" disabled>UNDO</button>
+                <button class="btn btn--md btn--miss" id="doubleDownMissBtn">MISS DART</button>
+                <button class="btn btn--lg btn--success" id="doubleDownEndTurnBtn">END TURN</button>
+            </div>
+        </div>
+
+        <div class="controls-area team-cricket-controls hidden" id="teamCricketControls">
+            <div class="team-cricket-pending" id="teamCricketPending"></div>
+            <div class="team-cricket-bottom-row">
+                <button class="btn btn--md btn--undo" id="teamCricketUndoBtn" disabled>UNDO</button>
+                <button class="btn btn--md btn--miss" id="teamCricketMissBtn">MISS TURN</button>
+                <button class="btn btn--lg btn--success" id="teamCricketEnterBtn">ENTER</button>
+            </div>
+        </div>
+    </div>
+    </main>
+
+    <!-- Winner Modal -->
+    <div class="modal" id="winnerModal" role="dialog" aria-modal="true" aria-labelledby="winnerHeading winnerName">
+        <div class="modal-content winner-modal-content">
+            <div class="winner-brand"><span>BlakeOut</span><span>MATCH RESULTS</span></div>
+            <div class="winner-stage">
+                <div class="winner-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 80 80" fill="none" focusable="false">
+                        <circle cx="36" cy="44" r="25"/><circle cx="36" cy="44" r="15"/>
+                        <circle cx="36" cy="44" r="4" class="winner-bull"/>
+                        <path d="M36 44 62 18m-8 1 1-10 10-5-1 12 12-1-5 10-10 1"/>
+                    </svg>
+                </div>
+                <div class="winner-spotlight">
+                    <span class="winner-eyebrow">Winner</span>
+                    <h2 id="winnerHeading">Game shot!</h2>
+                    <div class="winner-name" id="winnerName"></div>
+                </div>
+            </div>
+            <div class="blakeout-message" id="blakeoutMessage" style="display:none;">
+                <strong>BlakeOut finish</strong>
+                <span>Closed with a Double Bull!</span>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn--lg btn--success" id="playAgainBtn">Play again</button>
+                <button class="btn btn--lg btn--primary" id="newGameBtn">New game</button>
+                <button class="btn btn--lg btn--neutral" id="winnerCancelBtn">Undo winning turn</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Menu Modal -->
+    <div class="modal" id="gameMenuModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="gameMenuTitle">
+        <div class="modal-content" style="max-width:350px;">
+            <h2 id="gameMenuTitle">Game Menu</h2>
+            <div style="display:flex;flex-direction:column;gap:var(--space-md);margin-top:var(--space-xl);">
+                <button class="btn btn--lg btn--undo btn--block" id="gameMenuUndoBtn">UNDO Last Action</button>
+                <button class="btn btn--lg btn--primary btn--block" id="gameMenuRedoBtn" style="display:none;">REDO</button>
+                <button class="btn btn--lg btn--neutral btn--block" id="gameMenuResumeBtn">Resume Game</button>
+                <button class="btn btn--lg btn--primary btn--block" id="gameMenuEnd121Btn" style="display:none;">End Game &amp; Show Stats</button>
+                <hr style="border-color:var(--color-border);margin:var(--space-xs) 0;">
+                <button class="btn btn--lg btn--success-dark btn--block" id="gameMenuNewGameBtn">New Game (Same Players)</button>
+                <button class="btn btn--lg btn--neutral btn--block" id="gameMenuVisualBtn">⚙ Customize</button>
+                <button class="btn btn--lg btn--neutral btn--block" id="gameMenuSettingsBtn">Game Setup</button>
+                <button class="btn btn--lg btn--danger btn--block" id="gameMenuExitBtn">Cancel Game</button>
+                <hr style="border-color:var(--color-border);margin:var(--space-xs) 0;">
+                <button class="btn btn--md btn--neutral btn--block" id="gameMenuUpdateBtn">Download Latest Version</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bermuda Triangle face-value picker (used on Doubles/Triples rings) -->
+    <div class="modal" id="bermudaFacePickerModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="bermudaFacePickerTitle">
+        <div class="modal-content" style="max-width:400px;">
+            <h2 id="bermudaFacePickerTitle">Pick the number you hit</h2>
+            <p style="color:var(--color-text-muted);margin-bottom:var(--space-md);" id="bermudaFacePickerHint">Tap the segment your dart landed on. Score is added at the ring's multiplier.</p>
+            <div class="face-picker-grid" id="bermudaFacePickerGrid"></div>
+            <button class="btn btn--md btn--neutral btn--block" id="bermudaFacePickerCancelBtn" style="margin-top:var(--space-md);">Cancel</button>
+        </div>
+    </div>
+
+    <!-- 121 Match Summary Modal -->
+    <div class="modal" id="game121SummaryModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="game121SummaryTitle">
+        <div class="modal-content" style="max-width:520px;">
+            <h2 id="game121SummaryTitle">121 Game Summary</h2>
+            <div id="game121SummaryBody"></div>
+            <div style="display:flex;gap:var(--space-md);margin-top:var(--space-xl);">
+                <button class="btn btn--lg btn--success" id="game121SummaryAgainBtn" style="flex:1;">Play Again</button>
+                <button class="btn btn--lg btn--neutral" id="game121SummaryDoneBtn" style="flex:1;">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Score Keypad Modal for Minnesota Cricket -->
+    <div class="modal" id="scoreKeypadModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="scoreKeypadTitle">
+        <div class="modal-content" style="max-width:400px;">
+            <h2 id="scoreKeypadTitle">Enter Score</h2>
+            <div class="keypad-display" id="keypadDisplay">0</div>
+            <div class="keypad-grid">
+                <button class="x01-num-btn" data-keypad="1">1</button>
+                <button class="x01-num-btn" data-keypad="2">2</button>
+                <button class="x01-num-btn" data-keypad="3">3</button>
+                <button class="x01-num-btn" data-keypad="4">4</button>
+                <button class="x01-num-btn" data-keypad="5">5</button>
+                <button class="x01-num-btn" data-keypad="6">6</button>
+                <button class="x01-num-btn" data-keypad="7">7</button>
+                <button class="x01-num-btn" data-keypad="8">8</button>
+                <button class="x01-num-btn" data-keypad="9">9</button>
+                <button class="btn btn--md btn--danger" data-keypad="CLR">CLR</button>
+                <button class="x01-num-btn" data-keypad="0">0</button>
+                <button class="btn btn--md btn--success" data-keypad="OK">OK</button>
+            </div>
+            <button class="btn btn--md btn--neutral btn--block" id="keypadCancelBtn">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Chicago Game Selection Modal -->
+    <div class="modal" id="chicagoGameModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="chicagoGameTitle">
+        <div class="modal-content" style="max-width:400px;">
+            <h2 id="chicagoGameTitle">Choose Game</h2>
+            <p id="chicagoPlayerPicking" style="color:var(--color-text-muted);margin-bottom:var(--space-xl);"></p>
+            <div style="display:flex;flex-direction:column;gap:var(--space-lg);">
+                <button class="btn btn--lg btn--primary btn--block" id="chicagoCricketBtn" data-chicago="cricket">Cricket</button>
+                <button class="btn btn--lg btn--primary btn--block" id="chicago301Btn" data-chicago="301">301</button>
+                <button class="btn btn--lg btn--primary btn--block" id="chicago501Btn" data-chicago="501">501</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chicago Leg Winner Modal -->
+    <div class="modal" id="chicagoLegModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="chicagoLegTitle chicagoLegWinner">
+        <div class="modal-content winner-modal-content winner-leg-content">
+            <div class="winner-brand"><span>BlakeOut</span><span>CHICAGO / RESULTS</span></div>
+            <h2 id="chicagoLegTitle">Leg Complete!</h2>
+            <div class="winner-name" id="chicagoLegWinner"></div>
+            <div id="chicagoMatchScore" class="winner-scoreline"></div>
+            <button class="btn btn--lg btn--success" id="chicagoContinueBtn">Continue</button>
+        </div>
+    </div>
+
+    <!-- Unified Settings — themes, wallpaper, UI scale. Opened from the
+         setup header gear and from Game Menu → Visual Settings. -->
+    <div class="modal" id="settingsModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+        <div class="modal-content settings-modal-content">
+            <h2 id="settingsModalTitle">Customize</h2>
+            <div class="settings-section appearance-panel">
+                <div class="settings-section-label" id="appearanceThemeLabel">App theme</div>
+                <p class="appearance-hint">Choose one look for the whole app. Changes apply immediately.</p>
+                <div class="theme-picker" id="themePicker" role="group" aria-labelledby="appearanceThemeLabel"></div>
+                <details class="appearance-details">
+                    <summary>Screen-by-screen overrides</summary>
+                    <p class="appearance-hint">Keep the app theme everywhere, or change colors or layout on just one screen. Choose “Follow app theme” to undo an override.</p>
+                    <div id="appearanceAreas" class="appearance-areas"></div>
+                </details>
+                <details class="appearance-details">
+                    <summary>My theme presets</summary>
+                    <p class="appearance-hint">Presets save colors, layouts, Cricket marks and wallpaper on this device. Each preset keeps its own wallpaper photo on this device.</p>
+                    <div class="appearance-preset-controls">
+                        <label for="appearancePresetName">New preset name</label>
+                        <div class="appearance-preset-row">
+                            <input id="appearancePresetName" type="text" maxlength="36" autocomplete="off" placeholder="League night">
+                            <button class="btn btn--md btn--neutral" type="button" id="appearancePresetSave" disabled>Save new</button>
+                        </div>
+                        <label for="appearancePresetList">Saved presets</label>
+                        <select id="appearancePresetList"></select>
+                        <div class="appearance-preset-row">
+                            <button class="btn btn--md btn--neutral" type="button" id="appearancePresetLoad" disabled>Apply preset</button>
+                            <button class="btn btn--md btn--neutral" type="button" id="appearancePresetUpdate" disabled>Update preset</button>
+                            <button class="btn btn--md btn--neutral" type="button" id="appearancePresetDelete" disabled>Delete preset</button>
+                        </div>
+                    </div>
+                </details>
+                <p class="appearance-status" id="appearanceStatus" role="status"></p>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-section-label">Wallpaper</div>
+                <div class="wallpaper-grid" id="wallpaperChoices"></div>
+                <label class="btn btn--md btn--neutral wallpaper-upload-btn">
+                    Upload your own…
+                    <input type="file" id="wallpaperUpload" accept="image/*" style="display:none;">
+                </label>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-section-label">Scoreboard layout</div>
+                <p class="appearance-hint" id="scoreboardLayoutHelp">Changes the X01 and Cricket scoring screen only, not your menu or app theme.</p>
+                <div class="score-skin-row" id="scoreSkinChoices" aria-label="X01 and Cricket scoreboard layout" aria-describedby="scoreboardLayoutHelp"></div>
+            </div>
+
+            <div class="settings-section">
+                <label class="settings-section-label" for="cricketMarkColor">Cricket mark color</label>
+                <select id="cricketMarkColor" aria-describedby="cricketMarkColorHelp" style="min-height:44px;width:100%;">
+                    <option value="theme">Follow theme</option>
+                    <option value="white">White</option>
+                    <option value="blue">Blue</option>
+                    <option value="red">Red</option>
+                    <option value="yellow">Yellow</option>
+                    <option value="green">Green</option>
+                    <option value="purple">Purple</option>
+                </select>
+                <p id="cricketMarkColorHelp">Changes slash, X and circle marks. In DC, a dashed outline distinguishes pending marks. Brisket tattoo artwork has its own colors.</p>
+            </div>
+
+            <div class="settings-section">
+                <label class="settings-section-label" for="uiScale">UI Scale</label>
+                <div class="ui-scale-row">
+                    <input type="range" id="uiScale" min="0.7" max="1.5" step="0.1" value="1.0">
+                    <span id="uiScaleValue">1.0x</span>
+                </div>
+            </div>
+
+            <button class="btn btn--lg btn--success btn--block" id="settingsCloseBtn" style="margin-top:var(--space-lg);">Done</button>
+        </div>
+    </div>
+
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
