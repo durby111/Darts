@@ -97,7 +97,7 @@ function home(){
  return `<section class="hero">${art()}<div class="heroText ${d.label.length>7?'long':''}"><small>${icon('bolt',true)}${s?'Match in progress':db.last?'Play again':'Quick start'}</small><h1>${esc(d.label)}</h1><div class="sub">${s?s.g.players.map(p=>esc(p.name)+' '+p.score).join(' · '):`${q.teams?'2 teams':q.players.length+' player'+(q.players.length===1?'':'s')} &nbsp; / &nbsp; ${d.engine==='x01'?q.finish.replaceAll('-',' '):esc(d.sub)}`}</div><div class="row">${btn(s?'resume':'quick',icon('start',true)+(s?'Resume':'Start match'),'dark')}${btn(s?'sessions':'custom',s?'All matches':'Customize','outline')}</div></div></section>
  <div class="split library"><h2>Games</h2><label class="search">${icon('search')}<input type="search" placeholder="Find a game" aria-label="Find a game" id="query" value="${esc(query)}"></label></div>
  <div class="filters">${['All','X01','Cricket','Target','Party','Favorites','Saved'].map(x=>btn('filter:'+x,(x==='Favorites'?icon('heart'):'')+x,on(x===tab))).join('')}</div>
- <div class="catalog" id="catalog">${catalog()}</div>`
+ <div class="catalog" id="catalog">${catalog()}</div><footer class="tip-footer"><a href="https://venmo.com/u/Durby111" target="_blank" rel="noopener noreferrer">Venmo @Durby111</a></footer>`
 }
 const first=['501','cricket','301','brisket','minnesota','cutthroat','chicago','121','teamcricket','shanghai','tictactoe','baseball']
 function catalog(){
