@@ -1,3 +1,4 @@
+import { celebrateTurn, celebrateHighlight } from './score-celebrations.mjs';
 import { activeBot, recordPracticeTurn } from './botblake-engine.js';
 /* ============================================
    Cricket Module
@@ -690,6 +691,8 @@ export function cricketConfirm() {
             updateCricketDisplay();
             if (game.minnesotaPlaces?.phase === 'playing') {
                 settlePlaces();
+                const rank = game.minnesotaPlaces.order.indexOf(game.players.indexOf(player)) + 1;
+                if (rank > 1) celebrateHighlight(rank === 2 ? 'SECOND PLACE' : 'THIRD PLACE', player.name);
                 saveActiveGame(); clearCooldown(); updateCricketDisplay();
             } else {
                 showWinner(player.name, isBlakeout);
@@ -710,6 +713,7 @@ export function cricketConfirm() {
         return;
     }
     recordTurn({ points: turnPoints(), darts: actualDarts, marks: scoringMarks });
+    const committedDarts = game.pendingDarts.filter(dart => dart.target !== 'MISS');
 
     // Save lastTurnMarks for the grey indicators
     player.lastTurnMarks = lastTurnMarks;
@@ -735,6 +739,7 @@ export function cricketConfirm() {
     rerollWildcardTargets();
     if (finishQuickieAtLimit()) return;
 
+    celebrateTurn(0, { darts: committedDarts });
     saveActiveGame();
     updateCricketDisplay();
     updateUndoRedoButtons();

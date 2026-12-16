@@ -1,3 +1,4 @@
+import { celebrateWinner } from './score-celebrations.mjs';
 /* ============================================
    Chicago Mode
    Best of 3 legs, alternating game picker
@@ -110,16 +111,16 @@ function handleChicagoLegWin(winnerIndex) {
 
     game.chicago.lastLegWinnerIndex = winnerIndex;
     saveActiveGame();
-    showChicagoLegResult(winnerIndex);
+    showChicagoLegResult(winnerIndex, true);
 }
 
-function showChicagoLegResult(winnerIndex) {
+function showChicagoLegResult(winnerIndex, isNew = false) {
     const winner = game.players[winnerIndex];
     // Check if match is won (2 leg wins) — only reachable with 2 players,
     // since with 3+ players a single player rarely gets 2 of 3 legs.
     const maxWins = Math.max(...game.chicago.legWins);
     if (maxWins >= 2) {
-        showWinner(winner.name, false, true);
+        showWinner(winner.name, false, true, winnerIndex, isNew);
         return;
     }
 
@@ -130,7 +131,7 @@ function showChicagoLegResult(winnerIndex) {
         game.players.forEach((p, i) => {
             if (game.chicago.legWins[i] === maxWins) leaders.push(p.name);
         });
-        showWinner(leaders.join(' & '), false, true);
+        showWinner(leaders.join(' & '), false, true, winnerIndex, isNew);
         return;
     }
 
@@ -142,6 +143,7 @@ function showChicagoLegResult(winnerIndex) {
     document.getElementById('chicagoMatchScore').textContent = scoreDisplay;
 
     showModal('chicagoLegModal');
+    if (isNew) celebrateWinner(winner.name, { leg: true });
 }
 
 function continueChicago() {

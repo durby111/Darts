@@ -1,3 +1,4 @@
+import { celebrateWinner, celebrateTurn } from './score-celebrations.mjs';
 /* ============================================
    Shared UI Helpers
    Modals, SVG marks, display helpers
@@ -332,7 +333,8 @@ function applyWinnerNameScale(el, text) {
 }
 
 export function showWinner(name, isBlakeout = false, isChicagoMatchWin = false,
-    winnerIndex = recordingSession() ? game.currentPlayer : game.players.findIndex(p => p.name === name)) {
+    winnerIndex = recordingSession() ? game.currentPlayer : game.players.findIndex(p => p.name === name),
+    animate = true, checkout = null) {
     if (!isChicagoMatchWin) {
         document.dispatchEvent(new CustomEvent('scorerLegWon', { detail: { winnerIndex } }));
     }
@@ -362,6 +364,10 @@ export function showWinner(name, isBlakeout = false, isChicagoMatchWin = false,
     }
 
     showModal('winnerModal');
+    if (animate) {
+        if (checkout !== null) celebrateTurn(checkout, { checkout: true, numeric: true });
+        else celebrateWinner(name, { blake: isBlakeout });
+    }
     document.dispatchEvent(new CustomEvent('scorerWinnerShown'));
 }
 

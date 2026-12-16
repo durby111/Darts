@@ -1,3 +1,4 @@
+import { celebrateTurn } from './score-celebrations.mjs';
 /* ============================================
    Team Cricket / 400
 
@@ -230,6 +231,7 @@ function commitTurn() {
     const memberIndex = activeMemberIndex();
     const marks = game.teamCricket.memberMarks[teamIndex][memberIndex];
     const points = pendingPoints();
+    const committedDarts = game.pendingDarts;
     game.pendingDarts.forEach(dart => {
         marks[dart.target] = Math.min(3, marks[dart.target] + dart.multiplier);
     });
@@ -250,6 +252,7 @@ function commitTurn() {
         return;
     }
 
+    celebrateTurn(0, { darts: committedDarts });
     advanceRotation(teamIndex);
     game.currentPlayer = 1 - teamIndex;
     if (game.currentPlayer === 0) game.completedRounds++;

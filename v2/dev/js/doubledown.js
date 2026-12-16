@@ -1,3 +1,4 @@
+import { celebrateTurn } from './score-celebrations.mjs';
 /* ============================================
    Double Down Cricket
 
@@ -219,6 +220,7 @@ function recordMiss() {
 function commitTurn() {
     saveGameState();
     const progress = game.doubleDown.progress[game.currentPlayer];
+    const committedDarts = game.pendingDarts;
     let won = false;
     game.pendingDarts.forEach(dart => {
         if (dart.miss) return;
@@ -246,6 +248,7 @@ function commitTurn() {
     }
 
     if (game.teamMode) advanceRotation(game.currentPlayer);
+    celebrateTurn(0, { darts: committedDarts });
     game.currentPlayer = (game.currentPlayer + 1) % game.players.length;
     if (game.currentPlayer === 0) game.completedRounds++;
     saveActiveGame();

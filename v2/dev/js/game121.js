@@ -1,3 +1,4 @@
+import { celebrateTurn, celebrateWinner } from './score-celebrations.mjs';
 /* ============================================
    121 Game Mode
 
@@ -75,6 +76,7 @@ export function handle121LegEnd(won, checkoutScore = 0) {
         return;
     }
 
+    if (won) celebrateTurn(checkoutScore, { checkout: true, numeric: true });
     g121.currentLeg++;
     g121.dartsThrown = 0;
     game.players.forEach(p => {
@@ -121,6 +123,8 @@ function show121MatchSummary() {
     appendLeaderboardSection(body, records);
 
     showModal('game121SummaryModal');
+    const top = Math.max(...g121.legsWon);
+    if (top > 0) celebrateWinner(game.players.filter((_, i) => g121.legsWon[i] === top).map(p => p.name).join(' & '));
 }
 
 function renderSummaryHtml() {

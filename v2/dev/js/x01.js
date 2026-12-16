@@ -1,3 +1,4 @@
+import { celebrateTurn } from './score-celebrations.mjs';
 import { recordPracticeTurn } from './botblake-engine.js';
 /* ============================================
     X01 Games + round-based total-score entry (Count Up)
@@ -407,6 +408,7 @@ function x01Bust() {
 }
 
 function submitCountUpScore(score, opts, player, thrower) {
+    celebrateTurn(score, { numeric: true, dartCount: opts.dartCount, miss: opts.miss });
     player.score += score;
     player.history.push(makeHistoryEntry(score, false, thrower, !!opts.miss));
 
@@ -463,6 +465,11 @@ function submitGotchaScore(score, opts, player, thrower) {
         ...(bombed.length ? { bombed } : {})
     });
 
+    if (!overshoot && finalScore !== target) {
+        celebrateTurn(score, { numeric: true, dartCount: opts.dartCount, miss: opts.miss,
+            highlight: bombed.length ? 'reset' : undefined });
+    }
+
     if (finalScore === target) {
         clearInput();
         saveActiveGame();
@@ -482,6 +489,7 @@ function submitGotchaScore(score, opts, player, thrower) {
 }
 
 function submitSharkTankScore(score, opts, player, thrower) {
+    celebrateTurn(score, { numeric: true, dartCount: opts.dartCount, miss: opts.miss });
     const shark = game.sharkTank;
     const playerIndex = game.currentPlayer;
     shark.roundScores[playerIndex] = score;
@@ -608,6 +616,7 @@ function submitScore(opts = {}) {
     const thrower = activeThrowerName();
     const player = game.players[game.currentPlayer];
 
+    opts = { ...opts, dartCount: actualDarts ?? 3 };
     if (isCountUpGame()) {
         submitCountUpScore(score, opts, player, thrower);
         return;
@@ -681,9 +690,11 @@ function submitScore(opts = {}) {
             return;
         }
         saveActiveGame();
-        showWinner(player.name);
+        showWinner(player.name, false, false, game.currentPlayer, true, score);
         return;
     }
+
+    celebrateTurn(score, { numeric: true, dartCount: actualDarts ?? 3, miss: opts.miss });
 
     // 121 game: check if darts ran out
     if (game.game121 && game.game121.dartsThrown >= game.game121.dartsPerLeg) {

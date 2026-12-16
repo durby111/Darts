@@ -1,3 +1,4 @@
+import { initCelebrations } from './score-celebrations.mjs';
 import { initBotBlake } from './botblake.js';
 /* ============================================
    App Entry Point
@@ -100,6 +101,7 @@ let keypadInput = '';
 let keypadTarget = '';
 
 function initKeypadControls() {
+    initCelebrations();
     const showKeypad = () => {
         document.getElementById('scoreKeypadTitle').textContent = `Score for ${keypadTarget}${recordingSession() ? (keypadTarget === 'Bed' ? ' (3 darts)' : ' (1 dart)') : ''}`;
         document.getElementById('keypadDisplay').textContent = keypadInput || '0';

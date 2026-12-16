@@ -1,3 +1,4 @@
+import { celebrateTurn } from './score-celebrations.mjs';
 /* ============================================
    Tic Tac Toe Darts
 
@@ -158,10 +159,12 @@ function commitTurn() {
     saveGameState();
     const playerIndex = game.currentPlayer;
     const claimed = [];
+    const committedDarts = [];
     game.pendingDarts.forEach(dart => {
         if (dart.miss) return;
         const cell = game.ticTacToe.cells[dart.cellIndex];
         if (cell.owner != null) return;
+        committedDarts.push({ ...dart, target: cell.target });
         cell.marks[playerIndex] = Math.min(4, cell.marks[playerIndex] + dart.multiplier);
         if (cell.marks[playerIndex] >= 4) {
             cell.owner = playerIndex;
@@ -191,6 +194,7 @@ function commitTurn() {
         return;
     }
 
+    celebrateTurn(0, { darts: committedDarts });
     game.currentPlayer = 1 - game.currentPlayer;
     if (game.currentPlayer === 0) game.completedRounds++;
     selectedMultiplier = 1;

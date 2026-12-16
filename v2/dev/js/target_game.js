@@ -1,3 +1,4 @@
+import { celebrateTurn, celebrateHighlight } from './score-celebrations.mjs';
 /* ============================================
    Target Game UI Controller
    Shared front-end for Baseball + Bermuda Triangle.
@@ -129,9 +130,9 @@ function clearTurn() {
 
 function dartsUsed() { return turnHits.length; }
 
-function recordHit(kind, points) {
+function recordHit(kind, points, face) {
     if (dartsUsed() >= DARTS_PER_TURN) return;
-    turnHits.push({ kind, points });
+    turnHits.push({ kind, points, face });
     refresh();
 }
 
@@ -199,6 +200,8 @@ function endTurn() {
     const total = turnTotal();
     const anyHit = turnHits.length > 0;
     const hits = turnHits.slice();
+    const target = currentTarget();
+    const mode = game.type;
     const throwingSide = game.currentPlayer;
     const thrower = game.teamMode ? currentThrower(throwingSide) : null;
     let result = { matchOver: false };
@@ -228,6 +231,15 @@ function endTurn() {
     clearTurn();
     saveActiveGame();
     if (result.matchOver) return;
+    // Use the face saved by the Bermuda ring picker, or the pre-turn target.
+    // Do not convert golf strokes, marks, or Robin Hood bull points into X01 totals.
+    const darts = hits.map(hit => ({
+        ...hit, miss: hit.kind === 'miss',
+        target: hit.face ?? (typeof target === 'object' ? target?.value : target)
+    }));
+    if (mode === 'golf' && hits.some(hit => hit.kind === 'triple')) celebrateHighlight('BEST BED', 'TRIPLE');
+    else if (mode === 'robinhood' && total > 0) celebrateHighlight('BULLSEYE', String(total));
+    else celebrateTurn(total, { darts, mode, numeric: mode === 'bermuda' || mode === 'shanghai' });
     if (onChange) onChange();
 }
 
@@ -259,7 +271,7 @@ function chooseFaceValue(face) {
     }
     const points = pointsForBermudaNumber(pendingFaceTarget, 'single', face);
     const kindLabel = pendingFaceTarget.value === 'D' ? 'double' : 'triple';
-    recordHit(kindLabel, points);
+    recordHit(kindLabel, points, face);
     pendingFaceTarget = null;
     hideModal('bermudaFacePickerModal');
 }

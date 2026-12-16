@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blakeout-public-v2-20261213';
+const CACHE_NAME = 'blakeout-public-v2-20261215-celebrations';
 const APP_SCOPE_PATH = new URL('./', self.location.href).pathname;
 const IS_DEV_SCOPE = APP_SCOPE_PATH.endsWith('/dev/');
 const NESTED_DEV_PATH = new URL('./dev/', self.location.href).pathname;
@@ -13,6 +13,19 @@ function isOwnPath(url) {
 }
 
 const ASSETS = [
+    './js/score-celebrations.mjs',
+    './js/score-impact.mjs',
+    './js/impact/blank.webp',
+    './js/impact/emerald.webp',
+    './js/impact/first.webp',
+    './js/impact/flight0.webp',
+    './js/impact/flight1.webp',
+    './js/impact/flight2.webp',
+    './js/impact/focus.webp',
+    './js/impact/green.webp',
+    './js/impact/one.webp',
+    './js/impact/pair.webp',
+    './js/impact/three.webp',
     './blakeout-version-picker.css?v=3',
     './js/appearance-profile.js',
     './css/appearance-profile.css',
