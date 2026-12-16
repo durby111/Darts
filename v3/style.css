@@ -111,8 +111,15 @@ body[data-day=true]{--winText:#00652d;--lossText:#b31823}
 .mapCanvas button.complete{border-color:var(--muted)}
 @media(max-width:520px){dialog:has(.seriesRows){padding:16px;gap:12px}dialog:has(.seriesRows) h2{font-size:1.85rem}.seriesRows{gap:9px}.legChoice{padding:7px}.confirmEntry button{padding-inline:8px}}
 .duel{width:min(100%,820px);margin:auto;--aim:clamp(154px,45%,300px)}
-.duel .scoreboard,.duelRow{display:grid;grid-template-columns:1fr var(--aim) 1fr;gap:0}
-.duel .score:nth-child(2){grid-column:3}
+.duel .scoreboard,.duelRow{display:grid;grid-template-columns:minmax(0,1fr) var(--aim) repeat(var(--right-count,1),minmax(0,1fr));column-gap:0;row-gap:0}
+.duel .score{grid-column:var(--score-col);grid-row:1;min-width:0}
+.duel.cricketMulti{--aim:clamp(142px,39%,260px)}
+.duel.cricketMulti .score strong{font-size:clamp(1.42rem,5vw,3.5rem)}
+.duel.cricketMulti .score span{font-size:.76rem}
+.duel.cricketMulti .score b{font-size:.84rem}
+.duelRow .wing,.duelRow .hitSet{min-width:0}
+.duelRow .wing span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.duel .targetHeading{font-weight:bold}
 .duelInfo{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;text-align:center}
 .duelInfo .row{gap:5px}
 .duelInfo .mini{min-height:44px;padding:6px 9px}
