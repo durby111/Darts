@@ -217,6 +217,8 @@ function boardMark(n,together=false){
  const symbol=count===3&&together?'<circle cx="23" cy="23" r="19.5" stroke-width="5.6"/>':['<circle cx="23" cy="23" r="3" fill="currentColor" stroke="none" opacity=".55"/>','<path d="M10 36 36 10"/>','<path d="M10 36 36 10M10 10 36 36"/>','<circle cx="23" cy="23" r="19.5" stroke-width="4.6"/><path d="M13 33 33 13M13 13 33 33" stroke-width="4.6"/>'][count]
  return `<svg class="boardMark" role="img" aria-label="${count} mark${count===1?'':'s'}${count===3?(together?' · closed in one turn':' · closed'):''}" viewBox="0 0 46 46" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round">${symbol}</svg>`
 }
+const cricketBoardSizes=[['standard','Standard'],['large','Large'],['fill','Fill screen']]
+const cricketBoardSize=()=>cricketBoardSizes.some(([key])=>key===db.pref.cricketBoardSize)?db.pref.cricketBoardSize:'standard'
 function cricket(){
  const team=g.teamCricket,targets=team?team.targets:g.cricketTargets
  function side(i,n){if(team)return g.teams[i].members.map((m,j)=>n?boardMark(R.teamcricket.effectiveMarks(i,j,n),closedTogether(g,i,n,j)):`<span title="${esc(m.name)}">${esc(shortName(m.name))}</span>`).join('')
@@ -229,7 +231,7 @@ function cricket(){
  }
  const row=(center,n)=>`<div class="duelRow ${n?'':'memberNames'}">${wing(0,n)}${center}${g.players.slice(1).map((_,j)=>wing(j+1,n)).join('')}</div>`
  const heads=row('<span class="targetHeading">Target</span>')
- return `<div class="cricket duelBoard">${heads}${targets.map(n=>row(`<div class="hitSet">${hits(n)}</div>`,n)).join('')}</div>`
+ return `<div class="cricket duelBoard" style="--target-rows:${targets.length}">${heads}${targets.map(n=>row(`<div class="hitSet">${hits(n)}</div>`,n)).join('')}</div>`
 }
 function specials(){
  let full=darts()>=3,mult=choices('Multiplier','mult',[[1,'Single'],[2,'Double'],[3,'Triple']],g.mult)
@@ -281,7 +283,7 @@ function match(){
  const top=`<div class="split matchtop"><h2>${g.chicago?'Chicago / ':''}${esc(def(g.type).label)}</h2><div class="row">${btn('rules','Rules','mini')}${btn('log','Turns','mini')}${menuButton()}</div></div>`
  if(g.teamCricket||R.engine()==='cricket'){
   const middle=`<div class="duelInfo"><b>${esc(round())}</b><span class="muted">${g.cfg.cut?'Cutthroat':g.cfg.best>1?'Best of '+g.cfg.best:'Cricket'}</span><div class="row">${btn('undo','Undo','mini',dis(!session.past.length))}${btn('redo','Redo','mini',dis(!session.future.length))}</div><span class="muted">${last?esc(last.text):'First turn'}</span></div>`
-  return `<div class="duel${g.players.length>2?' cricketMulti':''}" style="--right-count:${Math.max(1,g.players.length-1)}">${top}${scoreBoard(middle,true)}<div class="box controls">${inputArea()}</div><div class="desktoplog"><small>Recent turns</small>${historyLines(g.log,4)}</div></div>`
+  return `<div class="duel${g.players.length>2?' cricketMulti':''}" data-board-size="${cricketBoardSize()}" style="--right-count:${Math.max(1,g.players.length-1)}">${top}${scoreBoard(middle,true)}<div class="box controls">${inputArea()}</div><div class="desktoplog"><small>Recent turns</small>${historyLines(g.log,4)}</div></div>`
  }
  return `${top}<div class="playgrid"><div class="stack side">${scoreBoard()}<div class="split"><b>${esc(round())}</b><span class="muted">${g.game121?'Leg '+g.game121.currentLeg:g.cfg.cut?'Cutthroat':g.event||g.cfg.best>1?'Best of '+g.cfg.best:esc(R.currentThrower().name)}</span></div>
  <div class="split">${btn('undo',icon('undo')+'Undo','mini',dis(!session.past.length))}${btn('redo','Redo','mini',dis(!session.future.length))}${x01?'':`<span class="muted last">${last?`${esc(last.name)} · ${esc(last.text)} ${esc(last.note)}`:'First turn'}</span>`}</div>
@@ -317,6 +319,7 @@ function settings(){
  <label class="depthOption"><span>Scoring sounds<span class="muted">Short arcade cues with a dartboard strike. Works independently of the visuals.</span></span><input type="checkbox" data-field="sounds" aria-label="Scoring sounds" ${db.sounds===true?'checked':''}></label>
  <div class="row">${select('sample','max',[['triple','Triple / 85–99'],['ton','100–139'],['high','140–179'],['max','180'],['out','Checkout']],'Sound preview')}${btn('previewCue','Try sound','compact',dis(db.sounds!==true))}</div>
  ${select('scale',p.scale,[[95,'Compact'],[100,'Standard'],[110,'Large'],[120,'Extra large']],'Text size')}
+ <div class="stack cricketSizeSetting">${select('cricketBoardSize',cricketBoardSize(),cricketBoardSizes,'Cricket board size')}<small class="muted">Large and Fill screen make scores, marks and buttons bigger on roomy screens. Smaller screens keep the compact layout.</small></div>
  ${select('texture',p.texture||'',[['','Solid'],['grid','Grid'],['dots','Dots']],'Backdrop')}
  <label>Wallpaper photo<input type="file" accept="image/png,image/jpeg,image/webp" id="photo"></label>${p.photo?btn('nophoto','Remove photo'):''}
  </section><section class="box stack"><h2>My presets</h2><div class="row">${input('look','','Preset name')}${btn('savelook','Save','primary')}</div>${db.looks.map((x,i)=>`<div class="line">${btn('look:'+i,esc(x.name),'grow')}${ib('delLook:'+i,'trash','Remove preset')}</div>`).join('')}
@@ -706,7 +709,7 @@ function field(e){
  cfg[k]=['length','best','sets','start','penalty','darts'].includes(k)&&v!=='infinite'?+v:v
  if(k==='cut'&&v&&cfg.players.length===1)cfg.players.push(guest(2))
  if(!['cut','coop'].includes(k))return
- }else if(page==='Settings'&&['scale','texture','accent','mark'].includes(k)){db.pref[k]=v;if(k==='texture')delete db.pref.photo;save()}
+ }else if(page==='Settings'&&['scale','texture','accent','mark','cricketBoardSize'].includes(k)){db.pref[k]=v;if(k==='texture')delete db.pref.photo;save()}
  else if(page==='Event'&&a!==undefined){
  if(t.status==='registration'){
   return updateRegistration()
