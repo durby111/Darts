@@ -397,7 +397,7 @@ function x01Bust() {
 
     if (game.teamMode) advanceRotation(game.currentPlayer);
     game.currentPlayer = (game.currentPlayer + 1) % game.players.length;
-    if (game.currentPlayer === 0) {
+    if (game.currentPlayer === (game.chicago?.starter ?? 0)) {
         game.completedRounds++;
     }
     clearInput();
@@ -651,7 +651,7 @@ function submitScore(opts = {}) {
         clearInput();
         if (game.teamMode) advanceRotation(game.currentPlayer);
         game.currentPlayer = (game.currentPlayer + 1) % game.players.length;
-        if (game.currentPlayer === 0) game.completedRounds++;
+        if (game.currentPlayer === (game.chicago?.starter ?? 0)) game.completedRounds++;
         saveActiveGame();
         updateX01Display();
         updateUndoRedoButtons();
@@ -693,7 +693,7 @@ function submitScore(opts = {}) {
     clearInput();
     if (game.teamMode) advanceRotation(game.currentPlayer);
     game.currentPlayer = (game.currentPlayer + 1) % game.players.length;
-    if (game.currentPlayer === 0) game.completedRounds++;
+    if (game.currentPlayer === (game.chicago?.starter ?? 0)) game.completedRounds++;
 
     saveActiveGame();
     updateX01Display();

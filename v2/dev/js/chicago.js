@@ -33,6 +33,11 @@ export function showChicagoGameSelection() {
 
     document.getElementById('chicagoGameTitle').textContent = `Leg ${game.chicago.currentLeg} - Choose Game`;
     document.getElementById('chicagoPlayerPicking').textContent = `${playerName}'s pick`;
+    const starter = document.getElementById('chicagoStarter');
+    if (starter) {
+        document.getElementById('chicagoStarterField').hidden = game.chicago.currentLeg === 1;
+        starter.replaceChildren(...game.players.map((player, index) => new Option(player.name, index)));
+    }
 
     document.getElementById('chicagoCricketBtn').style.display = remaining.includes('cricket') ? 'block' : 'none';
     document.getElementById('chicago301Btn').style.display = remaining.includes('301') ? 'block' : 'none';
@@ -61,6 +66,9 @@ function selectChicagoGame(selectedGame) {
     game.chicago.gamesPlayed.push(selectedGame);
     game.chicago.currentGameType = selectedGame;
 
+    const starter = Number(document.getElementById('chicagoStarter')?.value);
+    game.chicago.starter = game.chicago.currentLeg > 1 && Number.isInteger(starter)
+        && starter >= 0 && starter < game.players.length ? starter : 0;
     initChicagoLeg(selectedGame);
 }
 
@@ -80,7 +88,7 @@ function initChicagoLeg(gameType) {
         }
     });
 
-    game.currentPlayer = 0;
+    game.currentPlayer = game.chicago.starter;
     game.completedRounds = 0;
     game.pendingDarts = [];
     game.currentInput = '';

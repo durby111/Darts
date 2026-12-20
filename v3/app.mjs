@@ -5,7 +5,7 @@ import * as E from './entry.mjs'
 import {mountMap} from './map.mjs?v=5'
 import {layout} from './diagram.mjs?v=5'
 import {tagFlags} from './tags.mjs'
-import * as R from './rules.mjs'
+import * as R from './rules.mjs?v=chicago-starter'
 import * as B from './bracket.mjs?v=5'
 import * as Bot from './bot.mjs'
 import {games} from './games.mjs'
@@ -277,7 +277,7 @@ function recentX01(){
 function match(){
  R.use(g)
  if(g.result)return result()
- if(g.type==='chicago')return `<div class="finish stack">${heading('Choose a leg','Chicago · '+g.leg,menuButton())}${scoreBoard()}<b>${esc(g.players[g.chicago.picker].name)} picks</b>${g.chicago.left.map(k=>btn('choose:'+k,def(k).label)).join('')}</div>`
+ if(g.type==='chicago')return `<div class="finish stack">${heading('Choose a leg','Chicago · '+g.leg,menuButton())}${scoreBoard()}<b>${esc(g.players[g.chicago.picker].name)} picks</b>${g.leg>1?select('chicagoStarter',0,g.players.map((p,i)=>[i,p.name]),'Who throws first?'):''}${g.chicago.left.map(k=>btn('choose:'+k,def(k).label)).join('')}</div>`
  let last=g.log.at(-1)
  const x01=R.engine()==='x01'&&!g.game121
  const top=`<div class="split matchtop"><h2>${g.chicago?'Chicago / ':''}${esc(def(g.type).label)}</h2><div class="row">${btn('rules','Rules','mini')}${btn('log','Turns','mini')}${menuButton()}</div></div>`
@@ -752,7 +752,7 @@ function play(a,k,j){
  return nav('Event')
  }else if(a==='nextleg'&&g.result?.more)action(()=>g=R.start(g.cfg,g))
  else if(a==='places')action(()=>R.places(),true)
- else if(a==='choose')action(()=>R.begin(k))
+ else if(a==='choose'&&g.type==='chicago')action(()=>R.begin(k,g.leg>1?+val('chicagoStarter'):0))
  else if(a==='log')return modal('Turn history',historyLines(g.log))
  else if(a==='pause')return matchMenu()
  else if(a==='rules')return modal(def(g.type).label,rulesText(def(g.type))+(g.teamMode?g.teams.map(t=>'<p>'+esc(t.name)+' · '+t.members.map(p=>esc(p.name)).join(', ')+'</p>').join(''):'')+(g.cfg.variant?`<b>Variant · ${esc(variants[g.type]?.find(v=>v[0]===g.cfg.variant)?.[1]||g.cfg.variant)}</b>`:'')+(numMode()&&R.engine()!=='score'?'<p>Confirm the opening and finish at the board. Use Bust if the last dart was invalid. Enter the actual number of darts for accurate averages.</p>':''))

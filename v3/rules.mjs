@@ -387,7 +387,7 @@ export function cricketConfirm() {
     if (game.teamMode) advanceRotation(game.currentPlayer);
     const nextPlayer = nextActivePlayer();
     game.players[nextPlayer].lastTurnMarks = null;
-    if (nextPlayer <= game.currentPlayer) {
+    if (game.chicago ? nextPlayer === (game.chicago.starter ?? 0) : nextPlayer <= game.currentPlayer) {
         game.completedRounds++;
     }
     game.currentPlayer = nextPlayer;
@@ -1330,8 +1330,13 @@ function start(cfg,prev){
  begin(type)
  return root
 }
-function begin(type){
- if(game.chicago)game.chicago.left=game.chicago.left.filter(k=>k!==type)
+function begin(type,starter=0){
+ if(game.chicago){
+ if(game.type!=='chicago'||!game.chicago.left.includes(type))return
+ game.chicago.left=game.chicago.left.filter(k=>k!==type)
+ game.chicago.starter=Number.isInteger(starter)&&starter>=0&&starter<game.players.length?starter:0
+ game.currentPlayer=game.chicago.starter
+ }
  game.type=type
  if(engine()==='cricket'){
  const data=initCricket(type,game.cfg.bull,{start:game.cfg.start,bull:game.cfg.bull})
@@ -1377,7 +1382,7 @@ function numeric(score,bust,miss){
  if(!p.score)return showWinner(p.name)
  if(g.teamMode)advanceRotation(i)
  g.currentPlayer=(i+1)%g.players.length
- if(!g.currentPlayer)g.completedRounds++
+ if(g.currentPlayer===(g.chicago?.starter??0))g.completedRounds++
 }
 function submit({score=0,bust=false,miss=false}={}){
  const g=game,i=g.currentPlayer,p=g.players[i],before=p.score,name=currentThrower().name,d=g.pendingDarts,kind=engine(),leg=g.game121?.currentLeg||g.leg

@@ -723,8 +723,8 @@ export function cricketConfirm() {
     // Clear next player's lastTurnMarks
     game.players[nextPlayer].lastTurnMarks = null;
 
-    // Increment round when back to player 0
-    if (nextPlayer <= game.currentPlayer) {
+    // In Chicago, a full round ends when its chosen starter is up again.
+    if (game.chicago ? nextPlayer === (game.chicago.starter ?? 0) : nextPlayer <= game.currentPlayer) {
         game.completedRounds++;
     }
 
@@ -771,8 +771,8 @@ export function cricketMiss() {
     // Clear next player's lastTurnMarks
     game.players[nextPlayer].lastTurnMarks = null;
 
-    // Increment round when back to player 0
-    if (nextPlayer <= game.currentPlayer) {
+    // In Chicago, a full round ends when its chosen starter is up again.
+    if (game.chicago ? nextPlayer === (game.chicago.starter ?? 0) : nextPlayer <= game.currentPlayer) {
         game.completedRounds++;
     }
 
