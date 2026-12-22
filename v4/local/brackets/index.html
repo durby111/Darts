@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="night" data-colors="board">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#121413">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Tournaments, BlakeOut Darts</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png">
+    <link rel="stylesheet" href="../../css/tokens.css">
+    <link rel="stylesheet" href="../../css/app.css">
+    <link rel="stylesheet" href="../../css/tournaments.css">
+    <script type="module" src="../brackets.js"></script>
+</head>
+<body class="tournaments">
+<div class="setup-screen shell">
+    <header class="top">
+        <p class="wordmark"><a href="../../index.html"><span class="visually-hidden">BlakeOut</span><span aria-hidden="true">Blake<svg class="wm-o" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.5" class="wm-a"/><circle cx="12" cy="12" r="8.2" class="wm-b"/><circle cx="12" cy="12" r="5" class="wm-c"/><circle cx="12" cy="12" r="2" class="wm-d"/></svg>ut</span></a></p>
+        <nav class="tabs" aria-label="Sections">
+                <a class="tab" href="../../index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></svg><span>Play</span></a>
+                <a class="tab" href="./index.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v14H4M10 12h10"/></svg><span>Tournaments</span></a>
+                <a class="tab" href="../../index.html#players"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4.5 4-6 8-6s7 1.5 8 6"/></svg><span>Players</span></a>
+                <a class="tab" href="../../index.html#rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9.5 9h5M9.5 13h5"/></svg><span>Rules</span></a>
+        </nav>
+    </header>
+    <p id="localBoot" class="boot" role="status">Opening tournaments</p>
+    <main class="page">
+        <h1>Tournaments</h1>
+        <p class="lede">Doubles, two lives each. Everything is saved on this device.</p>
+        <p id="message" class="message" role="status" aria-live="polite" hidden></p>
+        <p id="accountNotice" hidden></p>
+
+        <div class="t-cols">
+            <div class="t-side">
+                <details id="createPanel" class="panel" open hidden>
+                    <summary>New tournament</summary>
+                    <form id="createForm"><fieldset id="createControls">
+                        <label>Name<input type="text" id="title" maxlength="100" required autocomplete="off" placeholder="Friday night doubles"></label>
+                        <label>Date<input id="date" type="date" required></label>
+                        <div class="pair">
+                            <label>Game<select id="gameType"><option value="501">501</option><option value="301">301</option><option value="cricket">Cricket</option><option value="spanish">Spanish Cricket</option><option value="minnesota">Minnesota Cricket</option><option value="chicago" selected>Chicago</option></select></label>
+                            <label>Best of<input id="bestOf" type="number" min="1" max="99" step="2" value="3" required disabled></label>
+                        </div>
+                        <label id="createMinnesotaOption" class="check" hidden><input id="createMinnesotaCutthroat" type="checkbox"><span>Cutthroat, lowest score wins</span></label>
+                        <p class="hint">Chicago is always best of 3.</p>
+                        <button type="submit" class="btn btn--go btn--lg">Create tournament</button>
+                    </fieldset></form>
+                </details>
+                <section id="directory" aria-label="Your tournaments">
+                    <h2>Your tournaments</h2>
+                    <div id="currentList" class="tournament-list"></div>
+                    <details><summary>Finished</summary><div id="historyList" class="tournament-list"></div></details>
+                </section>
+            </div>
+
+            <article id="tournament" hidden>
+                <header class="event-head">
+                    <h2 id="tournamentTitle"></h2>
+                    <p id="tournamentMeta"></p>
+                    <p id="champion" hidden></p>
+                    <div class="row"><button id="refresh" type="button" class="btn btn--quiet btn--sm">Reload</button><button id="discard" type="button" class="btn btn--quiet btn--sm" hidden>Discard changes</button></div>
+                    <p id="spectatorNote" hidden></p>
+                </header>
+
+                <section id="rosterPanel" hidden>
+                    <h3>Players</h3>
+                    <p id="rosterSummary" class="strong" aria-live="polite"></p>
+                    <p id="rosterWarning" aria-live="polite" hidden></p>
+                    <fieldset id="rosterControls">
+                        <form id="addForm" class="inline-form">
+                            <label hidden>Saved player<select id="profile"><option value="">Guest</option></select></label>
+                            <input type="text" id="guestName" maxlength="40" autocomplete="off" required placeholder="Player name" aria-label="Player name">
+                            <button type="submit" class="btn">Add</button>
+                        </form>
+                        <form id="rosterForm">
+                            <p class="hint">Partners share a team number. Paid and here are just for keeping track.</p>
+                            <table class="roster-table">
+                                <thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Team</th><th scope="col"><label>Paid<input type="checkbox" data-bulk-field="paid" aria-label="Paid, everyone"></label></th><th scope="col"><label>Here<input type="checkbox" data-bulk-field="checkedIn" aria-label="Here, everyone"></label></th><th scope="col"><label>Standby<input type="checkbox" data-bulk-field="standby" aria-label="Standby, everyone"></label></th><th scope="col"><span class="visually-hidden">Order</span></th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
+                                <tbody id="rosterRows"></tbody>
+                            </table>
+                            <div class="roster-actions">
+                                <button id="drawPartners" type="button" class="btn">Draw random partners</button>
+                                <button id="saveRoster" type="submit" class="btn">Save players</button>
+                                <button id="startTournament" type="button" class="btn btn--go btn--lg" aria-describedby="draftStatus blockers">Start tournament</button>
+                            </div>
+                        </form>
+                    </fieldset>
+                    <section id="startFeedback" role="status" aria-live="polite" aria-labelledby="startFeedbackTitle" tabindex="-1" hidden><h4 id="startFeedbackTitle"></h4><ul id="startFeedbackReasons"></ul></section>
+                    <p id="draftStatus" class="hint" aria-live="polite"></p>
+                    <ul id="blockers" class="hint"></ul>
+                </section>
+
+                <section class="bracket-section">
+                    <div class="bracket-toolbar">
+                        <div><h3 id="bracketHeading" tabindex="-1">Bracket</h3><p id="bracketHelp" class="hint"></p></div>
+                        <div class="diagram-controls" role="group" aria-label="Bracket view">
+                            <button id="diagramFit" type="button" class="btn btn--sm">Whole bracket</button>
+                            <button id="diagramReset" type="button" class="btn btn--quiet btn--sm">Full size</button>
+                            <button id="diagramZoomOut" type="button" class="btn btn--quiet btn--sm" aria-label="Zoom out">−</button>
+                            <output id="diagramZoomLabel" aria-live="off"></output>
+                            <button id="diagramZoomIn" type="button" class="btn btn--quiet btn--sm" aria-label="Zoom in">+</button>
+                            <label class="visually-hidden">Zoom<select id="diagramScale" tabindex="-1"><option value="fit">Whole bracket</option><option value="0.25">25%</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
+                            <button id="diagramPanLeft" type="button" class="btn btn--quiet btn--sm" aria-label="Move left">←</button>
+                            <button id="diagramPanRight" type="button" class="btn btn--quiet btn--sm" aria-label="Move right">→</button>
+                        </div>
+                    </div>
+                    <p id="diagramInstructions" class="visually-hidden">Drag to move. Pinch, or hold Ctrl and scroll, to zoom. On a keyboard: arrows move, plus and minus zoom, 0 fits the bracket.</p>
+                    <div id="diagram" class="diagram-viewport" tabindex="0" role="region" aria-label="Tournament bracket" aria-describedby="diagramInstructions"></div>
+                </section>
+
+                <section id="resultPanel" hidden>
+                    <h3 id="resultHeading"></h3>
+                    <p id="resultNames"></p>
+                    <button id="launchScorer" type="button" class="btn btn--go btn--lg">Score it now</button>
+                    <form id="resultForm"><fieldset id="resultControls">
+                        <h4>Or enter the result</h4>
+                        <label>Winner<select id="winner" required></select></label>
+                        <div class="pair">
+                            <label><span id="scoreALabel">Team A legs</span><input id="scoreA" type="number" min="0" step="1" required></label>
+                            <label><span id="scoreBLabel">Team B legs</span><input id="scoreB" type="number" min="0" step="1" required></label>
+                        </div>
+                        <label class="check"><input id="forfeit" type="checkbox"><span>The other team forfeited</span></label>
+                        <div class="pair"><button id="closeResult" type="button" class="btn btn--quiet">Close</button><button type="submit" class="btn">Save result</button></div>
+                    </fieldset></form>
+                </section>
+
+                <section id="formatPanel" hidden>
+                    <h3>Change the game for some matches</h3>
+                    <p id="formatSummary" class="hint"></p>
+                    <form id="formatForm">
+                        <div class="pair"><label>Change<select id="formatScope"><option value="brackets">A whole bracket</option><option value="rounds">One round</option><option value="matches">One match</option></select></label>
+                        <label>Which<select id="formatTarget"></select></label></div>
+                        <div class="pair"><label>Game<select id="formatGame"><option value="501">501</option><option value="301">301</option><option value="cricket">Cricket</option><option value="spanish">Spanish Cricket</option><option value="minnesota">Minnesota Cricket</option><option value="chicago">Chicago</option></select></label>
+                        <label>Best of<input id="formatBestOf" type="number" min="1" max="99" step="2" value="1" required></label></div>
+                        <label id="formatMinnesotaOption" class="check" hidden><input id="formatMinnesotaCutthroat" type="checkbox"><span>Cutthroat, lowest score wins</span></label>
+                        <button id="saveFormat" type="submit" class="btn">Save</button>
+                    </form>
+                </section>
+
+                <section id="paymentPanel" hidden>
+                    <h3>Who’s paid</h3>
+                    <div id="paymentRows"></div>
+                </section>
+
+                <section id="playersPanel">
+                    <h3 id="publicRosterHeading">Players</h3>
+                    <div id="publicTeams" class="public-teams"></div>
+                    <ul id="publicRoster" class="public-roster"></ul>
+                    <p id="lockedNote" class="hint" hidden>The player list is locked. You can fix a result until the next match is played.</p>
+                </section>
+
+                <!-- Online sign-up belongs to the hosted version. The shared code still looks these up. -->
+                <div hidden>
+                    <button id="joinTournament" type="button"></button><p id="joinHelp"></p><a id="joinProfileLink"></a><button id="refreshJoinProfile" type="button"></button>
+                    <form id="guestJoinForm"><fieldset id="guestJoinControls"><input id="guestJoinName" maxlength="40"><button id="joinGuest" type="submit"></button></fieldset></form><p id="guestJoinHelp"></p>
+                </div>
+            </article>
+        </div>
+    </main>
+</div>
+</body>
+</html>
