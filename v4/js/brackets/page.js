@@ -281,9 +281,7 @@ function draw() {
     // The whole bracket is unreadable on a phone: open at full size, at the first match.
     if (current.status !== 'registration' && diagramState.matches.length && zoomedFor !== current.id && window.innerWidth < 720) {
         zoomedFor = current.id;
-        const view = diagramViewport($('diagram'));
-        setTimeout(() => view.reveal(document.querySelector('.match-card.ready') || document.querySelector('.match-card')), 250);
-        setTimeout(() => view.reveal(document.querySelector('.match-card.ready') || document.querySelector('.match-card')), 550);
+        diagramViewport($('diagram')).reveal($('diagram').querySelector('.match-card.ready') || $('diagram').querySelector('.match-card'));
     }
 }
 

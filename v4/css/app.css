@@ -120,7 +120,6 @@
 .game-card-fav.faved svg { fill: currentColor; }
 .game-card-wrap.on { background: var(--ink); color: var(--bg); }
 .game-card-wrap.on :is(.game-card-sub, .game-card-info, .game-card-fav) { color: inherit; }
-.game-card-wrap.on .board-icon :is(path, circle) { stroke: var(--surround); }
 .picker-empty { padding: 24px 0; color: var(--dim); }
 
 @media (hover: hover) {

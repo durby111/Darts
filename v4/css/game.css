@@ -316,7 +316,11 @@
     #cricketGrid { grid-auto-rows: minmax(28px, 1fr); }
     .x01-main { min-height: 34px; }
     .target-game-main { padding: 6px 16px; }
-    .target-hint { display: none; }
+    .target-hint, .tic-tac-toe-main .hint { display: none; }
+    .tic-tac-toe-main { padding: 4px 8px; }
+    .tic-grid { width: 100%; height: 100%; aspect-ratio: auto; }
+    .tic-cell { grid-template: none / 1fr auto; padding: 2px 14px; }
+    .tic-target { font-size: 1.75rem; }
     .target-value { font-size: 24dvh; }
     .target-stage { font-size: 1rem; }
 }

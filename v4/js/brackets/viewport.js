@@ -117,7 +117,7 @@ export function diagramViewport(host) {
     const reveal = target => {
         if (!canvas || !target) return;
         // A source jump should reveal a readable match, even from a tiny overview.
-        if (scale < .75) zoomTo(1);
+        if (scale < .75) zoomTo(1, center(), false);
         const rect = target.getBoundingClientRect(), box = host.getBoundingClientRect();
         pan(rect.left - box.left - host.clientLeft + rect.width / 2 - host.clientWidth / 2,
             rect.top - box.top - host.clientTop + rect.height / 2 - host.clientHeight / 2);
