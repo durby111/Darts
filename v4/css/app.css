@@ -230,6 +230,11 @@
     .library-head .chips { margin: 0 calc(var(--pad) * -1); padding: 0 var(--pad); }
     .setup-screen.sheet-open { overflow: hidden; }
 }
+@media (max-width: 599px) {
+    .team-zone-member { grid-template-columns: 1fr auto; padding-bottom: 2px; }
+    .team-zone-member-name { grid-column: 1 / -1; padding-bottom: 0; }
+    .team-zone-member-swap-btn { justify-self: start; }
+}
 @media (max-width: 420px) {
     .team-zone { padding: 12px 10px; }
     .player-order-hint { display: none; }

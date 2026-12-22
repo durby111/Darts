@@ -121,6 +121,7 @@ button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 [hidden], .hidden { display: none !important; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+[tabindex="-1"]:focus-visible { outline: none; }
 ::selection { background: var(--ink); color: var(--bg); }
 
 .visually-hidden {

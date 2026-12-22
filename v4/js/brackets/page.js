@@ -265,6 +265,7 @@ async function action(operation, onError, isCurrent = () => true) {
     finally { busy = false; controls(); }
 }
 
+let zoomedFor = null;
 function draw() {
     if (!diagramState) return;
     if (!owner() && current.status === 'registration' && !current.matches.length) {
@@ -277,6 +278,12 @@ function draw() {
         inProgressMatchId: activeScorerMatch(current, platform.LOCAL_ONLY, localStorage),
         canScore: !!owner(), canCorrect: platform.LOCAL_ONLY ? match => engine.canCorrect(current, match) : null, onSelect: openResult,
     });
+    // The whole bracket is unreadable on a phone: open at full size, at the first match.
+    if (diagramState.matches.length && zoomedFor !== current.id && window.innerWidth < 720) {
+        zoomedFor = current.id;
+        $('diagramReset').click();
+        $('diagram').scrollTo?.(0, 0);
+    }
 }
 
 function updatePreview() {
