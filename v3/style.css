@@ -199,6 +199,14 @@ body[data-depth=true][data-page=Match] .boardMark{filter:drop-shadow(0 2px 1px #
 .x01-last-flag{color:var(--acid);font-weight:700}
 @media(max-width:900px){.x01-recent-list li:nth-child(n+5){display:none}.x01-recent{padding-block:4px}.x01-recent-list li{min-height:26px}.x01-recent .mini{min-height:36px}}
 
+.x01-recent-sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.x01-recent-side{min-width:0}
+.x01-recent-side + .x01-recent-side{border-left:1px solid var(--line);padding-left:8px}
+.x01-recent-side h4{margin:0 0 4px;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.x01-recent-side .x01-recent-list li{grid-template-columns:minmax(32px,max-content) 1fr 27px;gap:4px}
+.x01-recent-side .x01-recent-list strong{text-align:left}
+@media(max-width:900px){.x01-recent-side .x01-recent-list li:nth-child(n+3){display:none}}
+
 .tip-footer{text-align:center;margin:1.5rem 0}.tip-footer a{display:inline-flex;align-items:center;min-height:44px;padding:0 .9rem;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--acid)}.tip-footer a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 
 /* Grow the actual Cricket controls, not the viewport or the rest of the app. */

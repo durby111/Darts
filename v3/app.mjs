@@ -270,6 +270,17 @@ function matchMenu(){
 }
 function recentX01(){
  const rows=g.log.slice(-8).reverse()
+ if(g.players.length===2&&g.log.every(turn=>turn.side===0||turn.side===1)){
+  const latest=g.log.at(-1)
+  const columns=g.players.map((p,side)=>{
+   const turns=[]
+   for(let i=g.log.length-1;i>=0&&turns.length<4;i--){
+    if(g.log[i].side===side)turns.push(g.log[i])
+   }
+   return `<div class="x01-recent-side" data-score-side="${side}"><h4 id="x01-recent-side-${side}" title="${esc(p.name)}">${esc(p.name)}</h4>${turns.length?`<ol class="x01-recent-list" aria-labelledby="x01-recent-side-${side}">${turns.map(entry=>`<li><strong>${entry.bust?'Bust':entry.text==='Miss'?'Miss':esc(entry.points??entry.text)}</strong><span class="x01-turn-left">${Number.isFinite(entry.score)?esc(entry.score)+' left':''}</span>${entry===latest?'<span class="x01-last-flag" aria-label="Latest turn">Last</span>':''}</li>`).join('')}</ol>`:'<p>No turns yet</p>'}</div>`
+  }).join('')
+  return `<section class="x01-recent" aria-labelledby="x01-recent-title"><div class="split"><h3 id="x01-recent-title">Recent turns</h3>${rows.length?btn('log','Full history','mini quiet'):''}</div><div class="x01-recent-sides">${columns}</div></section>`
+ }
  return `<section class="x01-recent" aria-labelledby="x01-recent-title"><div class="split"><h3 id="x01-recent-title">Recent turns</h3>${rows.length?btn('log','Full history','mini quiet'):''}</div>
  ${rows.length?`<ol class="x01-recent-list">${rows.map((entry,index)=>`<li><span class="x01-turn-player">${esc(entry.name)}</span><strong>${entry.bust?'Bust':entry.text==='Miss'?'Miss':esc(entry.points??entry.text)}</strong><span class="x01-turn-left">${Number.isFinite(entry.score)?esc(entry.score)+' left':''}</span>${index===0?'<span class="x01-last-flag" aria-label="Latest turn">Last</span>':''}</li>`).join('')}</ol>`:'<p>No turns yet. Your first score will show here.</p>'}
  </section>`

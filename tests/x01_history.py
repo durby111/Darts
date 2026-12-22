@@ -30,8 +30,18 @@ async def exercise(browser, base, width, game):
     async def check(latest):
         await expect(history).to_have_count(8)
         await expect(history.filter(visible=True)).to_have_count(count)
-        await expect(history.locator("strong").first).to_have_text(str(latest))
-        await expect(history.locator("strong").nth(count - 1)).to_have_text(str(latest-count+1))
+        for side in range(2):
+            lane=page.locator(f'[data-score-side="{side}"]')
+            scores=lane.locator("li:visible strong")
+            top=latest if (latest-11)%2==side else latest-1
+            await expect(scores).to_have_text([str(top-2*i) for i in range(count//2)])
+            name=await page.locator(".scoreboard .score").nth(side).locator("b").first.inner_text()
+            await expect(lane.locator("h4")).to_have_text(name)
+            card=await page.locator(".scoreboard .score").nth(side).bounding_box()
+            col=await lane.bounding_box()
+            assert abs(card["x"]+card["width"]/2-col["x"]-col["width"]/2)<18
+        last=page.locator(f'[data-score-side="{(latest-11)%2}"]').get_by_label("Latest turn")
+        await expect(last).to_be_visible()
         await expect(page.get_by_label("Latest turn")).to_have_count(1)
         assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     await check(20)
@@ -45,13 +55,13 @@ async def exercise(browser, base, width, game):
     await page.locator('[data-do="redo"]').click()
     await check(20)
     assert not errors, errors
-    print(f"PASS {game} {width}px: {count} visible, newest first, full log, reload, undo, redo")
+    print(f"PASS {game} {width}px: {count} visible, player lanes, newest first, full log, reload, undo, redo")
     await context.close()
 
 async def main(base):
     async with async_playwright() as p:
         browser = await p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"), args=["--no-sandbox"])
-        await asyncio.gather(*(exercise(browser, base, w, g) for w, g in ((390, "501"), (1280, "301"))))
+        await asyncio.gather(*(exercise(browser, base, w, g) for w, g in ((390, "501"), (820, "501"), (1280, "301"))))
         await browser.close()
 
 if __name__=="__main__":
