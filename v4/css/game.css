@@ -80,7 +80,7 @@
 .cricket-row.all-closed .cricket-buttons button { background: transparent; color: color-mix(in srgb, var(--dim) 50%, transparent); }
 .cricket-row.all-closed .mark { opacity: .45; }
 
-.mark { display: block; width: min(72cqh, 74cqi); height: min(72cqh, 74cqi); color: var(--side-text); }
+.mark { display: block; width: min(84cqh, 80cqi); height: min(84cqh, 80cqi); color: var(--side-text); }
 .mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .mark.pending { color: var(--ink); }
 .mark .boobie-dot { opacity: 0; }
