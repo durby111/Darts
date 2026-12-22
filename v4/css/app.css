@@ -29,7 +29,12 @@
 .resume b { font-size: 1.125rem; font-weight: 800; }
 .resume span { overflow-wrap: anywhere; }
 
-.hero { position: relative; overflow: hidden; background: var(--surface); }
+.hero {
+    /* Always the night palette: the title sits across the board. */
+    --surface: #1c1f1d; --raised: #333835; --raised-press: #424843; --line: #5a615b; --ink: #f4f1ea; --dim: #aeb4ad;
+    --bed-off: #252926; --bed-off-alt: #1b1e1c; --surround: #090a09;
+    position: relative; overflow: hidden; background: var(--surface); color: var(--ink);
+}
 .hero-text { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-height: 318px; padding: 24px var(--pad); }
 .hero h2 { max-width: 100%; font-size: clamp(3.5rem, 19vw, 7.5rem); font-weight: 900; font-stretch: 125%; letter-spacing: -.055em; line-height: .84; overflow-wrap: anywhere; }
 .hero h2[data-size="long"] { max-width: 8ch; font-size: clamp(2.375rem, 11.4vw, 4.5rem); letter-spacing: -.045em; line-height: .9; }
@@ -253,7 +258,7 @@
 }
 @media (min-width: 900px) {
     :root { --pad: 32px; }
-    .shell { height: 100dvh; overflow-y: auto; }
+    .shell { position: relative; height: 100dvh; overflow-y: auto; }
     .top { padding-top: 16px; padding-bottom: 16px; }
     .wordmark { font-size: 2rem; }
     .play { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); flex: 1; }

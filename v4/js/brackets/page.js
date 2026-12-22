@@ -279,10 +279,11 @@ function draw() {
         canScore: !!owner(), canCorrect: platform.LOCAL_ONLY ? match => engine.canCorrect(current, match) : null, onSelect: openResult,
     });
     // The whole bracket is unreadable on a phone: open at full size, at the first match.
-    if (diagramState.matches.length && zoomedFor !== current.id && window.innerWidth < 720) {
+    if (current.status !== 'registration' && diagramState.matches.length && zoomedFor !== current.id && window.innerWidth < 720) {
         zoomedFor = current.id;
-        $('diagramReset').click();
-        $('diagram').scrollTo?.(0, 0);
+        const view = diagramViewport($('diagram'));
+        setTimeout(() => view.reveal(document.querySelector('.match-card.ready') || document.querySelector('.match-card')), 250);
+        setTimeout(() => view.reveal(document.querySelector('.match-card.ready') || document.querySelector('.match-card')), 550);
     }
 }
 

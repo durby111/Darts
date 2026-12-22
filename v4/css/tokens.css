@@ -11,6 +11,7 @@
 }
 
 :root {
+    color-scheme: dark;
     --ui-scale: 1;
     --bg: #121413;
     --surface: #1c1f1d;
@@ -41,6 +42,7 @@
 }
 
 [data-mode="day"] {
+    color-scheme: light;
     --bg: #ece7db;
     --surface: #faf7ef;
     --raised: #dcd5c5;
