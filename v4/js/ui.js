@@ -43,7 +43,7 @@ export function getMarkSymbol(marks, pendingMarks = 0, closedInOneTurn = true, i
             <path class="arrow-nock" d="M0 -2V2" fill="none" stroke-width="1.5"/>
             <path class="arrow-point" d="M110 0L95 -6L98 0L95 6Z" fill="#e7e4dc" stroke="#151515" stroke-width="1"/>
         </g>`;
-        return `<span class="${cssClass} brisket-closed" data-closure-arrows="${arrowCount}" role="img" aria-label="${isPending ? 'Pending closure' : 'Closed'} — Bert heart, ${arrowCount} earlier marks">
+        return `<span class="${cssClass} brisket-closed" data-closure-arrows="${arrowCount}" role="img" aria-label="${isPending ? 'Pending closure' : 'Closed'}: Bert heart, ${arrowCount} earlier marks">
             <svg viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
                 <g stroke="${isPending ? 'var(--ink)' : '#e7e4dc'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                     ${arrowCount > 0 ? arrow : ''}

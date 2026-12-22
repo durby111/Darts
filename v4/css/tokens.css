@@ -167,7 +167,8 @@ input[type="text"], input[type="search"], input[type="number"], input[type="date
 input::placeholder { color: var(--dim); opacity: 1; }
 select {
     appearance: none; padding-right: 36px;
-    background: var(--bg) linear-gradient(var(--ink), var(--ink)) right 15px center / 9px 2px no-repeat;
+    background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+    background-position: right 18px center, right 12px center; background-size: 6px 6px; background-repeat: no-repeat;
 }
 input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; margin: 0; accent-color: var(--ink); flex: none; }
 input[type="range"] { width: 100%; height: 44px; margin: 0; accent-color: var(--ink); }

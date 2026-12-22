@@ -38,7 +38,7 @@ export function initBotBlake() {
         resume.hidden = !paused;
         if (!ready) { key = ''; return; }
         const person = game.teamMode ? game.teams[game.currentPlayer].members[game.teams[game.currentPlayer].rotationIndex] : game.players[game.currentPlayer];
-        label.textContent = `${person.name} · ${person.bot.skill} skill${paused ? ' — paused after restore. ' : ' — throwing…'}`;
+        label.textContent = `${person.name}, ${person.bot.skill}, ${paused ? 'is paused. ' : 'is throwing…'}`;
         if (paused) return;
         const nextKey = JSON.stringify([game.type,game.players,game.teams,game.currentPlayer,game.completedRounds,game.pendingDarts,game.undoHistory.length]);
         if (nextKey !== key) { key = nextKey; due = Date.now()+1100; return; }

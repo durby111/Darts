@@ -87,7 +87,7 @@ function updatePendingText(message = '') {
         return prefix + game.ticTacToe.cells[dart.cellIndex].target;
     });
     pending.textContent = names.length
-        ? `${names.join(' • ')} — ${3 - used} dart${3 - used === 1 ? '' : 's'} left`
+        ? `${names.join(', ')}: ${3 - used} dart${3 - used === 1 ? '' : 's'} left`
         : 'Pick single, double or triple, then tap the square you hit.';
 }
 

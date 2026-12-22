@@ -101,6 +101,9 @@ function syncSummary() {
 }
 
 export function initViews() {
+    // Score size follows its length, so 38 fills the panel and 1101 still fits.
+    const fit = new MutationObserver(list => list.forEach(m => { m.target.dataset.len = Math.min(5, m.target.textContent.length); }));
+    document.querySelectorAll('.score-big').forEach(node => fit.observe(node, { childList: true }));
     renderRules();
     initPlayerCount();
     el('setupScreen').addEventListener('change', () => setTimeout(syncSummary, 0));

@@ -159,9 +159,9 @@ function updatePending() {
         const prefix = dart.multiplier === 3 ? 'T' : dart.multiplier === 2 ? 'D' : '';
         return prefix + (dart.target === 'Bull' ? 'B' : dart.target);
     });
-    const pointText = points ? ` — +${points} team points` : '';
+    const pointText = points ? `: +${points} team points` : '';
     text.textContent = hits.length
-        ? `${hits.join(' • ')}${pointText}`
+        ? `${hits.join(', ')}${pointText}`
         : `${currentThrower(game.currentPlayer)?.name || 'Player'} to throw`;
 }
 

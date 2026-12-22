@@ -49,48 +49,48 @@ export const GAME_REGISTRY = [
         engine: 'x01', category: 'x01',
         tags: ['x01', 'countdown', 'classic', 'quick'],
         desc: 'Count down from 301. Finish on a double.',
-        rules: 'Start at 301. Each turn, subtract what you threw. Reach exactly 0 to win — your last dart must match the out rule (default: a double). Go below 0 and the turn is a bust.'
+        rules: 'Start at 301. Each turn, subtract what you threw. Reach exactly 0 to win. Your last dart must match the out rule (default: a double). Go below 0 and the turn is a bust.'
     },
     {
         id: '501', label: '501', sub: 'Standard', icon: '🎯',
         engine: 'x01', category: 'x01',
         tags: ['x01', 'countdown', 'classic', 'standard', 'league'],
         desc: 'The standard competitive game. Count down from 501.',
-        rules: 'Start at 501. Each turn, subtract what you threw. Reach exactly 0 to win — your last dart must match the out rule (default: a double). Go below 0 and the turn is a bust.'
+        rules: 'Start at 501. Each turn, subtract what you threw. Reach exactly 0 to win. Your last dart must match the out rule (default: a double). Go below 0 and the turn is a bust.'
     },
     {
         id: '701', label: '701', sub: 'Long form', icon: '🎯',
         engine: 'x01', category: 'x01',
         tags: ['x01', 'countdown', 'long'],
-        desc: 'Longer format X01 — count down from 701.',
+        desc: 'Longer format X01. Count down from 701.',
         rules: 'Start at 701. Same rules as 501: subtract each turn, reach exactly 0, finish per the out rule. More points = longer game.'
     },
     {
         id: '801', label: '801', sub: 'Endurance', icon: '🎯',
         engine: 'x01', category: 'x01',
         tags: ['x01', 'countdown', 'endurance', 'teams'],
-        desc: 'Endurance X01 — count down from 801.',
+        desc: 'Endurance X01. Count down from 801.',
         rules: 'Start at 801. Same rules as 501: subtract each turn, reach exactly 0, finish per the out rule. Great for teams.'
     },
     {
         id: '901', label: '901', sub: 'Marathon', icon: '🎯',
         engine: 'x01', category: 'x01', isNew: true,
         tags: ['x01', 'countdown', 'marathon', 'teams', 'new'],
-        desc: 'Marathon X01 — count down from 901.',
+        desc: 'Marathon X01. Count down from 901.',
         rules: 'Start at 901. Same rules as 501: subtract each turn, reach exactly 0, and finish per the selected out rule. Built for long matches and teams.'
     },
     {
         id: '1101', label: '1101', sub: 'Team marathon', icon: '🎯',
         engine: 'x01', category: 'x01', isNew: true,
         tags: ['x01', 'countdown', 'marathon', 'teams', '1101', 'new'],
-        desc: 'Extra-long X01 — count down from 1101.',
+        desc: 'Extra-long X01. Count down from 1101.',
         rules: 'Start at 1101. Subtract each turn and reach exactly 0 under the selected out rule. A long-format game especially suited to rotating teams.'
     },
     {
         id: '1501', label: '1501', sub: 'Ultra marathon', icon: '🎯',
         engine: 'x01', category: 'x01', isNew: true,
         tags: ['x01', 'countdown', 'ultra', 'marathon', 'teams', '1501', 'new'],
-        desc: 'The longest X01 format — count down from 1501.',
+        desc: 'The longest X01 format. Count down from 1501.',
         rules: 'Start at 1501. Standard X01 rules apply: subtract each turn, avoid going below 0, and reach exactly 0 under the selected out rule.'
     },
     {
@@ -104,7 +104,7 @@ export const GAME_REGISTRY = [
         id: 'spanish', label: 'Spanish', sub: '20→10', icon: '✕',
         engine: 'cricket', category: 'cricket',
         tags: ['cricket', 'marks', 'spanish', 'long'],
-        desc: 'Cricket on 20 down to 10 — optional Bull.',
+        desc: 'Cricket on 20 down to 10 with optional Bull.',
         rules: 'Standard cricket marks and points, but on the numbers 20 down to 10 (Bull optional). More numbers to close = longer, more open game.'
     },
     {
@@ -125,8 +125,8 @@ export const GAME_REGISTRY = [
         id: 'chaos', label: 'Chaos Cricket', sub: 'Random targets', icon: '🎲',
         engine: 'cricket', category: 'cricket', isNew: true,
         tags: ['cricket', 'marks', 'random', 'chaos', 'party', 'new'],
-        desc: 'Cricket with 6 randomly drawn numbers + Bull. New board every game — no camping on 20s.',
-        rules: 'Standard cricket rules — 3 marks to close, points on numbers your opponent has open — but the 6 numbers are drawn at random each game (Bull always plays). Play Again re-rolls the board.'
+        desc: 'Cricket with 6 randomly drawn numbers + Bull. New board every game, no camping on 20s.',
+        rules: 'Standard cricket rules, 3 marks to close, points on numbers your opponent has open, but the 6 numbers are drawn at random each game (Bull always plays). Play Again re-rolls the board.'
     },
     {
         id: 'quickie', label: 'Cricket Quickie', sub: '10 rounds', icon: '⚡',
@@ -140,7 +140,7 @@ export const GAME_REGISTRY = [
         engine: 'cricket', category: 'cricket', isNew: true,
         tags: ['cricket', 'cut throat', 'cutthroat', 'lowest score', 'opponents', 'new'],
         desc: 'Close the board while loading points onto opponents. Lowest score wins.',
-        rules: 'Close 15–20 + Bull normally. Once you close a target, extra hits add points to every opponent who still has it open — not to you. Close the whole board with the lowest or tied-lowest score to win.'
+        rules: 'Close 15–20 + Bull normally. Once you close a target, extra hits add points to every opponent who still has it open, not to you. Close the whole board with the lowest or tied-lowest score to win.'
     },
     {
         id: 'wildcard', label: 'Wild Card', sub: 'Targets keep changing', icon: '🃏',
@@ -169,7 +169,7 @@ export const GAME_REGISTRY = [
         id: 'chicago', label: 'Chicago', sub: 'Best of 3', icon: '🌆',
         engine: 'special', category: 'party',
         tags: ['combo', 'cricket', 'x01', 'match', 'best of 3'],
-        desc: 'Best of 3 legs — Cricket, 301 and 501, loser of the toss picks.',
+        desc: 'Best of 3 legs, Cricket, 301 and 501, loser of the toss picks.',
         rules: 'A match of three legs: Cricket, 301 and 501. The loser of each leg picks the next game. First to win 2 legs takes the match.'
     },
     {
@@ -190,7 +190,7 @@ export const GAME_REGISTRY = [
         id: 'bermuda', label: 'Bermuda', sub: 'Triangle', icon: '🔺',
         engine: 'target', category: 'numbers',
         tags: ['halve it', 'targets', 'pressure', 'party'],
-        desc: 'Run the target list — miss a stage and your score halves.',
+        desc: 'Run the target list, miss a stage and your score halves.',
         rules: 'Work through the target list, 3 darts per stage. Hits score face × multiplier. Miss a stage with all three darts and your total is CUT IN HALF. Highest score at the end wins.'
     },
     {
@@ -204,8 +204,8 @@ export const GAME_REGISTRY = [
         id: 'shanghai', label: 'Shanghai', sub: 'S+D+T = win', icon: '🏮',
         engine: 'target', category: 'numbers', isNew: true,
         tags: ['shanghai', 'rounds', 'instant win', 'party', 'new'],
-        desc: 'Hit the round number. Score face × multiplier — land Single + Double + Triple in one turn for an instant Shanghai win.',
-        rules: 'Rounds 1→7 — only the round\u2019s number scores (face × multiplier). Hit a Single + Double + Triple of it in ONE turn for an instant Shanghai win; otherwise highest total after the last round wins.'
+        desc: 'Hit the round number. Score face × multiplier. Land Single + Double + Triple in one turn for an instant Shanghai win.',
+        rules: 'Rounds 1→7, only the round\u2019s number scores (face × multiplier). Hit a Single + Double + Triple of it in ONE turn for an instant Shanghai win; otherwise highest total after the last round wins.'
     },
     {
         id: 'countup', label: 'Count Up', sub: '8 rounds', icon: '📈',

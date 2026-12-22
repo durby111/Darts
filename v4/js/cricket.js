@@ -401,7 +401,7 @@ function updatePending() {
 
     if (pendingText) {
         pendingText.textContent =
-            `${parts.join(' \u2022 ')} \u2014 ${totalMarks} mark${totalMarks !== 1 ? 's' : ''}`;
+            `${parts.join(', ')}: ${totalMarks} mark${totalMarks !== 1 ? 's' : ''}`;
     }
 
     if (game.cricketPoints) updateScoreDiffIndicator();

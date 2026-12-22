@@ -124,6 +124,9 @@ summary { min-height: 48px; display: flex; align-items: center; font-weight: 800
 .platform-confirm-actions .platform-confirm-accept { background: var(--next); color: var(--on-next); box-shadow: none; }
 .platform-confirm-fallback .platform-confirm { position: fixed; inset: 0; height: fit-content; }
 
+@media (max-width: 899px) {
+    .t-cols:has(#tournament:not([hidden])) .t-side { order: 2; }
+}
 @media (max-width: 719px) {
     .roster-table thead tr { display: flex; gap: 14px; padding: 0 0 8px; }
     .roster-table thead th { padding: 0; }

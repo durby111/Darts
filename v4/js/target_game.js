@@ -338,6 +338,7 @@ function setLabel(id, text, enabled) {
     const el = document.getElementById(id);
     if (!el) return;
     el.textContent = text;
+    el.style.display = text === '—' ? 'none' : ''; // this stage has no such bed
     el.disabled = enabled === false;
 }
 

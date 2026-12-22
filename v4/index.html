@@ -63,7 +63,7 @@
     }());
     </script>
 
-    <div class="setup-screen home" id="setupScreen" data-view="play">
+    <div class="setup-screen shell" id="setupScreen" data-view="play">
         <header class="top">
             <h1 class="wordmark"><span class="visually-hidden">BlakeOut</span><span aria-hidden="true">Blake<svg class="wm-o" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.5" class="wm-a"/><circle cx="12" cy="12" r="8.2" class="wm-b"/><circle cx="12" cy="12" r="5" class="wm-c"/><circle cx="12" cy="12" r="2" class="wm-d"/></svg>ut</span></h1>
             <nav class="tabs" aria-label="Sections">
@@ -106,6 +106,7 @@
                 </section>
                 <div class="chips recents hidden" id="gameRecentsRow" aria-label="Recent games"></div>
 
+                <div class="match-cols">
                 <section class="block" id="playersSection" aria-labelledby="playersTitle">
                     <div class="block-head">
                         <h3 id="playersTitle">Players</h3>
@@ -171,6 +172,7 @@
                     <datalist id="rosterDatalist"></datalist>
                 </section>
 
+                <div class="match-side">
                 <section class="block" id="gameOptionsSection" aria-labelledby="optionsTitle">
                     <h3 id="optionsTitle">Rules for this match</h3>
                     <div class="form-group" id="finishTypeOptions">
@@ -235,6 +237,9 @@
                     <div id="savedConfigsList"></div>
                 </section>
 
+                </div>
+                </div>
+
                 <div class="start-bar" id="playSection">
                     <span id="startSummary"></span>
                     <button type="button" class="btn btn--go btn--lg" id="startGameBtn">Start 501</button>
@@ -298,7 +303,7 @@
                 <section class="team-zone" id="teamZone0" data-team="0" data-side="0"><h2 id="teamZone0Label">Home</h2><span class="team-zone-first-badge" id="teamZone0FirstBadge">Throws first</span><div class="team-zone-members" id="teamZone0Members"></div></section>
                 <section class="team-zone" id="teamZone1" data-team="1" data-side="1"><h2 id="teamZone1Label">Away</h2><span class="team-zone-first-badge" id="teamZone1FirstBadge">Throws first</span><div class="team-zone-members" id="teamZone1Members"></div></section>
             </div>
-            <div class="row"><button type="button" class="btn btn--quiet" id="teamSwapFirstBtn">Swap who throws first</button><button type="button" class="btn btn--quiet" id="teamRandomizeBtn">Shuffle</button><button type="button" class="btn btn--quiet" id="teamLoadLastBtn">Use last teams</button></div>
+            <div class="row"><button type="button" class="btn btn--quiet" id="teamSwapFirstBtn">Swap who throws first</button><button type="button" class="btn btn--quiet" id="teamRandomizeBtn">Shuffle throwing order</button><button type="button" class="btn btn--quiet" id="teamLoadLastBtn">Use last teams</button></div>
             <div class="start-bar"><span id="teamBuilderHint">Tap a player, then tap their team.</span><button type="button" class="btn btn--go btn--lg" id="teamStartMatchBtn" disabled>Start match</button></div>
         </main>
     </div>
@@ -450,7 +455,7 @@
             <button type="button" class="btn btn--lg" id="gameMenuEnd121Btn" style="display:none;">Finish and see the stats</button>
             <button type="button" class="btn btn--lg" id="gameMenuNewGameBtn">Restart with the same players</button>
             <button type="button" class="btn btn--lg" id="gameMenuSettingsBtn">Change game or players</button>
-            <button type="button" class="btn btn--lg" id="gameMenuVisualBtn">Colours and size</button>
+            <button type="button" class="btn btn--lg" id="gameMenuVisualBtn">Colors and size</button>
             <button type="button" class="btn btn--lg btn--quiet" id="gameMenuExitBtn">End this game</button>
         </div>
     </div>
@@ -513,12 +518,12 @@
     <div class="modal modal--sheet" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" style="display:none;">
         <div class="modal-content">
             <h2 id="settingsTitle">Settings</h2>
-            <h3>Light</h3>
-            <div class="segs" id="modeChoices" role="group" aria-label="Light"></div>
-            <h3>Player colours</h3>
-            <div class="color-sets" id="colorChoices" role="group" aria-label="Player colours"></div>
+            <h3>Appearance</h3>
+            <div class="segs" id="modeChoices" role="group" aria-label="Appearance"></div>
+            <h3>Player colors</h3>
+            <div class="color-sets" id="colorChoices" role="group" aria-label="Player colors"></div>
             <h3><label for="cricketMarkColor">Cricket marks</label></h3>
-            <select id="cricketMarkColor"><option value="player">Each player’s colour</option><option value="ink">Plain</option><option value="blue">Blue</option><option value="red">Red</option><option value="yellow">Yellow</option><option value="green">Green</option><option value="purple">Purple</option></select>
+            <select id="cricketMarkColor"><option value="player">Each player’s color</option><option value="ink">Plain</option><option value="blue">Blue</option><option value="red">Red</option><option value="yellow">Yellow</option><option value="green">Green</option><option value="purple">Purple</option></select>
             <h3><label for="uiScale">Size</label> <span id="uiScaleValue">100%</span></h3>
             <input type="range" id="uiScale" min="0.7" max="1.5" step="0.1" value="1.0">
             <section id="maintenanceSection">

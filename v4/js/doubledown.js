@@ -140,7 +140,7 @@ function updatePending() {
         return prefix + dart.target;
     });
     text.textContent = names.length
-        ? `${names.join(' • ')} — ${3 - used} dart${3 - used === 1 ? '' : 's'} left`
+        ? `${names.join(', ')}: ${3 - used} dart${3 - used === 1 ? '' : 's'} left`
         : 'Tap each dart you hit, then end the turn.';
 }
 

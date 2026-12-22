@@ -73,7 +73,7 @@ export function commitTurn(turnScore, hits) {
     player.history.push({ round: sh.round, scored: turnScore, shanghai: isShanghaiTurn(hits) });
 
     if (isShanghaiTurn(hits)) {
-        showWinner(`${player.name} — SHANGHAI on ${sh.round}s!`, false, true);
+        showWinner(`${player.name}: Shanghai on ${sh.round}s!`, false, true, game.currentPlayer);
         return { matchOver: true };
     }
 
