@@ -99,11 +99,13 @@
 
 /* ---------- X01 ---------- */
 
-.x01-main { display: flex; gap: 2px; background: var(--bg); }
-.score-history-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; background: var(--surface); }
-.score-history-col::-webkit-scrollbar, .round-numbers-col::-webkit-scrollbar { display: none; }
+/* One scroll viewport for all score and round columns keeps every row aligned. */
+.x01-main { display: block; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; background: var(--bg); }
+.x01-main::-webkit-scrollbar { display: none; }
+.x01-history-grid { display: flex; gap: 2px; min-height: 100%; }
+.score-history-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; background: var(--surface); }
 .score-history-col.active { background: color-mix(in srgb, var(--side) 26%, var(--surface)); }
-.round-numbers-col { flex: 0 0 34px; overflow-y: auto; scrollbar-width: none; }
+.round-numbers-col { flex: 0 0 34px; }
 .score-history-entry, .round-number { flex: none; display: flex; align-items: center; height: 34px; font-variant-numeric: tabular-nums; line-height: 1; }
 .round-number { justify-content: center; color: var(--dim); font-weight: 600; font-size: .9375rem; }
 .round-number.current { color: var(--ink); font-weight: 900; }

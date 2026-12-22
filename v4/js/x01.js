@@ -822,13 +822,9 @@ function renderX01ScoreHistory() {
         col.classList.toggle('active', side === game.currentPlayer);
     });
 
-    // Auto-scroll all columns to show latest scores
+    // Scroll the shared history viewport to show the latest scores.
     setTimeout(() => {
-        [p1Col, p2Col, p3Col, p4Col, roundCol].forEach(col => {
-            if (col && col.style.display !== 'none') {
-                col.scrollTop = col.scrollHeight;
-            }
-        });
+        x01Main.scrollTop = x01Main.scrollHeight;
     }, 10);
 }
 

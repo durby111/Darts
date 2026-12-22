@@ -341,12 +341,14 @@
             <div class="play-area">
             <div class="game-main">
                 <div class="cricket-main hidden" id="cricketMain"><div id="cricketGrid"></div></div>
-                <div class="x01-main hidden" id="x01Main">
-                    <div class="score-history-col" id="p1HistoryCol"></div>
-                    <div class="score-history-col" id="p2HistoryCol" style="display:none;"></div>
-                    <div class="round-numbers-col" id="roundNumCol"></div>
-                    <div class="score-history-col" id="p3HistoryCol" style="display:none;"></div>
-                    <div class="score-history-col" id="p4HistoryCol" style="display:none;"></div>
+                <div class="x01-main hidden" id="x01Main" tabindex="0" role="region" aria-label="Score history">
+                    <div class="x01-history-grid">
+                        <div class="score-history-col" id="p1HistoryCol"></div>
+                        <div class="score-history-col" id="p2HistoryCol" style="display:none;"></div>
+                        <div class="round-numbers-col" id="roundNumCol"></div>
+                        <div class="score-history-col" id="p3HistoryCol" style="display:none;"></div>
+                        <div class="score-history-col" id="p4HistoryCol" style="display:none;"></div>
+                    </div>
                 </div>
                 <div class="target-game-main hidden" id="targetGameMain">
                     <div class="target-board" id="targetBoard"></div>
