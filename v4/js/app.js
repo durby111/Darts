@@ -1,0 +1,408 @@
+import { initBotBlake } from './botblake.js';
+/* ============================================
+   App Entry Point
+   Screen routing, display dispatcher, PWA
+   ============================================ */
+
+import { game, recordingSession, undoWithCooldown, redoWithCooldown, saveActiveGame, clearActiveGame } from './state.js';
+import { updateUndoRedoButtons, updatePlayerHeaders, showModal, hideModal } from './ui.js';
+import { updateCricketDisplay, initCricketControls } from './cricket.js';
+import { updateX01Display, initX01Controls, clearInput } from './x01.js';
+import { initChicagoControls } from './chicago.js';
+import { initSetupControls, setGameStartCallback, showSetup, showSetupAsOverlay, playAgain } from './setup.js';
+import { initTeamBuilder, currentThrower } from './teams.js';
+import { initTargetGameControls, updateTargetGameDisplay } from './target_game.js';
+import { init121SummaryControls } from './game121.js';
+import { getGame, isCricketGame, isTargetGame, isX01Game } from './registry.js';
+import { notify, ask } from './dialogs.js';
+import { initSegments } from './segments.js';
+import { initViews, syncGameLine } from './views.js';
+import { initSettings } from './settings.js';
+import { initTicTacToeControls, updateTicTacToeDisplay } from './tictactoe.js';
+import { initDoubleDownControls, updateDoubleDownDisplay } from './doubledown.js';
+import { initTeamCricketControls, updateTeamCricketDisplay } from './teamcricket.js';
+// Side-effect import: applies the saved theme before any UI paints.
+import './theme.js';
+import { initTournamentBridge, renderTournamentControls } from './tournament-bridge.js';
+import { APP_BASE_URL, clearBuildCaches, getBuildServiceWorker } from './build-context.js';
+
+// --- Safe element helper ---
+function on(id, event, handler) {
+    const el = document.getElementById(id);
+    if (el) {
+        el.addEventListener(event, handler);
+    }
+}
+
+// --- Master Display Updater ---
+
+function updateDisplay() {
+    const effectiveType = game.chicago ? game.chicago.currentGameType : game.type;
+    const isCricket = isCricketGame(effectiveType);
+    const isX01 = isX01Game(effectiveType);
+    const isTarget = isTargetGame(effectiveType);
+    const isTicTacToe = effectiveType === 'tictactoe';
+    const isDoubleDown = effectiveType === 'doubledown';
+    const isTeamCricket = effectiveType === 'teamcricket';
+    const gameScreen = document.getElementById('gameScreen');
+    const isCricketCategoryTarget = isTarget && getGame(effectiveType)?.category === 'cricket';
+    const scoreboardFamily = isX01 ? 'x01'
+        : (isCricket || isCricketCategoryTarget || isDoubleDown || isTeamCricket) ? 'cricket'
+            : '';
+    if (scoreboardFamily) gameScreen.dataset.scoreboardFamily = scoreboardFamily;
+    else delete gameScreen.dataset.scoreboardFamily;
+
+    // Show/hide game areas
+    const cricketMain = document.getElementById('cricketMain');
+    cricketMain.classList.toggle('hidden', !isCricket);
+    cricketMain.classList.toggle('minnesota-layout', effectiveType === 'minnesota');
+    document.getElementById('x01Main').classList.toggle('hidden', isCricket || isTarget || isTicTacToe || isDoubleDown || isTeamCricket);
+    document.getElementById('targetGameMain').classList.toggle('hidden', !isTarget);
+    document.getElementById('ticTacToeMain').classList.toggle('hidden', !isTicTacToe);
+    document.getElementById('doubleDownMain').classList.toggle('hidden', !isDoubleDown);
+    document.getElementById('teamCricketMain').classList.toggle('hidden', !isTeamCricket);
+    document.getElementById('cricketControls').classList.toggle('hidden', !isCricket);
+    document.getElementById('x01Controls').classList.toggle('hidden', isCricket || isTarget || isTicTacToe || isDoubleDown || isTeamCricket);
+    document.getElementById('targetGameControls').classList.toggle('hidden', !isTarget);
+    document.getElementById('ticTacToeControls').classList.toggle('hidden', !isTicTacToe);
+    document.getElementById('doubleDownControls').classList.toggle('hidden', !isDoubleDown);
+    document.getElementById('teamCricketControls').classList.toggle('hidden', !isTeamCricket);
+
+    if (isCricket) {
+        updateCricketDisplay();
+    } else if (isTarget) {
+        updateTargetGameDisplay();
+    } else if (isTicTacToe) {
+        updateTicTacToeDisplay();
+    } else if (isDoubleDown) {
+        updateDoubleDownDisplay();
+    } else if (isTeamCricket) {
+        updateTeamCricketDisplay();
+    } else {
+        updateX01Display();
+    }
+
+    updateUndoRedoButtons();
+    syncGameLine(effectiveType);
+}
+
+// --- Game Start Callback ---
+
+setGameStartCallback(() => {
+    updateDisplay();
+    updateUndoRedoButtons();
+    renderTournamentControls();
+});
+
+// --- Score Keypad Modal (Minnesota) ---
+
+let keypadInput = '';
+let keypadTarget = '';
+
+function initKeypadControls() {
+    const showKeypad = () => {
+        document.getElementById('scoreKeypadTitle').textContent = `What did the ${keypadTarget === 'Bed' ? 'bed' : keypadTarget.toLowerCase().replace(/s$/, '')} score?`;
+        document.getElementById('keypadDisplay').textContent = keypadInput || '0';
+        showModal('scoreKeypadModal');
+    };
+    document.addEventListener('showScoreKeypad', (e) => {
+        keypadTarget = e.detail.target;
+        keypadInput = '';
+        game.minnesotaInput = { target: keypadTarget, input: keypadInput };
+        saveActiveGame();
+        showKeypad();
+    });
+    document.addEventListener('scorerRestored', () => {
+        if (!game.minnesotaInput) { hideModal('scoreKeypadModal'); return; }
+        keypadTarget = game.minnesotaInput.target;
+        keypadInput = game.minnesotaInput.input;
+        showKeypad();
+    });
+
+    document.querySelectorAll('[data-keypad]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const val = btn.dataset.keypad;
+            if (val === 'CLR') {
+                keypadInput = '';
+                document.getElementById('keypadDisplay').textContent = '0';
+            } else if (val === 'OK') {
+                const scoreValue = parseInt(keypadInput) || 0;
+                if (scoreValue < 0 || scoreValue > 180) return;
+                if (recordingSession()) {
+                    const valid = keypadTarget === 'Triples' ? scoreValue >= 3 && scoreValue <= 60 && scoreValue % 3 === 0 :
+                        keypadTarget === 'Doubles' ? (scoreValue >= 2 && scoreValue <= 40 && scoreValue % 2 === 0) || scoreValue === 50 :
+                            keypadTarget === 'Bed' && scoreValue >= 3 && scoreValue <= 180;
+                    if (!valid) { notify('Enter what that dart scored, or all three darts for a Bed.', 'That score isn’t possible'); return; }
+                }
+
+                const thrower = game.teamMode
+                    ? (currentThrower(game.currentPlayer)?.name || null)
+                    : null;
+                game.pendingDarts.push({
+                    target: keypadTarget,
+                    multiplier: 1,
+                    specialScore: scoreValue,
+                    thrower
+                });
+
+                hideModal('scoreKeypadModal');
+                keypadInput = '';
+                keypadTarget = '';
+                game.minnesotaInput = null;
+                saveActiveGame();
+                updateDisplay();
+            } else {
+                keypadInput += val;
+                if (parseInt(keypadInput) > 180) keypadInput = '180';
+                document.getElementById('keypadDisplay').textContent = keypadInput || '0';
+            }
+            if (keypadTarget) {
+                game.minnesotaInput = { target: keypadTarget, input: keypadInput };
+                saveActiveGame();
+            }
+        });
+    });
+
+    on('keypadCancelBtn', 'click', () => {
+        hideModal('scoreKeypadModal');
+        keypadInput = '';
+        keypadTarget = '';
+        game.minnesotaInput = null;
+        saveActiveGame();
+    });
+}
+
+// --- Game Menu ---
+
+function initGameMenuControls() {
+    on('menuBtn', 'click', () => {
+        const redoBtn = document.getElementById('gameMenuRedoBtn');
+        if (redoBtn) redoBtn.style.display = game.redoHistory && game.redoHistory.length > 0 ? '' : 'none';
+        // Surface "End Game & Show Stats" only for 121 (needed for infinite legs).
+        const end121Btn = document.getElementById('gameMenuEnd121Btn');
+        if (end121Btn) end121Btn.style.display = game.game121 ? '' : 'none';
+        showModal('gameMenuModal');
+    });
+
+    on('gameMenuEnd121Btn', 'click', async () => {
+        hideModal('gameMenuModal');
+        const mod = await import('./game121.js');
+        mod.show121MatchSummary();
+    });
+
+    on('gameMenuUndoBtn', 'click', () => {
+        hideModal('gameMenuModal');
+        undoWithCooldown(() => {
+            updateDisplay();
+            updateUndoRedoButtons();
+            const effectiveType = game.chicago ? game.chicago.currentGameType : game.type;
+            if (!isCricketGame(effectiveType)) {
+                const inputEl = document.getElementById('inputDisplay');
+                if (inputEl) inputEl.textContent = game.currentInput || '0';
+            }
+        });
+    });
+
+    on('gameMenuRedoBtn', 'click', () => {
+        hideModal('gameMenuModal');
+        redoWithCooldown(() => {
+            updateDisplay();
+            updateUndoRedoButtons();
+        });
+    });
+
+    on('gameMenuResumeBtn', 'click', () => {
+        hideModal('gameMenuModal');
+    });
+
+    on('gameMenuNewGameBtn', 'click', () => {
+        hideModal('gameMenuModal');
+        playAgain();
+    });
+
+    on('gameMenuSettingsBtn', 'click', () => {
+        hideModal('gameMenuModal');
+        // Save game and show setup as overlay — game stays alive underneath
+        saveActiveGame();
+        showSetupAsOverlay();
+    });
+
+    on('gameMenuExitBtn', 'click', async () => {
+        if (!await ask('The score so far is thrown away.', { title: 'End this game?', confirmLabel: 'End game', cancelLabel: 'Keep playing' })) return;
+        hideModal('gameMenuModal');
+        clearActiveGame();
+        showSetup();
+    });
+}
+
+// --- Winner Modal ---
+
+function initWinnerModalControls() {
+    on('winnerCancelBtn', 'click', () => {
+        hideModal('winnerModal');
+        undoWithCooldown(() => {
+            updateDisplay();
+            updateUndoRedoButtons();
+        });
+    });
+
+    on('playAgainBtn', 'click', () => {
+        playAgain();
+    });
+
+    on('newGameBtn', 'click', () => {
+        showSetup();
+    });
+}
+
+// --- Chicago Events ---
+
+function initChicagoEvents() {
+    document.addEventListener('chicagoLegReady', () => {
+        updateDisplay();
+        updateUndoRedoButtons();
+    });
+}
+
+// --- 121 Game Events ---
+
+function initGame121Events() {
+    document.addEventListener('game121LegReady', () => {
+        updateDisplay();
+        updateUndoRedoButtons();
+    });
+}
+
+// --- Undo/Redo for Cricket (global buttons) ---
+
+function initGlobalUndoRedo() {
+    // pointerdown matches the rest of the touch-optimized buttons so a tap
+    // never gets eaten by scroll-disambiguation or a stray pointerup.
+    on('undoBtn', 'pointerdown', (e) => {
+        e.preventDefault();
+        undoWithCooldown(() => {
+            updateDisplay();
+            updateUndoRedoButtons();
+        });
+    });
+
+    on('redoBtn', 'pointerdown', (e) => {
+        e.preventDefault();
+        redoWithCooldown(() => {
+            updateDisplay();
+            updateUndoRedoButtons();
+        });
+    });
+}
+
+// --- PWA Service Worker ---
+
+function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+
+    // Reload exactly once when a new SW takes control — standard pattern,
+    // avoids multi-tab reload loops from per-tab statechange handlers.
+    // Only reload if an SW was ALREADY controlling this page: on the very
+    // first install (fresh device / fresh profile) the page was served
+    // straight from the network, so a reload is pointless and jarring —
+    // and it can interrupt a game being set up.
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloadedOnce = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || reloadedOnce) return;
+        reloadedOnce = true;
+        window.location.reload();
+    });
+
+    navigator.serviceWorker.register(new URL('sw.js', APP_BASE_URL).href, { scope: APP_BASE_URL }).then(reg => {
+        reg.update().catch(() => {});
+        if (reg.waiting) reg.waiting.postMessage('skipWaiting');
+        reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                    // New SW installed alongside an existing one — activate it.
+                    newWorker.postMessage('skipWaiting');
+                }
+            });
+        });
+    }).catch(() => {});
+}
+
+function initUpdateButton() {
+    const btn = document.getElementById('updateAppBtn');
+    const status = document.getElementById('updateStatus');
+    if (!btn) return;
+
+    btn.addEventListener('click', async () => {
+        if (status) status.textContent = 'Checking…';
+        btn.disabled = true;
+
+        try {
+            // Reset only this app; DEV and production share the same origin.
+            if ('serviceWorker' in navigator) {
+                const reg = await getBuildServiceWorker(navigator.serviceWorker);
+                if (reg) await reg.unregister();
+            }
+            if ('caches' in window) {
+                await clearBuildCaches(caches);
+            }
+            if (status) status.textContent = 'Reloading…';
+            setTimeout(() => window.location.reload(true), 300);
+        } catch (e) {
+            if (status) status.textContent = 'That didn’t work. Refresh the page to try again.';
+            btn.disabled = false;
+        }
+    });
+}
+
+// --- Init with error isolation ---
+
+function safeInit(name, fn) {
+    try {
+        fn();
+    } catch (e) {
+        console.error(`[BlakeOut] ${name} failed:`, e);
+        if (!['settings', 'serviceWorker', 'updateButton', 'tournamentBridge', 'views', 'segments'].includes(name)) window.BlakeOutStartup?.fail(name);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    safeInit('segments', () => initSegments());
+    safeInit('setup', initSetupControls);
+    safeInit('botBlake', initBotBlake);
+    safeInit('teams', initTeamBuilder);
+    safeInit('cricket', initCricketControls);
+    safeInit('x01', initX01Controls);
+    safeInit('chicago', initChicagoControls);
+    safeInit('targetGame', () => initTargetGameControls(updateDisplay));
+    safeInit('ticTacToe', initTicTacToeControls);
+    safeInit('doubleDown', initDoubleDownControls);
+    safeInit('teamCricket', initTeamCricketControls);
+    safeInit('game121Summary', () => init121SummaryControls(
+        // "Play Again": go back to setup with all current settings preserved.
+        // playAgain() doesn't re-init game121 state, so this is the safe path.
+        () => showSetup(),
+        () => showSetup()
+    ));
+    safeInit('keypad', initKeypadControls);
+    safeInit('gameMenu', initGameMenuControls);
+    safeInit('winnerModal', initWinnerModalControls);
+    safeInit('chicagoEvents', initChicagoEvents);
+    safeInit('game121Events', initGame121Events);
+    safeInit('undoRedo', initGlobalUndoRedo);
+    safeInit('settings', initSettings);
+    safeInit('serviceWorker', registerServiceWorker);
+    safeInit('updateButton', initUpdateButton);
+    safeInit('tournamentBridge', initTournamentBridge);
+    safeInit('views', initViews);
+    window.BlakeOutStartup?.ready();
+});
+
+// Save game on page unload (refresh, close, update)
+window.addEventListener('beforeunload', () => {
+    if (game.players.length > 0) {
+        saveActiveGame();
+    }
+});
