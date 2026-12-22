@@ -269,7 +269,7 @@ function matchMenu(){
  <div class="stack">${g.game121?btn('end121','Finish challenge'):''}${btn('drop:'+session.id,'Discard match','danger')}</div></details>`)
 }
 function recentX01(){
- const rows=g.log.slice(-4).reverse()
+ const rows=g.log.slice(-8).reverse()
  return `<section class="x01-recent" aria-labelledby="x01-recent-title"><div class="split"><h3 id="x01-recent-title">Recent turns</h3>${rows.length?btn('log','Full history','mini quiet'):''}</div>
  ${rows.length?`<ol class="x01-recent-list">${rows.map((entry,index)=>`<li><span class="x01-turn-player">${esc(entry.name)}</span><strong>${entry.bust?'Bust':entry.text==='Miss'?'Miss':esc(entry.points??entry.text)}</strong><span class="x01-turn-left">${Number.isFinite(entry.score)?esc(entry.score)+' left':''}</span>${index===0?'<span class="x01-last-flag" aria-label="Latest turn">Last</span>':''}</li>`).join('')}</ol>`:'<p>No turns yet. Your first score will show here.</p>'}
  </section>`
