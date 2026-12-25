@@ -1,7 +1,7 @@
 /* Omni is limited to signed-in accounts while it is being tested.
    This keeps ordinary visitors out. It is a page check, not a security boundary.
    Its own named Firebase app leaves the scorer's anonymous sign-in alone, and
-   nothing loads until someone opens the Omni panel or has used a board here. */
+   the scorer restores the account asynchronously so its header can show the real sign-in status. */
 const SDK_BASE = 'https://www.gstatic.com/firebasejs/10.13.2';
 const APP_NAME = 'blakeout-omni-access';
 
