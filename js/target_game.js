@@ -182,6 +182,23 @@ function applyHit(kind) {
     }
 }
 
+/** One detected dart. A miss uses up a dart, which hand entry leaves implied. */
+export function omniTargetDart({ n, m }) {
+    const target = currentTarget();
+    if (!target || dartsUsed() >= DARTS_PER_TURN) return;
+    const miss = () => recordHit('miss', isGolf() ? golfMissPenalty() : 0);
+    if (!n) return miss();
+    if (target.kind === 'ring') {
+        const ring = target.value === 'D' ? 2 : 3;
+        return m === ring ? recordHit(ring === 2 ? 'double' : 'triple', n * m) : miss();
+    }
+    if (target.value === 'BULL') return n === 25 && m === 2 ? applyHit('single') : miss();
+    const wanted = target.value === 'Bull' ? 25 : Number(target.value);
+    return n === wanted ? applyHit(['single', 'double', 'triple'][m - 1]) : miss();
+}
+
+export function omniTargetCount() { return turnHits.length; }
+
 function undoBtnAction() {
     if (turnHits.length > 0) {
         turnHits.pop();
@@ -194,10 +211,11 @@ function undoBtnAction() {
     });
 }
 
-function endTurn() {
+export function endTurn() {
+    document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();   // snapshot for cross-turn UNDO
     const total = turnTotal();
-    const anyHit = turnHits.length > 0;
+    const anyHit = turnHits.some(hit => hit.kind !== 'miss');
     const hits = turnHits.slice();
     const throwingSide = game.currentPlayer;
     const thrower = game.teamMode ? currentThrower(throwingSide) : null;

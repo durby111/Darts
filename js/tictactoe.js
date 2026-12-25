@@ -136,6 +136,16 @@ function recordDart(cellIndex, miss = false) {
     updateTicTacToeDisplay();
 }
 
+export function omniTicTacToeDart({ n, m }) {
+    const target = n === 25 ? 'Bull' : String(n);
+    const index = game.ticTacToe.cells.findIndex(cell => cell.target === target);
+    if (index < 0 || game.ticTacToe.cells[index].owner != null) return recordDart(null, true);
+    selectedMultiplier = m;
+    recordDart(index);
+    selectedMultiplier = 1;
+    updateTicTacToeDisplay();
+}
+
 function winningPlayer() {
     for (const line of WIN_LINES) {
         const owner = game.ticTacToe.cells[line[0]].owner;
@@ -154,7 +164,8 @@ function catsWinner() {
     return [counts[0] > counts[1] ? 0 : 1];
 }
 
-function commitTurn() {
+export function commitTurn() {
+    document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();
     const playerIndex = game.currentPlayer;
     const claimed = [];

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blakeout-v74-venmo-20261215-chicago-starter';
+const CACHE_NAME = 'blakeout-v75-omni-20261224';
 const APP_SCOPE_PATH = new URL('./', self.location.href).pathname;
 const IS_DEV_SCOPE = APP_SCOPE_PATH.endsWith('/dev/');
 const NESTED_DEV_PATH = new URL('./dev/', self.location.href).pathname;
@@ -95,6 +95,13 @@ const ASSETS = [
     "./js/tournament-bridge.js",
     "./js/ui.js",
     "./js/x01.js",
+    "./css/omni.css",
+    "./js/omni/omni-board.js",
+    "./js/omni/omni-minnesota.js",
+    "./js/omni/omni-protocol.js",
+    "./js/omni/omni-visits.js",
+    "./js/omni/omni-x01.js",
+    "./js/omni/socket.io.esm.min.js",
     "./assets/background.jpg",
     "./assets/icon-192.png",
     "./assets/icon-512.png",

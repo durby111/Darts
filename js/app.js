@@ -90,6 +90,7 @@ setGameStartCallback(() => {
     updateDisplay();
     updateUndoRedoButtons();
     renderTournamentControls();
+    document.dispatchEvent(new CustomEvent('blakeoutGameStarted'));
 });
 
 // --- Score Keypad Modal (Minnesota) ---

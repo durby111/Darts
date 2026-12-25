@@ -209,6 +209,19 @@ function recordDart(button) {
     updateDoubleDownDisplay();
 }
 
+export function omniDoubleDownDart({ n, m }) {
+    const progress = effectiveProgress(game.currentPlayer);
+    const phase = phaseFor(progress);
+    const index = game.doubleDown.requiredDoubles.indexOf(n);
+    if (phase === 'double-in' && m === 2 && index >= 0 && !progress.doubles[index]) {
+        recordDart({ dataset: { doubleDownKind: phase, doubleIndex: index } });
+    } else if (phase === 'cricket' && progress.cricket[n] < 3) {
+        recordDart({ dataset: { doubleDownKind: phase, target: String(n), marks: m } });
+    } else if (phase === 'double-one' && n === 1 && m === 2) {
+        recordDart({ dataset: { doubleDownKind: phase } });
+    } else recordMiss();
+}
+
 function recordMiss() {
     if (game.pendingDarts.length >= 3) return;
     saveGameState();
@@ -216,7 +229,8 @@ function recordMiss() {
     updateDoubleDownDisplay();
 }
 
-function commitTurn() {
+export function commitTurn() {
+    document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();
     const progress = game.doubleDown.progress[game.currentPlayer];
     let won = false;
