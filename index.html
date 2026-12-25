@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html data-blakeout-boot="loading" lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
@@ -19,7 +19,42 @@
     <meta property="og:url" content="https://blakeoutdarts.com/">
     <meta property="og:image" content="https://blakeoutdarts.com/assets/icon-192.png">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"BlakeOut Darts","alternateName":"BlakeOut","url":"https://blakeoutdarts.com/"}</script>
-    <link rel="stylesheet" href="css/variables.css">
+        <!-- Critical startup styles stay inline so the UI cannot flash before its controls are ready. -->
+    <style id="startupSplashStyles">
+      html[data-blakeout-boot],html[data-blakeout-boot] body{background:#080f1b!important}
+      html[data-blakeout-boot] body>:not(#startupNotice){visibility:hidden!important;pointer-events:none!important}
+      #startupNotice,#startupNotice *{box-sizing:border-box}
+      #startupNotice{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;margin:0;padding:24px;overflow:auto;isolation:isolate;color:#f4f8ff;background:#080f1b;background:radial-gradient(ellipse at 50% 32%,#19324a 0%,#0c1727 45%,#080f1b 82%);font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:center;opacity:1;visibility:visible;transition:opacity 180ms ease,visibility 0s linear 180ms}
+      #startupNotice::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:repeating-linear-gradient(115deg,transparent 0,transparent 56px,rgba(125,196,255,.025) 57px,transparent 58px);opacity:.8}
+      #startupNotice .boot-panel{width:100%;max-width:420px;flex:none;margin:auto;padding:20px 8px}
+      #startupNotice .boot-mark{display:block;width:112px;height:112px;margin:0 auto 24px;filter:drop-shadow(0 12px 28px rgba(65,204,255,.14))}
+      #startupNotice .boot-wordmark{display:block;margin:0;color:#f6f8ff;font:800 46px/.98 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-2.8px}
+      #startupNotice .boot-wordmark span{color:#58d9ff}
+      #startupNotice .boot-kicker{display:block;margin:12px 0 35px;color:#99b6d2;font:750 11px/1.2 system-ui,sans-serif;letter-spacing:4.5px;text-transform:uppercase}
+      #startupNotice .boot-progress{position:relative;width:154px;height:3px;margin:0 auto 17px;overflow:hidden;border-radius:999px;background:#294258}
+      #startupNotice .boot-progress::after{content:"";position:absolute;top:0;left:0;width:45%;height:100%;border-radius:999px;background:#62dfff;box-shadow:0 0 12px #58d9ff;animation:blakeoutBoot 1.35s ease-in-out infinite}
+      @keyframes blakeoutBoot{0%{transform:translateX(-115%)}100%{transform:translateX(330%)}}
+      #startupNotice #startupTitle{display:block;margin:0;color:#e9f3ff;font:650 16px/1.35 system-ui,sans-serif;letter-spacing:0}
+      #startupNotice #startupMessage{margin:7px 0 0;color:#a7bdd3;font:400 14px/1.5 system-ui,sans-serif}
+      #startupNotice .boot-version{position:absolute;bottom:18px;left:0;right:0;color:#8aa1b7;font:650 11px/1.3 system-ui,sans-serif;letter-spacing:1.8px;text-transform:uppercase}
+      #startupNotice .boot-recovery{display:none;margin:22px auto 0;padding:18px;border:1px solid #30495e;border-radius:16px;background:#101e2d;text-align:left;color:#bed0e0;font:400 13px/1.5 system-ui,sans-serif}
+      #startupNotice .boot-recovery p{margin:0 0 12px;color:#bed0e0;font:inherit}
+      #startupNotice .boot-recovery a{color:#8be4ff;text-decoration:underline;text-underline-offset:3px}
+      #startupNotice .boot-actions{display:flex;flex-wrap:wrap;gap:9px;margin:0 0 12px}
+      #startupNotice .boot-actions button{min-height:44px;flex:1 1 auto;border:1px solid #46627a;border-radius:9px;background:#1b3043;color:#edf5ff;padding:10px 13px;font:650 14px/1.2 system-ui,sans-serif;cursor:pointer}
+      #startupNotice #startupRetry{background:#58d9ff;color:#08131d;border-color:#58d9ff}
+      #startupNotice .boot-actions button:focus-visible,#startupNotice a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+      #startupNotice[data-startup-state="slow"] .boot-recovery,#startupNotice[data-startup-state="failed"] .boot-recovery,#startupNotice[data-startup-state="unsupported"] .boot-recovery{display:block}
+      #startupNotice[data-startup-state="failed"] .boot-progress,#startupNotice[data-startup-state="unsupported"] .boot-progress{display:none}
+      #startupNotice[data-startup-state="unsupported"] #startupDismiss{display:none}
+      #startupNotice[data-startup-state="ready"],#startupNotice[data-startup-state="dismissed"]{opacity:0;visibility:hidden;pointer-events:none}
+      #startupNotice[data-startup-state="ready"] .boot-progress::after,#startupNotice[data-startup-state="dismissed"] .boot-progress::after{animation:none}
+      #startupNotice[data-startup-state="slow"] .boot-version,#startupNotice[data-startup-state="failed"] .boot-version,#startupNotice[data-startup-state="unsupported"] .boot-version{position:static;margin-top:18px}
+      @media(max-height:480px){#startupNotice{padding:12px}#startupNotice .boot-panel{max-width:510px;padding:4px 8px}#startupNotice .boot-mark{width:60px;height:60px;margin-bottom:8px}#startupNotice .boot-wordmark{font-size:34px}#startupNotice .boot-kicker{margin:6px 0 16px}#startupNotice .boot-version{position:static;margin-top:10px}#startupNotice .boot-recovery{margin-top:12px;padding:12px}#startupNotice .boot-recovery p{margin-bottom:6px}#startupNotice .boot-recovery p:last-child{margin-bottom:0}#startupNotice .boot-actions{margin-bottom:8px}#startupNotice[data-startup-state="slow"] .boot-mark,#startupNotice[data-startup-state="failed"] .boot-mark,#startupNotice[data-startup-state="unsupported"] .boot-mark{width:42px;height:42px;margin-bottom:5px}#startupNotice[data-startup-state="slow"] .boot-version,#startupNotice[data-startup-state="failed"] .boot-version,#startupNotice[data-startup-state="unsupported"] .boot-version{margin-top:8px}}
+      @media(max-width:360px){#startupNotice .boot-wordmark{font-size:39px}#startupNotice .boot-recovery{padding:12px}}
+      @media(prefers-reduced-motion:reduce){#startupNotice{transition:none}#startupNotice .boot-progress::after{animation:none;left:27%;transform:none}}
+    </style>
+<link rel="stylesheet" href="css/variables.css">
     <link rel="stylesheet" href="css/scoreboard-palettes.css">
     <link rel="stylesheet" href="css/layout.css">
     <link rel="stylesheet" href="css/components.css">
@@ -57,75 +92,113 @@
     </style>
 </head>
 <body>
-    <!-- Kept inline and ES5: this must work even when the module graph cannot load. -->
-    <section id="startupNotice" role="status" aria-live="polite" aria-atomic="true" style="position:fixed;z-index:100000;top:12px;left:12px;right:12px;max-height:75vh;overflow:auto;margin:0;padding:16px;border:2px solid #ffbf47;border-radius:8px;background:#161616;color:#fff;font:16px/1.5 sans-serif;max-width:720px;box-sizing:border-box;">
-        <strong id="startupTitle">Loading BlakeOut</strong>
-        <p id="startupMessage">Waiting for the game controls. If this stays visible, the app has not finished starting. JavaScript must be enabled and the app files must be available.</p>
-        <p>Do not clear website data: it may contain saved games. This notice does not change your saves.</p>
-        <p><a href="compat/" target="_blank" rel="noopener" style="color:#8bd5ff;">Open simple 301/501/Minnesota scoring in another tab</a>. Separate saves; no accounts or automatic game transfer. Old-device compatibility is still being tested.</p>
-        <button id="startupRetry" type="button" style="min-height:44px;padding:8px 16px;font:inherit;">Retry loading scorer</button>
-        <button id="startupDismiss" type="button" style="min-height:44px;padding:8px 16px;font:inherit;">Dismiss notice</button>
-        <noscript><p>JavaScript is disabled or unavailable. BlakeOut needs JavaScript to display and score games. Saved games have not been removed.</p></noscript>
+    <!-- This startup guard is intentionally inline and ES5. It also works when modules fail. -->
+    <section id="startupNotice" data-startup-state="loading" aria-label="BlakeOut startup">
+      <div class="boot-panel">
+        <svg class="boot-mark" viewBox="0 0 112 112" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="108" height="108" rx="29" fill="#0c1c2d" stroke="#36516a" stroke-width="2"/>
+          <circle cx="56" cy="56" r="39" fill="#11263a" stroke="#5398b8" stroke-width="1.3"/>
+          <circle cx="56" cy="56" r="32" fill="none" stroke="#21415a" stroke-width="8"/>
+          <circle cx="56" cy="56" r="27" fill="none" stroke="#58d9ff" stroke-opacity=".7" stroke-width="1.5"/>
+          <path d="M56 17v78M17 56h78M28.4 28.4l55.2 55.2M83.6 28.4L28.4 83.6" stroke="#52718a" stroke-width="1" opacity=".55"/>
+          <circle cx="56" cy="56" r="15" fill="#0c1c2d" stroke="#5b9cbb" stroke-width="1.5"/>
+          <circle cx="56" cy="56" r="5.5" fill="#58d9ff"/>
+          <path d="M55.5 56.5l32-32" stroke="#e0f8ff" stroke-width="3" stroke-linecap="round"/>
+          <path d="M74 38l3-16L91 18l3 3-4 14-16 3Z" fill="#58d9ff" stroke="#122e42" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M60 52l19-19" stroke="#f1faff" stroke-width="4.5" stroke-linecap="round"/>
+        </svg>
+        <div class="boot-wordmark" aria-label="BlakeOut">Blake<span>Out</span></div>
+        <div class="boot-kicker">DARTS SCORER</div>
+        <div class="boot-progress" aria-hidden="true"></div>
+        <div role="status" aria-live="polite" aria-atomic="true">
+          <strong id="startupTitle">Getting the board ready</strong>
+          <p id="startupMessage">Loading your game controls…</p>
+        </div>
+        <noscript><style>#startupNotice .boot-progress,#startupNotice .boot-actions,#startupNotice #startupTitle,#startupNotice #startupMessage{display:none}#startupNotice .boot-recovery{display:block}#startupNotice .boot-version{position:static;margin-top:18px}</style><p>JavaScript is disabled. Enable it and reload to use BlakeOut.</p></noscript>
+        <div class="boot-recovery">
+          <div class="boot-actions"><button id="startupRetry" type="button">Try again</button><button id="startupDismiss" type="button">View anyway</button></div>
+          <p>Don’t clear website data; it may contain saved games.</p>
+          <p><a href="compat/" target="_blank" rel="noopener">Open the simple scorer</a> in another tab. It uses separate saves.</p>
+        </div>
+      </div>
+      <div class="boot-version" aria-hidden="true">BLAKEOUT DARTS · V1</div>
     </section>
     <script id="startupGuard">
     (function () {
         'use strict';
         var box = document.getElementById('startupNotice');
+        var root = document.documentElement;
         var title = document.getElementById('startupTitle');
         var message = document.getElementById('startupMessage');
-        var done = false, dismissed = false, failed = false, confirmedFailure = false, timer;
+        var done = false, dismissed = false, hard = false, softFailure = false, timer, failureTimer;
         var missing = [];
-        var probe = document.createElement('script');
-        if (!('noModule' in probe)) missing.push('JavaScript modules');
+        if (!('noModule' in document.createElement('script'))) missing.push('JavaScript modules');
         if (!window.Promise || !window.Map || !window.Set || !Array.from || !Array.prototype.includes || !Object.assign || !Object.entries || !Object.values) missing.push('modern JavaScript APIs');
         if (!Array.prototype.at || !Object.hasOwn) missing.push('current scoring APIs');
         if (!window.crypto || typeof window.crypto.randomUUID !== 'function') missing.push('secure game identifiers');
-        var unsupported = missing.length > 0;
         function show(heading, text, state) {
+            if (done || dismissed) return;
             title.textContent = heading;
             message.textContent = text;
             box.setAttribute('data-startup-state', state);
-            if (!dismissed) box.style.display = 'block';
+        }
+        function finish(state) {
+            root.removeAttribute('data-blakeout-boot');
+            box.setAttribute('data-startup-state', state);
+            box.setAttribute('aria-hidden', 'true');
+            // Let the fade finish, then remove the overlay from layout and accessibility entirely.
+            window.setTimeout(function () { box.hidden = true; box.style.display = 'none'; }, 200);
         }
         function failure(step) {
-            if (done || unsupported) return;
-            failed = true;
+            if (done || dismissed || missing.length) return;
             var label = typeof step === 'string' && /^[a-zA-Z][a-zA-Z0-9]{0,30}$/.test(step) ? step : '';
-            if (label) confirmedFailure = true;
-            show('BlakeOut could not finish starting', (label ? 'Startup step: ' + label + '. ' : '') + 'A game file or startup step failed. This can be caused by a loading, cached-file, browser compatibility or saved-settings problem; the cause is not confirmed. Keep this page and report your device, browser version and page address. Do not clear website data.', 'failed');
+            // An optional module or generic error can occur while the scorer still initializes.
+            // Only a confirmed startup step is a hard failure; otherwise allow the real ready signal.
+            if (!label) { softFailure = true; return; }
+            if (hard) return;
+            hard = true;
+            window.clearTimeout(timer);
+            failureTimer = window.setTimeout(function () {
+                show('BlakeOut didn’t finish loading', 'A game control or file could not start (' + label + '). Try reloading the page.', 'failed');
+            }, 600);
         }
-        // User-triggered full-page retry also works before a worker is installed.
-        // Do not clear storage/caches or retry a partially evaluated module graph.
         document.getElementById('startupRetry').onclick = function () {
             this.disabled = true;
             window.location.reload();
         };
         document.getElementById('startupDismiss').onclick = function () {
             dismissed = true;
-            box.style.display = 'none';
+            window.clearTimeout(timer);
+            window.clearTimeout(failureTimer);
+            finish('dismissed');
         };
         window.BlakeOutStartup = {
             fail: failure,
             ready: function () {
-                if (confirmedFailure) return;
-                if (!document.querySelector('#gameTypeGrid [data-game-value]')) { failure('gamePicker'); return; }
+                if (hard || missing.length || done) return;
+                if (!(document.querySelector('#gameTypeGrid [data-game-value]'))) { failure('gamePicker'); return; }
                 done = true;
-                failed = false;
                 window.clearTimeout(timer);
-                if (!unsupported) { box.setAttribute('data-startup-state', 'ready'); box.style.display = 'none'; }
+                window.clearTimeout(failureTimer);
+                if (!dismissed) finish('ready');
             }
         };
-        if (unsupported) {
-            show('This browser is missing features BlakeOut needs', 'Unavailable: ' + missing.join(', ') + '. Use the HTTPS site and an up-to-date browser supported by your device. If the device cannot update, use a newer device for play; saves on this device do not transfer automatically. A browser version minimum has not yet been verified.', 'unsupported');
+        if (missing.length) {
+            show('This browser needs an update', 'BlakeOut needs newer browser features: ' + missing.join(', ') + '. Try an updated browser or the simple scorer.', 'unsupported');
         } else {
-            box.setAttribute('data-startup-state', 'loading');
             timer = window.setTimeout(function () {
-                if (!done && !failed) show('BlakeOut is taking longer to start', 'The game controls are not ready yet. Slow or unavailable files, a cached-file mismatch, or browser compatibility may be involved. This delay alone does not mean your browser is unsupported. Check your connection and report your device, browser version and page address if it continues.', 'slow');
+                if (done || hard || dismissed) return;
+                if (softFailure) show('BlakeOut didn’t finish loading', 'A loading or startup problem was reported. Try reloading the page.', 'failed');
+                else show('Still getting things ready', 'This is taking a little longer than usual. Check your connection or try reloading. Your game controls will open if loading finishes.', 'slow');
             }, 12000);
         }
         window.addEventListener('error', function (event) {
             var target = event.target;
-            if (!done && (target === window || (target && target.tagName === 'SCRIPT' && target.type === 'module'))) failure();
+            // Only failure to load the main scorer module is conclusive. Other module or
+            // runtime failures get the slow-state recovery, unless the app confirms readiness.
+            if (!done && target && target.tagName === 'SCRIPT' && target.type === 'module' &&
+                /(?:^|\/)(?:app\.js|app\.mjs)(?:[?#]|$)/.test(target.src || '')) failure('app');
+            else if (!done && (target === window || (target && target.tagName === 'SCRIPT' && target.type === 'module'))) failure();
         }, true);
     }());
     </script>

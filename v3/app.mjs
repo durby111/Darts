@@ -926,3 +926,4 @@ if(performance.getEntriesByType('navigation')[0]?.type==='reload'&&history.state
  }
 }
 render()
+document.addEventListener("DOMContentLoaded", () => window.BlakeOutStartup?.ready(), { once: true })
