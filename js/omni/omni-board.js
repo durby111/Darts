@@ -255,7 +255,7 @@ function placeSettings() {
 
 // --- Who can use it ---
 
-let access = { state: LOCAL ? 'in' : 'out', email: '' };
+let access = { state: LOCAL ? 'in' : 'checking', email: '' };
 const account = createAccess(next => {
     access = next;
     if (access.state !== 'in') { stopFinding(); disconnect(); }
@@ -263,15 +263,58 @@ const account = createAccess(next => {
     render();
 });
 
+// A real account control uses the same named Firebase session as Omni, not
+// the anonymous/manual scorer or a new account. No scorekeeper identity is changed.
+const accountChips = [];
+function paintAccountChip(chip) {
+    const signedIn = access.state === 'in' && !LOCAL;
+    const label = signedIn ? (access.email.split('@')[0] || 'Account') :
+        access.state === 'checking' ? 'Account…' : 'Sign in';
+    chip.dataset.accountState = access.state;
+    chip.querySelector('span').textContent = label;
+    const details = signedIn ? 'Account: signed in as ' + (access.email || 'your account') :
+        access.state === 'checking' ? 'Account: checking sign-in status' :
+        access.state === 'unavailable' ? 'Account: sign-in unavailable, tap to retry' : 'Sign in to BlakeOut';
+    chip.title = details;
+    chip.setAttribute('aria-label', details);
+}
+
+function openAccount() {
+    if (LOCAL) return;
+    if ($('omniPanel').open) $('omniPanel').close();
+    if (!$('blakeAccountPanel').open) $('blakeAccountPanel').showModal();
+    account.start();
+    renderAccess();
+}
+
+function accountChip() {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'blake-account-chip';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-controls', 'blakeAccountPanel');
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-1a7.5 7.5 0 0 1 15 0v1"/></svg><span></span>';
+    button.hidden = LOCAL;
+    paintAccountChip(button);
+    button.addEventListener('click', openAccount);
+    accountChips.push(button);
+    return button;
+}
+
 function renderAccess() {
     const open = access.state === 'in';
     $('omniControls').hidden = !open;
+    $('omniLocked').hidden = open;
     $('omniSignIn').hidden = open;
     $('omniSignInFields').hidden = access.state === 'checking';
     $('omniAccount').hidden = !open || LOCAL;
     $('omniAccountEmail').textContent = access.email;
-    $('omniSignInNote').textContent = access.state === 'checking' ? 'One moment…'
+    $('omniSignInNote').textContent = access.state === 'checking' ? 'Checking your sign-in…'
         : access.state === 'unavailable' ? "Can't reach sign-in. Check the internet connection, then try again." : '';
+    $('omniLockedNote').textContent = access.state === 'checking' ? 'Checking your account…' :
+        'Sign in with your BlakeOut account to connect an Omni board. You can still score by hand.';
+    $('omniOpenAccount').disabled = access.state === 'checking';
+    accountChips.forEach(paintAccountChip);
 }
 
 // Says what is missing and puts the cursor there. Returns the email, or '' if it isn't usable yet.
@@ -665,16 +708,17 @@ function buildUi() {
         });
         return b;
     };
-    document.querySelector('#gameScreen .center-logo')?.append(chip());
+    document.querySelector('#gameScreen .center-logo')?.append(chip(), accountChip());
+    document.querySelector('#setupScreen .setup-header-text')?.append(accountChip());
     document.querySelector('#setupScreen .setup-header-side')?.append(chip());
     document.querySelector('#teamBuilderScreen h1')?.after(chip());
     document.body.insertAdjacentHTML('beforeend', `
         <div id="omniToast" role="status"></div>
-        <dialog id="omniPanel" aria-labelledby="omniTitle">
-            <h2 id="omniTitle">Omni</h2>
-            <p>Auto-scores every game. Pull your darts to end the turn, or enter it by hand.</p>
+        <dialog id="blakeAccountPanel" aria-labelledby="blakeAccountTitle">
+            <h2 id="blakeAccountTitle">BlakeOut account</h2>
+            <p>Sign in to use your Omni access. Manual scoring does not need an account.</p>
             <form class="omni-board-form" id="omniSignIn" novalidate>
-                <h3>Sign in to use your Omni</h3>
+                <h3>Sign in</h3>
                 <p id="omniSignInNote" role="status"></p>
                 <div id="omniSignInFields">
                 <p>You only do this once on this device. Scoring by hand never needs an account.</p>
@@ -687,8 +731,21 @@ function buildUi() {
                 <p id="omniResetNote" role="status"></p>
                 <div class="omni-board-buttons"><button type="button" id="omniForgot">Forgot password?</button></div>
                 </div>
-                <div class="omni-board-buttons"><button type="button" id="omniSignInClose">Close</button></div>
             </form>
+            <section id="omniAccount" hidden>
+                <p>Signed in as <strong id="omniAccountEmail"></strong></p>
+                <p id="omniSignOutProblem" class="omni-problem" role="alert"></p>
+                <div class="omni-board-buttons"><button type="button" id="omniSignOut">Sign out</button></div>
+            </section>
+            <div class="omni-board-buttons"><button type="button" id="omniSignInClose">Close</button></div>
+        </dialog>
+        <dialog id="omniPanel" aria-labelledby="omniTitle">
+            <h2 id="omniTitle">Omni</h2>
+            <p>Auto-scores every game. Pull your darts to end the turn, or enter it by hand.</p>
+            <section id="omniLocked" hidden>
+                <p id="omniLockedNote" role="status"></p>
+                <div class="omni-board-buttons"><button type="button" id="omniOpenAccount">Open account</button><button type="button" id="omniLockedClose">Close</button></div>
+            </section>
             <div id="omniControls" hidden>
             <section id="omniBoards" aria-labelledby="omniBoardsTitle" hidden>
                 <h3 id="omniBoardsTitle">Your boards</h3>
@@ -731,7 +788,6 @@ function buildUi() {
             </fieldset>
             <div id="omniSettingsSlot"></div>
             <details><summary>Board messages</summary><pre id="omniLog"></pre></details>
-            <p id="omniAccount" hidden>Signed in as <span id="omniAccountEmail"></span> <button type="button" id="omniSignOut">Sign out</button></p>
             </div>
         </dialog>`);
     $('omniSettingsSlot').append(buildSettings());
@@ -752,8 +808,24 @@ function buildUi() {
     $('omniSignIn').addEventListener('submit', signIn);
     $('omniShowPassword').addEventListener('click', () => { showPassword($('omniPassword').type === 'password'); $('omniPassword').focus(); });
     $('omniForgot').addEventListener('click', forgotPassword);
-    $('omniSignInClose').addEventListener('click', () => $('omniPanel').close());
-    $('omniSignOut').addEventListener('click', () => account.signOut());
+    $('omniSignInClose').addEventListener('click', () => $('blakeAccountPanel').close());
+    $('omniOpenAccount').addEventListener('click', openAccount);
+    $('omniLockedClose').addEventListener('click', () => $('omniPanel').close());
+    $('blakeAccountPanel').addEventListener('close', () => {
+        $('omniPassword').value = '';
+        showPassword(false);
+    });
+    $('omniSignOut').addEventListener('click', async () => {
+        const button = $('omniSignOut'), problem = $('omniSignOutProblem');
+        button.disabled = true;
+        problem.textContent = '';
+        try {
+            await account.signOut();
+            // Logging out must not reconnect automatically for the next person.
+            store.set(ON_KEY, '0');
+        } catch (error) { problem.textContent = 'Could not sign out. Try again.'; }
+        finally { button.disabled = false; }
+    });
     let preview = 0;
     const hear = async () => {
         sounds.unlock();
@@ -798,4 +870,5 @@ document.addEventListener('chicagoLegReady', freshBoard);
 setInterval(() => { syncDetection(); renderChoices(); placeSettings(); }, 500);
 window.addEventListener('pagehide', disconnect);
 window.addEventListener('pageshow', e => { if (e.persisted && store.get(ON_KEY) === '1') connect(); });
-if (store.get(ON_KEY) === '1') { if (LOCAL) connect(); else account.start(); }
+if (LOCAL) { if (store.get(ON_KEY) === '1') connect(); }
+else account.start();

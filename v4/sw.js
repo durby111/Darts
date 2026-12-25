@@ -1,5 +1,5 @@
 // Offline copy of this version only. It never touches V1, V2 or V3's caches.
-const CACHE = 'blakeout-next-20261225-startup';
+const CACHE = 'blakeout-next-20261225-account';
 const ASSETS = [
     './js/omni/omni-access.js',
     './js/omni/omni-board.js',

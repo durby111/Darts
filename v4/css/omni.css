@@ -22,35 +22,35 @@
 }
 #omniToast.show { opacity: 1; }
 
-#omniPanel {
+:is(#omniPanel, #blakeAccountPanel) {
     width: min(480px, 92vw); max-height: 88vh; overflow: auto; margin: auto;
     padding: 20px; border: 1px solid var(--line); border-radius: 14px;
     background: var(--surface); color: var(--ink); font: 16px/1.45 system-ui, sans-serif;
 }
-#omniPanel::backdrop { background: rgb(0 0 0 / .65); }
-#omniPanel h2 { margin: 0 0 6px; }
-#omniPanel p { margin: 6px 0; }
-#omniPanel input {
+:is(#omniPanel, #blakeAccountPanel)::backdrop { background: rgb(0 0 0 / .65); }
+:is(#omniPanel, #blakeAccountPanel) h2 { margin: 0 0 6px; }
+:is(#omniPanel, #blakeAccountPanel) p { margin: 6px 0; }
+:is(#omniPanel, #blakeAccountPanel) input {
     width: 100%; box-sizing: border-box; min-height: 46px; padding: 8px 12px; margin: 4px 0;
     border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit;
 }
 #omniStatus { font-weight: 700; }
-#omniPanel h3 { margin: 14px 0 6px; font-size: 16px; }
+:is(#omniPanel, #blakeAccountPanel) h3 { margin: 14px 0 6px; font-size: 16px; }
 #omniBoards[hidden] { display: none; }
 #omniBoardList { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 #omniBoardList li { display: flex; gap: 8px; }
-#omniPanel :is(.omni-board-pick, .omni-board-edit, .omni-board-buttons button) {
+:is(#omniPanel, #blakeAccountPanel) :is(.omni-board-pick, .omni-board-edit, .omni-board-buttons button) {
     min-height: 48px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 9px;
     background: var(--bg); color: var(--ink); font: inherit; cursor: pointer;
 }
-#omniPanel .omni-board-pick { flex: 1; min-width: 0; text-align: left; }
-#omniPanel .omni-board-pick[aria-pressed="true"] { border: 2px solid #55d66b; }
+:is(#omniPanel, #blakeAccountPanel) .omni-board-pick { flex: 1; min-width: 0; text-align: left; }
+:is(#omniPanel, #blakeAccountPanel) .omni-board-pick[aria-pressed="true"] { border: 2px solid #55d66b; }
 .omni-board-pick strong, .omni-board-pick small { display: block; overflow-wrap: anywhere; }
 .omni-board-pick small { font-size: 13px; color: var(--dim); }
 #omniAdd { margin: 12px 0; }
 #omniSignIn[hidden], #omniControls[hidden], #omniAccount[hidden] { display: none; }
 #omniAccount { font-size: 14px; overflow-wrap: anywhere; }
-#omniPanel #omniSignOut { min-height: 44px; padding: 6px 12px; margin-left: 6px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; }
+:is(#omniPanel, #blakeAccountPanel) #omniSignOut { min-height: 44px; padding: 6px 12px; margin-left: 6px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; }
 #omniFound { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 #omniHelp ol { margin: 4px 0; padding-left: 22px; }
 #omniHelp li { margin: 6px 0; }
@@ -59,8 +59,8 @@
 .omni-board-form label { display: block; font-size: 14px; }
 .omni-board-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .omni-board-buttons button { flex: 1; }
-#omniPanel .omni-problem { margin: 0; color: var(--bad); font-weight: 700; }
-#omniPanel input[aria-invalid="true"], #omniPanel .omni-board-pick.omni-invalid { border: 2px solid #ff6666; }
+:is(#omniPanel, #blakeAccountPanel) .omni-problem { margin: 0; color: var(--bad); font-weight: 700; }
+:is(#omniPanel, #blakeAccountPanel) input[aria-invalid="true"], :is(#omniPanel, #blakeAccountPanel) .omni-board-pick.omni-invalid { border: 2px solid #ff6666; }
 .omni-invalid small { color: var(--bad); }
 .omni-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
 .omni-actions .btn { min-height: 46px; margin: 0; }
@@ -78,29 +78,29 @@
 #omniMinnesota { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
 #omniMinnesota legend { padding: 0 6px; font-weight: 700; }
 #omniMinnesota label { display: block; margin: 8px 0 0; font-size: 14px; }
-#omniPanel .omni-check, #omniMinnesota .omni-check { display: flex; gap: 12px; align-items: center; min-height: 44px; font-size: 16px; font-weight: 700; cursor: pointer; }
-#omniPanel .omni-check input, #omniMinnesota .omni-check input { flex: none; width: 26px; min-width: 26px; height: 26px; min-height: 26px; margin: 0; padding: 0; accent-color: #1f9a40; }
-#omniPanel .omni-check small, #omniMinnesota .omni-check small { display: block; font-size: 13px; font-weight: 400; }
+:is(#omniPanel, #blakeAccountPanel) .omni-check, #omniMinnesota .omni-check { display: flex; gap: 12px; align-items: center; min-height: 44px; font-size: 16px; font-weight: 700; cursor: pointer; }
+:is(#omniPanel, #blakeAccountPanel) .omni-check input, #omniMinnesota .omni-check input { flex: none; width: 26px; min-width: 26px; height: 26px; min-height: 26px; margin: 0; padding: 0; accent-color: #1f9a40; }
+:is(#omniPanel, #blakeAccountPanel) .omni-check small, #omniMinnesota .omni-check small { display: block; font-size: 13px; font-weight: 400; }
 #omniMinnesota select { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font-size: 16px; }
 body:has(#omniChoices:not([hidden])) #omniToast { bottom: auto; top: 30vh; }
-#omniPanel .omni-board-buttons button:disabled { opacity: .5; cursor: default; }
+:is(#omniPanel, #blakeAccountPanel) .omni-board-buttons button:disabled { opacity: .5; cursor: default; }
 
 /* Dart sounds */
 #omniSoundPicker { margin: 4px 0 12px; padding: 4px 12px 8px; border: 1px solid var(--line); border-radius: 9px; }
 #omniSoundPicker[hidden] { display: none; }
 #omniSoundPicker legend { padding: 0 6px; font-size: 14px; }
-#omniPanel #omniSoundPicker .omni-check { min-height: 52px; }
+:is(#omniPanel, #blakeAccountPanel) #omniSoundPicker .omni-check { min-height: 52px; }
 
 /* Sign-in: large and plain */
 #omniSignIn h3 { font-size: 20px; margin: 6px 0; }
 #omniSignIn label { font-size: 17px; font-weight: 700; margin-top: 10px; }
 #omniSignIn input { min-height: 54px; font-size: 18px; }
 #omniSignIn[hidden], #omniSignInFields[hidden] { display: none; }
-#omniPanel .omni-password { display: flex; gap: 8px; align-items: center; }
-#omniPanel .omni-password input { flex: 1; min-width: 0; }
-#omniPanel .omni-password button { flex: none; min-width: 72px; min-height: 54px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; }
+:is(#omniPanel, #blakeAccountPanel) .omni-password { display: flex; gap: 8px; align-items: center; }
+:is(#omniPanel, #blakeAccountPanel) .omni-password input { flex: 1; min-width: 0; }
+:is(#omniPanel, #blakeAccountPanel) .omni-password button { flex: none; min-width: 72px; min-height: 54px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; }
 #omniSignIn .omni-board-buttons button { min-height: 54px; font-size: 18px; }
-#omniPanel #omniSignInButton { background: #1f7a35; border-color: #55d66b; color: #fff; font-weight: 700; }
+:is(#omniPanel, #blakeAccountPanel) #omniSignInButton { background: #1f7a35; border-color: #55d66b; color: #fff; font-weight: 700; }
 #omniSignIn .omni-problem:empty, #omniResetNote:empty, #omniSignInNote:empty { display: none; }
 
 /* V4 header */
@@ -111,3 +111,39 @@ body:has(#omniChoices:not([hidden])) #omniToast { bottom: auto; top: 30vh; }
 /* Tournament matches are scored by hand, so no button there. */
 #gameScreen[data-tournament] .omni-chip { display: none; }
 @media (max-width: 380px) { .top:has(> .omni-chip) { gap: 8px; } }
+
+
+/* A quiet account control: real identity from auth, no board actions. */
+.blake-account-chip {
+    display:inline-flex; align-items:center; justify-content:center; gap:5px;
+    min-height:40px; min-width:0; max-width:140px; padding:3px 7px; flex:none;
+    border:1px solid currentColor; border-radius:8px; background:transparent;
+    color:inherit; font:650 12px/1.1 system-ui,sans-serif;
+    cursor:pointer; white-space:nowrap;
+}
+.blake-account-chip[hidden] { display:none !important; }
+.blake-account-chip svg { width:15px; height:15px; flex:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; }
+.blake-account-chip span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.blake-account-chip[data-account-state="in"] svg { color:#55d66b; }
+.blake-account-chip:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+#omniLocked[hidden], #omniSignOutProblem:empty { display:none; }
+#blakeAccountPanel { box-sizing:border-box; }
+#blakeAccountPanel #omniAccount { overflow-wrap:anywhere; }
+#setupScreen .top > .blake-account-chip { max-width:110px; }
+.game-line:has(> .blake-account-chip:not([hidden])) { grid-template-columns:auto minmax(0,1fr) auto auto auto; gap:5px; }
+.game-line > .blake-account-chip { max-width:110px; }
+@media(max-width:490px) {
+    .game-line > .blake-account-chip { max-width:76px; padding-inline:4px; font-size:11px; }
+    .game-line h1 { overflow-wrap:anywhere; font-size:clamp(11px,3.5vw,18px); }
+}
+
+.game-line > .blake-account-chip { min-height:32px; }
+#gameScreen[data-tournament] .game-line:has(> .blake-account-chip:not([hidden])) { grid-template-columns:auto minmax(0,1fr) auto auto; }
+@media(max-width:375px) {
+    .game-line:has(> .blake-account-chip:not([hidden])) {gap:3px;padding-inline:4px;}
+    .game-line > .blake-account-chip {max-width:60px;font-size:10px;padding-inline:3px;gap:2px;}
+    .game-line > .blake-account-chip svg {width:12px;height:12px;}
+    .game-line > .omni-chip {padding-inline:5px; font-size:11px;}
+    .game-line #menuBtn {padding-inline:6px; font-size:12px;}
+    .game-line .round-badge {font-size:11px;white-space:nowrap;}
+}
