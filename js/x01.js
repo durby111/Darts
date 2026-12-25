@@ -4,7 +4,7 @@ import { recordPracticeTurn } from './botblake-engine.js';
    Checkout chart, calculator mode, score history
    ============================================ */
 
-import { game, saveGameState, saveActiveGame, undoWithCooldown, redoWithCooldown } from './state.js';
+import { game, saveGameState, saveActiveGame, undoWithCooldown, redoWithCooldown, darts121Left, darts121Gone } from './state.js';
 import { updateUndoRedoButtons, updatePlayerHeaders, updateRoundBadge, showWinner, show121MatchSummary } from './ui.js';
 import { handle121LegEnd, record121Round } from './game121.js';
 import { currentThrower, advanceRotation } from './teams.js';
@@ -457,7 +457,7 @@ function x01Bust() {
     // 121 mode: a busted turn still consumes 3 darts from the player's allotment.
     if (game.game121) {
         game.game121.dartsThrown += 3;
-        if (game.game121.dartsThrown >= game.game121.dartsPerLeg) {
+        if (darts121Gone()) {
             handle121LegEnd(false);
             return;
         }
@@ -712,7 +712,7 @@ function submitScore(opts = {}) {
         // 121: a bust still consumes 3 darts from the player's allotment.
         if (game.game121) {
             game.game121.dartsThrown += 3;
-            if (game.game121.dartsThrown >= game.game121.dartsPerLeg) {
+            if (darts121Gone()) {
                 handle121LegEnd(false);
                 return;
             }
@@ -755,7 +755,7 @@ function submitScore(opts = {}) {
     }
 
     // 121 game: check if darts ran out
-    if (game.game121 && game.game121.dartsThrown >= game.game121.dartsPerLeg) {
+    if (game.game121 && darts121Gone()) {
         handle121LegEnd(false);
         return;
     }
@@ -984,7 +984,7 @@ function updateX01Display() {
         finishIndicator.textContent = `ROUND ${game.sharkTank.round} — ${6 - bites} BITES LEFT — BULLS SCORE 0`;
         finishIndicator.style.color = bites >= 4 ? 'var(--color-danger)' : 'var(--color-primary-light)';
     } else if (game.game121) {
-        const dartsLeft = game.game121.dartsPerLeg - game.game121.dartsThrown;
+        const dartsLeft = darts121Left();
         finishIndicator.textContent = `${dartsLeft} dart${dartsLeft !== 1 ? 's' : ''} left | Start: ${game.game121.startingScore}`;
         finishIndicator.style.color = dartsLeft <= 3 ? 'var(--color-undo)' : 'var(--color-primary-light)';
     } else if (finishType === 'double-in-out' && currentPlayer.history.length === 0) {

@@ -177,7 +177,7 @@ export const GAME_REGISTRY = [
         engine: 'special', category: 'x01',
         tags: ['x01', 'checkout', 'practice', 'legs', 'solo'],
         desc: 'Check out from 121 in a fixed number of darts. Win legs to raise the bar.',
-        rules: 'Check out from 121 (double out) within your dart allotment. Win the leg and your next start goes up; run out of darts and it drops by the penalty. Most legs won takes the match.'
+        rules: 'Check out from 121 (double out) within your dart allotment. Every player gets the full number of darts: 12 darts is 4 rounds each. Win the leg and your next start goes up; run out of darts and it drops by the penalty. Most legs won takes the match.'
     },
     {
         id: 'baseball', label: 'Baseball', sub: '9 innings', icon: '⚾',

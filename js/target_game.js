@@ -198,6 +198,7 @@ export function omniTargetDart({ n, m }) {
 }
 
 export function omniTargetCount() { return turnHits.length; }
+export function omniTargetMissed() { return turnHits.at(-1)?.kind === 'miss'; }
 
 function undoBtnAction() {
     if (turnHits.length > 0) {

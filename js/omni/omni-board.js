@@ -1,6 +1,9 @@
 /* Target Omni -> BlakeOut V1, every game. Darts go in through each game's own input. */
 import { io } from './socket.io.esm.min.js';
 import { createVisits } from './omni-visits.js';
+import { createSounds } from './omni-sounds.js';
+import { accessMessage, createAccess } from './omni-access.js';
+import { MAX_NAME, hostProblem, readBoards, removeBoard, saveBoard } from './omni-boards.js';
 import { DEFAULT_SETTINGS, addDart, buildTurn, choices, needsChoice, pickBed, pickRing } from './omni-minnesota.js';
 import { game, recordingSession } from '../state.js';
 import { engineOf } from '../registry.js';
@@ -9,19 +12,20 @@ import { pendingDartCount } from '../scoring-records.js';
 import { currentThrower } from '../teams.js';
 import { hitTarget, missDart, cricketConfirm, cricketMiss, replacePendingDarts } from '../cricket.js';
 import { omniX01Dart, omniX01Count, omniX01Commit } from '../x01.js';
-import { omniTargetDart, omniTargetCount, endTurn as commitTarget } from '../target_game.js';
+import { omniTargetDart, omniTargetCount, omniTargetMissed, endTurn as commitTarget } from '../target_game.js';
 import { omniTicTacToeDart, commitTurn as commitTicTacToe } from '../tictactoe.js';
 import { omniDoubleDownDart, commitTurn as commitDoubleDown } from '../doubledown.js';
 import { omniTeamCricketDart, omniTeamCricketCommit } from '../teamcricket.js';
 
 const HOST_KEY = 'blakeout_omni_host';
 const ON_KEY = 'blakeout_omni_on';
+const BOARDS_KEY = 'blakeout_omni_boards';
+const SOUND_KEY = 'blakeout_omni_sound';
 const MINNESOTA_KEY = 'blakeout_omni_minnesota';
 const LOCAL = window.BLAKEOUT_LOCAL_ONLY === true;
 // From an https page, browsers only allow a local device by its number.
 const SECURE = location.protocol === 'https:';
 const DEFAULT_HOST = SECURE ? '' : 'targetdarts.lan';
-const PRIVATE_IP = /^(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}$/;
 const NOT_PLAYING = ['setupScreen', 'teamBuilderScreen'];
 const GAME_OVER = ['winnerModal', 'chicagoGameModal', 'chicagoLegModal', 'game121SummaryModal'];
 
@@ -81,7 +85,23 @@ function gameLive() {
 function blocked() {
     if (!gameLive()) return 'no game in play.';
     if (activeBot(game)) return 'it is BotBlake\'s turn.';
+    if (paused) return 'auto-scoring is paused.';
     return '';
+}
+
+const sounds = createSounds({ on: store.get(SOUND_KEY) !== '0' });
+for (const type of ['pointerup', 'click', 'keydown']) {
+    document.addEventListener(type, () => { if (socket) sounds.unlock(); }, { capture: true, passive: true });
+}
+
+/** Whether the dart just entered was worth nothing in this game. */
+function lastDartMissed({ n }) {
+    const e = engine();
+    if (!n) return true;
+    if (e === x01) return /(^|\+)0$/.test(game.x01Input?.expressionStr || '');
+    if (e === ENGINES.target) return omniTargetMissed();
+    const last = game.pendingDarts.at(-1);
+    return !last || last.miss === true || last.target === 'MISS';
 }
 
 const visits = createVisits({
@@ -89,6 +109,7 @@ const visits = createVisits({
     pendingCount: () => engine().count(),
     applyDart: dart => {
         const result = engine().dart(dart);
+        if (result !== 'over' && result !== 'refused') sounds.play(result === 'bust' || lastDartMissed(dart) ? 'miss' : 'hit');
         return typeof result === 'string' && result !== 'added' ? result : undefined;
     },
     commitTurn: () => engine().commit(),
@@ -227,7 +248,151 @@ function placeSettings() {
     const home = inPanel ? $('omniSettingsSlot') : $('cricketOptions');
     if (home && box.parentElement !== home) home.append(box);
     const playing = game.type === 'minnesota' && shown('gameScreen') && !shown('setupScreen');
-    box.hidden = !(playing || (shown('setupScreen') && $('gameType')?.value === 'minnesota')) || (!inPanel && !socket);
+    box.hidden = !(playing || (shown('setupScreen') && $('gameType')?.value === 'minnesota')) || (!inPanel && !socket) || access.state !== 'in';
+}
+
+// --- Who can use it ---
+
+let access = { state: LOCAL ? 'in' : 'out', email: '' };
+const account = createAccess(next => {
+    access = next;
+    if (access.state !== 'in') disconnect();
+    else if (!socket && store.get(ON_KEY) === '1') connect();
+    render();
+});
+
+function renderAccess() {
+    const open = access.state === 'in';
+    $('omniControls').hidden = !open;
+    $('omniSignIn').hidden = open;
+    $('omniAccount').hidden = !open || LOCAL;
+    $('omniAccountEmail').textContent = access.email;
+    $('omniSignInNote').textContent = access.state === 'checking' ? 'Checking your sign-in…'
+        : access.state === 'unavailable' ? "Can't reach sign-in. Check the internet connection, then try again." : '';
+}
+
+async function signIn(event) {
+    event.preventDefault();
+    const button = $('omniSignInButton'), problem = $('omniSignInProblem');
+    problem.textContent = '';
+    button.disabled = true;
+    try { await account.signIn($('omniEmail').value.trim(), $('omniPassword').value); }
+    catch (error) { problem.textContent = accessMessage(error); }
+    finally { $('omniPassword').value = ''; button.disabled = false; }
+}
+
+// --- Saved boards ---
+
+let boards = readBoards(store.get(BOARDS_KEY), store.get(HOST_KEY));
+let boardHost = store.get(HOST_KEY) || '';  // the board in use, or the last one used
+let editing = null;                         // address of the board being edited
+let boardsDrawn = '';
+
+function keepBoards(next) {
+    boards = next;
+    store.set(BOARDS_KEY, JSON.stringify(boards));
+}
+
+const boardName = host => boards.find(b => b.host === host)?.name || host;
+
+const addressProblem = (host, typing = false) => hostProblem(host, { ipOnly: SECURE, typing });
+
+// Marks the address box and says why: at once for a clear mistake, otherwise on leaving the box.
+function flagAddress(input, message, text) {
+    input.setAttribute('aria-invalid', String(!!text));
+    if (message.textContent !== text) message.textContent = text;
+    return text;
+}
+
+function watchAddress(input, message) {
+    const check = typing => flagAddress(input, message, addressProblem(input.value.trim(), typing));
+    input.addEventListener('input', () => check(true));
+    input.addEventListener('change', () => { if (input.value.trim()) check(false); });
+}
+
+function element(tag, props = {}, ...children) {
+    const el = Object.assign(document.createElement(tag), props);
+    el.append(...children);
+    return el;
+}
+
+function boardRow(board) {
+    const invalid = addressProblem(board.host);
+    const inUse = !!socket && board.host === boardHost;
+    const pick = element('button', { type: 'button', className: 'omni-board-pick' },
+        element('strong', { textContent: board.name }),
+        element('small', { textContent: board.host + (invalid ? ' · address not valid, tap Edit' : inUse ? status === 'on' ? ' · connected' : status === 'error' ? ' · not reached' : ' · connecting' : '') }));
+    pick.setAttribute('aria-pressed', String(inUse));
+    pick.classList.toggle('omni-invalid', !!invalid);
+    pick.addEventListener('click', () => { if (invalid) { editing = board.host; renderBoards(true); } else if (!inUse || status === 'error') connect(board.host); });
+    const edit = element('button', { type: 'button', className: 'omni-board-edit', textContent: 'Edit' });
+    edit.setAttribute('aria-label', `Edit ${board.name}`);
+    edit.addEventListener('click', () => { editing = board.host; renderBoards(true); });
+    return element('li', {}, pick, edit);
+}
+
+function boardEditor(board) {
+    const name = element('input', { value: board.name, maxLength: MAX_NAME, autocomplete: 'off' });
+    const host = element('input', { value: board.host, autocomplete: 'off', autocapitalize: 'none', spellcheck: false });
+    const problem = element('p', { className: 'omni-problem' });
+    problem.setAttribute('role', 'alert');
+    watchAddress(host, problem);
+    flagAddress(host, problem, addressProblem(board.host));
+    const button = (textContent, type, onClick) => {
+        const b = element('button', { type, textContent });
+        if (onClick) b.addEventListener('click', onClick);
+        return b;
+    };
+    const done = () => { editing = null; renderBoards(true); };
+    const form = element('form', { className: 'omni-board-form', noValidate: true },
+        element('label', {}, 'Name', name), element('label', {}, 'Address', host), problem,
+        element('div', { className: 'omni-board-buttons' },
+            button('Save', 'submit'), button('Cancel', 'button', done),
+            button('Remove', 'button', () => {
+                keepBoards(removeBoard(boards, board.host));
+                if (board.host === boardHost) {
+                    store.set(ON_KEY, '0');
+                    store.set(HOST_KEY, boardHost = '');
+                    disconnect();
+                }
+                done();
+                render();
+            })));
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        const next = host.value.trim().toLowerCase();
+        const taken = next !== board.host && boards.some(b => b.host === next);
+        if (flagAddress(host, problem, addressProblem(next) || (taken ? `${boardName(next)} already uses that address.` : ''))) return;
+        keepBoards(saveBoard(boards, { name: name.value, host: next }, board.host));
+        const moved = next !== board.host && board.host === boardHost;
+        const wasInUse = !!socket;
+        if (moved) store.set(HOST_KEY, boardHost = next);
+        done();
+        if (moved && wasInUse) connect(next);
+    });
+    return element('li', {}, form);
+}
+
+// An open editor is left alone, so a status change can't wipe what's being typed.
+function renderBoards(force = false) {
+    if (editing && !force) return;
+    const key = JSON.stringify([boards, boardHost, !!socket, status, editing]);
+    if (key === boardsDrawn) return;
+    boardsDrawn = key;
+    $('omniBoards').hidden = !boards.length;
+    $('omniBoardList').replaceChildren(...boards.map(b => b.host === editing ? boardEditor(b) : boardRow(b)));
+    if (!boards.length) $('omniAdd').open = true;
+    if (editing) $('omniBoardList').querySelector('input').focus();
+}
+
+function addBoard(event) {
+    event.preventDefault();
+    const host = $('omniHost').value.trim().toLowerCase();
+    if (flagAddress($('omniHost'), $('omniAddProblem'), addressProblem(host))) return;
+    keepBoards(saveBoard(boards, { name: $('omniName').value, host }));
+    $('omniName').value = $('omniHost').value = '';
+    $('omniAdd').open = false;
+    connect(host);
 }
 
 // --- Connection ---
@@ -241,30 +406,29 @@ function send(command, extra = {}) {
 
 function setStatus(next, text) { status = next; statusText = text; render(); }
 
-function connect() {
-    const host = $('omniHost').value.trim();
-    if (!/^[a-zA-Z0-9.-]+$/.test(host)) { setStatus('error', 'Enter a host name or IP address only.'); return; }
-    if (SECURE && !PRIVATE_IP.test(host)) {
-        setStatus('error', "Enter the board's number, like 192.168.1.50. Your router or Wi-Fi app lists it.");
-        return;
-    }
+function connect(host = boardHost) {
+    if (access.state !== 'in') return;
+    const problem = addressProblem(host);
+    if (problem) { setStatus('error', problem); return; }
     disconnect();
+    boardHost = host;
+    const name = boardName(host);
     store.set(HOST_KEY, host);
     store.set(ON_KEY, '1');
-    setStatus('connecting', `Connecting to ${host}…`);
+    setStatus('connecting', `Connecting to ${name}…`);
     const s = socket = io(`ws://${host}:8765`, {
         path: '/socket.io/', transports: ['websocket'], forceNew: true,
         reconnection: true, reconnectionAttempts: 10,
         reconnectionDelay: 1000, reconnectionDelayMax: 10000, timeout: 10000
     });
-    s.on('connect', () => { setStatus('on', 'Connected'); log('socket', 'connected'); send('info'); syncDetection(); });
+    s.on('connect', () => { setStatus('on', `Connected to ${boardName(host)}`); log('socket', 'connected'); send('info'); syncDetection(); });
     s.on('disconnect', reason => {
         detecting = false; boardText = '';
         setStatus('connecting', 'Connection lost. Reconnecting… You can still tap scores.');
         log('socket', `disconnected: ${reason}`);
     });
-    s.on('connect_error', error => { setStatus('connecting', `Can't reach ${host}. Retrying…`); explainBlock(s); log('socket', `error: ${error.message}`); });
-    s.io.on('reconnect_failed', () => setStatus('error', `Couldn't reach ${host}. Check the board and Wi-Fi, then tap Connect.`));
+    s.on('connect_error', error => { setStatus('connecting', `Can't reach ${boardName(host)}. Retrying…`); explainBlock(s); log('socket', `error: ${error.message}`); });
+    s.io.on('reconnect_failed', () => setStatus('error', `Couldn't reach ${boardName(host)}. Check the board and Wi-Fi, then tap Disconnect and Connect.`));
     s.on('message', handleMessage);
     render();
 }
@@ -288,6 +452,7 @@ function disconnect() {
     socket.io.removeAllListeners('reconnect_failed');
     socket.disconnect();
     socket = null;
+    $('omniDevice').textContent = '';
     setStatus('off', 'Not connected');
 }
 
@@ -370,12 +535,15 @@ function render() {
         chip.textContent = 'Omni';
         chip.setAttribute('aria-label', `Omni board: ${statusText}`);
     });
+    renderAccess();
     $('omniStatus').textContent = [statusText, status === 'on' && (paused ? 'Scoring paused' :
         detecting ? boardText || 'Auto-scoring on' : 'Start a game to score')].filter(Boolean).join(' · ');
     $('omniConnect').textContent = socket ? 'Disconnect' : 'Connect';
-    $('omniHost').disabled = !!socket;
+    $('omniConnect').disabled = !socket && !boardHost;
+    renderBoards();
     $('omniPause').disabled = $('omniEmpty').disabled = status !== 'on';
     $('omniPause').textContent = paused ? 'Resume auto-scoring' : 'Pause auto-scoring';
+    $('omniHearHit').disabled = $('omniHearMiss').disabled = !sounds.on;
     placeSettings();
 }
 
@@ -387,6 +555,7 @@ function buildUi() {
         b.addEventListener('click', () => {
             $('omniLog').textContent = logLines.join('\n');
             $('omniPanel').showModal();
+            if (!LOCAL) account.start();
             placeSettings();
         });
         return b;
@@ -398,8 +567,31 @@ function buildUi() {
         <dialog id="omniPanel" aria-labelledby="omniTitle">
             <h2 id="omniTitle">Target Omni</h2>
             <p>Auto-scores every game. Pull your darts to end the turn, or enter it by hand.</p>
-            <label for="omniHost">Board address${SECURE ? ' (its number on your Wi-Fi)' : ''}</label>
-            <input id="omniHost" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="192.168.1.50">
+            <form class="omni-board-form" id="omniSignIn" novalidate>
+                <p><strong>Omni scoring is in testing.</strong> Sign in with an account that has been given access. Everything else works without one.</p>
+                <p id="omniSignInNote" role="status"></p>
+                <label for="omniEmail">Email</label>
+                <input id="omniEmail" type="email" autocomplete="username" autocapitalize="none" spellcheck="false">
+                <label for="omniPassword">Password</label>
+                <input id="omniPassword" type="password" autocomplete="current-password">
+                <p class="omni-problem" id="omniSignInProblem" role="alert"></p>
+                <div class="omni-board-buttons"><button type="submit" id="omniSignInButton">Sign in</button><button type="button" id="omniSignInClose">Close</button></div>
+            </form>
+            <div id="omniControls" hidden>
+            <section id="omniBoards" aria-labelledby="omniBoardsTitle" hidden>
+                <h3 id="omniBoardsTitle">Your boards</h3>
+                <ul id="omniBoardList"></ul>
+            </section>
+            <details id="omniAdd"><summary>Add a board</summary>
+                <form class="omni-board-form" id="omniAddForm" novalidate>
+                    <label for="omniName">Name (optional)</label>
+                    <input id="omniName" autocomplete="off" maxlength="${MAX_NAME}" placeholder="Garage">
+                    <label for="omniHost">Board address${SECURE ? ' (its number on your Wi-Fi)' : ''}</label>
+                    <input id="omniHost" aria-describedby="omniAddProblem" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="192.168.1.50">
+                    <p class="omni-problem" id="omniAddProblem" role="alert"></p>
+                    <div class="omni-board-buttons"><button type="submit">Save and connect</button></div>
+                </form>
+            </details>
             <p id="omniStatus" role="status"></p>
             <p id="omniDevice"></p>
             <div class="omni-actions">
@@ -408,8 +600,12 @@ function buildUi() {
                 <button type="button" class="btn btn--md btn--neutral" id="omniEmpty">Board is empty</button>
                 <button type="button" class="btn btn--md btn--neutral" id="omniClose">Close</button>
             </div>
+            <label class="omni-check"><input type="checkbox" id="omniSound"><span>Dart sounds<small>A light chime when a dart counts, a low "meh" when it doesn't.</small></span></label>
+            <div class="omni-board-buttons"><button type="button" id="omniHearHit">Hear a hit</button><button type="button" id="omniHearMiss">Hear a miss</button></div>
             <div id="omniSettingsSlot"></div>
             <details><summary>Board messages</summary><pre id="omniLog"></pre></details>
+            <p id="omniAccount" hidden>Signed in as <span id="omniAccountEmail"></span> <button type="button" id="omniSignOut">Sign out</button></p>
+            </div>
         </dialog>`);
     $('omniSettingsSlot').append(buildSettings());
     const strip = document.createElement('section');
@@ -417,12 +613,27 @@ function buildUi() {
     strip.hidden = true;
     strip.setAttribute('aria-label', 'Choose where each dart counts');
     $('cricketMain').after(strip);
-    $('omniHost').value = store.get(HOST_KEY) || DEFAULT_HOST;
+    if (!boards.length) $('omniHost').value = DEFAULT_HOST;
+    $('omniAddForm').addEventListener('submit', addBoard);
+    watchAddress($('omniHost'), $('omniAddProblem'));
     $('omniConnect').addEventListener('click', () => {
         if (socket) { store.set(ON_KEY, '0'); disconnect(); } else connect();
     });
     $('omniPause').addEventListener('click', () => { paused = !paused; syncDetection(); render(); });
     $('omniEmpty').addEventListener('click', () => { if (send('BoardEmpty')) visits.onBoardEmpty(true); });
+    $('omniSignIn').addEventListener('submit', signIn);
+    $('omniSignInClose').addEventListener('click', () => $('omniPanel').close());
+    $('omniSignOut').addEventListener('click', () => account.signOut());
+    const hear = async kind => { sounds.unlock(); for (let i = 0; i < 10 && !sounds.play(kind); i++) await new Promise(r => setTimeout(r, 30)); };
+    $('omniSound').checked = sounds.on;
+    $('omniSound').addEventListener('change', () => {
+        sounds.on = $('omniSound').checked;
+        store.set(SOUND_KEY, sounds.on ? '1' : '0');
+        render();
+        if (sounds.on) hear('hit');
+    });
+    $('omniHearHit').addEventListener('click', () => hear('hit'));
+    $('omniHearMiss').addEventListener('click', () => hear('miss'));
     $('omniClose').addEventListener('click', () => $('omniPanel').close());
     $('omniPanel').addEventListener('close', placeSettings);
     $('gameType')?.addEventListener('change', placeSettings);
@@ -443,4 +654,4 @@ document.addEventListener('chicagoLegReady', freshBoard);
 setInterval(() => { syncDetection(); renderChoices(); placeSettings(); }, 500);
 window.addEventListener('pagehide', disconnect);
 window.addEventListener('pageshow', e => { if (e.persisted && store.get(ON_KEY) === '1') connect(); });
-if (store.get(ON_KEY) === '1') connect();
+if (store.get(ON_KEY) === '1') { if (LOCAL) connect(); else account.start(); }
