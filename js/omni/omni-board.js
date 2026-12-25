@@ -1,7 +1,7 @@
-/* Target Omni -> BlakeOut V1, every game. Darts go in through each game's own input. */
+/* Omni -> BlakeOut V1, every game. Darts go in through each game's own input. */
 import { io } from './socket.io.esm.min.js';
 import { createVisits } from './omni-visits.js';
-import { createSounds } from './omni-sounds.js';
+import { createSounds, SOUND_STYLES } from './omni-sounds.js';
 import { accessMessage, createAccess } from './omni-access.js';
 import { MAX_NAME, hostProblem, readBoards, removeBoard, saveBoard } from './omni-boards.js';
 import { findBoards, networkOf } from './omni-find.js';
@@ -22,6 +22,7 @@ const HOST_KEY = 'blakeout_omni_host';
 const ON_KEY = 'blakeout_omni_on';
 const BOARDS_KEY = 'blakeout_omni_boards';
 const SOUND_KEY = 'blakeout_omni_sound';
+const SOUND_STYLE_KEY = 'blakeout_omni_sound_style';
 const MINNESOTA_KEY = 'blakeout_omni_minnesota';
 const LOCAL = window.BLAKEOUT_LOCAL_ONLY === true;
 // From an https page, browsers only allow a local device by its number.
@@ -90,7 +91,7 @@ function blocked() {
     return '';
 }
 
-const sounds = createSounds({ on: store.get(SOUND_KEY) !== '0' });
+const sounds = createSounds({ on: store.get(SOUND_KEY) !== '0', style: store.get(SOUND_STYLE_KEY) });
 for (const type of ['pointerup', 'click', 'keydown']) {
     document.addEventListener(type, () => { if (socket) sounds.unlock(); }, { capture: true, passive: true });
 }
@@ -266,20 +267,56 @@ function renderAccess() {
     const open = access.state === 'in';
     $('omniControls').hidden = !open;
     $('omniSignIn').hidden = open;
+    $('omniSignInFields').hidden = access.state === 'checking';
     $('omniAccount').hidden = !open || LOCAL;
     $('omniAccountEmail').textContent = access.email;
-    $('omniSignInNote').textContent = access.state === 'checking' ? 'Checking your sign-in…'
+    $('omniSignInNote').textContent = access.state === 'checking' ? 'One moment…'
         : access.state === 'unavailable' ? "Can't reach sign-in. Check the internet connection, then try again." : '';
+}
+
+// Says what is missing and puts the cursor there. Returns the email, or '' if it isn't usable yet.
+function typedEmail() {
+    const email = $('omniEmail').value.trim();
+    const wrong = !email ? 'Type your email address first.' : !/^\S+@\S+\.\S+$/.test(email) ? 'That email address looks incomplete. It should look like name@example.com.' : '';
+    $('omniSignInProblem').textContent = wrong;
+    if (wrong) $('omniEmail').focus();
+    return wrong ? '' : email;
+}
+
+function showPassword(show) {
+    $('omniPassword').type = show ? 'text' : 'password';
+    $('omniShowPassword').textContent = show ? 'Hide' : 'Show';
+    $('omniShowPassword').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
 }
 
 async function signIn(event) {
     event.preventDefault();
-    const button = $('omniSignInButton'), problem = $('omniSignInProblem');
-    problem.textContent = '';
+    const button = $('omniSignInButton'), problem = $('omniSignInProblem'), password = $('omniPassword');
+    $('omniResetNote').textContent = '';
+    const email = typedEmail();
+    if (!email) return;
+    if (!password.value) { problem.textContent = 'Type your password.'; password.focus(); return; }
     button.disabled = true;
-    try { await account.signIn($('omniEmail').value.trim(), $('omniPassword').value); }
-    catch (error) { problem.textContent = accessMessage(error); }
-    finally { $('omniPassword').value = ''; button.disabled = false; }
+    button.textContent = 'Signing in…';
+    try {
+        await account.signIn(email, password.value);
+        password.value = '';
+        showPassword(false);
+    } catch (error) { problem.textContent = accessMessage(error); } // what was typed stays, so a typo can be fixed
+    finally { button.disabled = false; button.textContent = 'Sign in'; }
+}
+
+async function forgotPassword() {
+    const button = $('omniForgot'), note = $('omniResetNote');
+    note.textContent = '';
+    const email = typedEmail();
+    if (!email) return;
+    button.disabled = true;
+    try {
+        await account.resetPassword(email);
+        note.textContent = `If ${email} has an account, an email is on its way with a link to choose a new password. Check your junk mail too, then come back here and sign in.`;
+    } catch (error) { $('omniSignInProblem').textContent = accessMessage(error); }
+    finally { button.disabled = false; }
 }
 
 // --- Saved boards ---
@@ -428,13 +465,17 @@ async function findMyBoard() {
             if (allowed === 'unknown') { say('This browser may not allow a board connection. Use an up-to-date Chrome or Edge.'); return; }
             if (allowed !== 'granted') { say('Allow local network access for this site in your browser, then try again.'); return; }
         }
-        const { hosts, network } = await findBoards({
-            hints: [boardHost, ...boards.map(b => b.host), $('omniHost').value.trim()], signal,
-            onNetwork: n => say(`Looking on ${n}… Keep this open. It can take a minute or two.`)
+        const { hosts, others, network, searched } = await findBoards({
+            typed: $('omniHost').value.trim(), saved: [boardHost, ...boards.map(b => b.host)],
+            connected: socket?.connected ? boardHost : '', signal,
+            onNetwork: n => say(`Looking on ${n}… Keep this open. It can take up to a minute.`)
         });
         if (signal.aborted) return;
-        say(hosts.length ? hosts.length === 1 ? 'Found a board.' : `Found ${hosts.length} boards.`
-            : 'No board found. Check that it is on and on the same Wi-Fi as this device, or use the steps below.');
+        if (!hosts.length && !searched.length) $('omniAdd').open = true;
+        say(hosts.length ? hosts.length === 1 ? 'Found your Omni.' : `Found ${hosts.length} Omni boards.`
+            : !searched.length ? "Couldn't tell which network this device is on. Type the first three numbers of your Wi-Fi address, like 192.168.1, in the address box below and try again."
+                : others.length ? `Something answered at ${others.join(', ')}, but it didn't identify itself as an Omni. If that is your board, restart it and try again.`
+                    : `No Omni found on ${searched.join(' or ')}. Check that it is on and on the same Wi-Fi as this device, or use the steps below.`);
         const missing = boards.filter(b => networkOf(b.host) === network && !hosts.includes(b.host));
         $('omniFound').replaceChildren(...hosts.map(host => foundRow(host, missing)));
     } finally {
@@ -606,7 +647,7 @@ function render() {
     renderBoards();
     $('omniPause').disabled = $('omniEmpty').disabled = status !== 'on';
     $('omniPause').textContent = paused ? 'Resume auto-scoring' : 'Pause auto-scoring';
-    $('omniHearHit').disabled = $('omniHearMiss').disabled = !sounds.on;
+    $('omniSoundPicker').hidden = !sounds.on;
     placeSettings();
 }
 
@@ -628,17 +669,23 @@ function buildUi() {
     document.body.insertAdjacentHTML('beforeend', `
         <div id="omniToast" role="status"></div>
         <dialog id="omniPanel" aria-labelledby="omniTitle">
-            <h2 id="omniTitle">Target Omni</h2>
+            <h2 id="omniTitle">Omni</h2>
             <p>Auto-scores every game. Pull your darts to end the turn, or enter it by hand.</p>
             <form class="omni-board-form" id="omniSignIn" novalidate>
-                <p><strong>Omni scoring is in testing.</strong> Sign in with an account that has been given access. Everything else works without one.</p>
+                <h3>Sign in to use your Omni</h3>
                 <p id="omniSignInNote" role="status"></p>
+                <div id="omniSignInFields">
+                <p>You only do this once on this device. Scoring by hand never needs an account.</p>
                 <label for="omniEmail">Email</label>
                 <input id="omniEmail" type="email" autocomplete="username" autocapitalize="none" spellcheck="false">
                 <label for="omniPassword">Password</label>
-                <input id="omniPassword" type="password" autocomplete="current-password">
+                <div class="omni-password"><input id="omniPassword" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false"><button type="button" id="omniShowPassword" aria-label="Show password">Show</button></div>
                 <p class="omni-problem" id="omniSignInProblem" role="alert"></p>
-                <div class="omni-board-buttons"><button type="submit" id="omniSignInButton">Sign in</button><button type="button" id="omniSignInClose">Close</button></div>
+                <div class="omni-board-buttons"><button type="submit" id="omniSignInButton">Sign in</button></div>
+                <p id="omniResetNote" role="status"></p>
+                <div class="omni-board-buttons"><button type="button" id="omniForgot">Forgot password?</button></div>
+                </div>
+                <div class="omni-board-buttons"><button type="button" id="omniSignInClose">Close</button></div>
             </form>
             <div id="omniControls" hidden>
             <section id="omniBoards" aria-labelledby="omniBoardsTitle" hidden>
@@ -676,8 +723,10 @@ function buildUi() {
                 <button type="button" class="btn btn--md btn--neutral" id="omniEmpty">Board is empty</button>
                 <button type="button" class="btn btn--md btn--neutral" id="omniClose">Close</button>
             </div>
-            <label class="omni-check"><input type="checkbox" id="omniSound"><span>Dart sounds<small>A light chime when a dart counts, a low "meh" when it doesn't.</small></span></label>
-            <div class="omni-board-buttons"><button type="button" id="omniHearHit">Hear a hit</button><button type="button" id="omniHearMiss">Hear a miss</button></div>
+            <label class="omni-check"><input type="checkbox" id="omniSound"><span>Dart sounds<small>One sound when a dart counts, a lower one when it doesn't.</small></span></label>
+            <fieldset id="omniSoundPicker"><legend>Pick a sound. Tap one to hear its hit, then its miss.</legend>
+            ${SOUND_STYLES.map(s => `<label class="omni-check"><input type="radio" name="omniSoundStyle" value="${s.id}"><span>${s.name}<small>${s.note}</small></span></label>`).join('')}
+            </fieldset>
             <div id="omniSettingsSlot"></div>
             <details><summary>Board messages</summary><pre id="omniLog"></pre></details>
             <p id="omniAccount" hidden>Signed in as <span id="omniAccountEmail"></span> <button type="button" id="omniSignOut">Sign out</button></p>
@@ -699,18 +748,34 @@ function buildUi() {
     $('omniPause').addEventListener('click', () => { paused = !paused; syncDetection(); render(); });
     $('omniEmpty').addEventListener('click', () => { if (send('BoardEmpty')) visits.onBoardEmpty(true); });
     $('omniSignIn').addEventListener('submit', signIn);
+    $('omniShowPassword').addEventListener('click', () => { showPassword($('omniPassword').type === 'password'); $('omniPassword').focus(); });
+    $('omniForgot').addEventListener('click', forgotPassword);
     $('omniSignInClose').addEventListener('click', () => $('omniPanel').close());
     $('omniSignOut').addEventListener('click', () => account.signOut());
-    const hear = async kind => { sounds.unlock(); for (let i = 0; i < 10 && !sounds.play(kind); i++) await new Promise(r => setTimeout(r, 30)); };
+    let preview = 0;
+    const hear = async () => {
+        sounds.unlock();
+        clearTimeout(preview);
+        for (let i = 0; i < 10 && !sounds.play('hit'); i++) await new Promise(r => setTimeout(r, 30));
+        clearTimeout(preview); // a second tap while waiting has set its own
+        preview = setTimeout(() => sounds.play('miss'), 800);
+    };
     $('omniSound').checked = sounds.on;
     $('omniSound').addEventListener('change', () => {
         sounds.on = $('omniSound').checked;
         store.set(SOUND_KEY, sounds.on ? '1' : '0');
         render();
-        if (sounds.on) hear('hit');
+        if (sounds.on) hear();
     });
-    $('omniHearHit').addEventListener('click', () => hear('hit'));
-    $('omniHearMiss').addEventListener('click', () => hear('miss'));
+    for (const option of document.querySelectorAll('[name="omniSoundStyle"]')) {
+        option.checked = option.value === sounds.style;
+        // click, not change, so tapping the chosen one plays it again
+        option.addEventListener('click', () => {
+            sounds.style = option.value;
+            store.set(SOUND_STYLE_KEY, sounds.style);
+            hear();
+        });
+    }
     $('omniClose').addEventListener('click', () => $('omniPanel').close());
     $('omniPanel').addEventListener('close', () => { stopFinding(); placeSettings(); });
     $('gameType')?.addEventListener('change', placeSettings);

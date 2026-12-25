@@ -6,12 +6,12 @@ const SDK_BASE = 'https://www.gstatic.com/firebasejs/10.13.2';
 const APP_NAME = 'blakeout-omni-access';
 
 const MESSAGES = {
-    'auth/invalid-email': 'Enter a valid email address.',
+    'auth/invalid-email': 'That email address looks incomplete. It should look like name@example.com.',
     'auth/missing-password': 'Enter your password.',
-    'auth/invalid-credential': "That email and password don't match an account.",
-    'auth/invalid-login-credentials': "That email and password don't match an account.",
-    'auth/user-not-found': "That email and password don't match an account.",
-    'auth/wrong-password': "That email and password don't match an account.",
+    'auth/invalid-credential': "That email and password don't match. Tap Show to check your password, or tap Forgot password.",
+    'auth/invalid-login-credentials': "That email and password don't match. Tap Show to check your password, or tap Forgot password.",
+    'auth/user-not-found': "That email and password don't match. Tap Show to check your password, or tap Forgot password.",
+    'auth/wrong-password': "That email and password don't match. Tap Show to check your password, or tap Forgot password.",
     'auth/user-disabled': 'This account has been turned off.',
     'auth/too-many-requests': 'Too many tries. Wait a few minutes, then try again.',
     'auth/network-request-failed': "Can't reach sign-in. Check the internet connection, then try again.",
@@ -48,6 +48,12 @@ export function createAccess(onChange, load = loadAuth) {
             await start();
             if (!auth) throw Object.assign(new Error('offline'), { code: 'auth/network-request-failed' });
             await sdk.signInWithEmailAndPassword(auth, email, password);
+        },
+        async resetPassword(email) {
+            await start();
+            if (!auth) throw Object.assign(new Error('offline'), { code: 'auth/network-request-failed' });
+            try { await sdk.sendPasswordResetEmail(auth, email); }
+            catch (error) { if (error?.code !== 'auth/user-not-found') throw error; } // don't reveal who has an account
         },
         async signOut() { if (auth) await sdk.signOut(auth); }
     };

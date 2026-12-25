@@ -1,4 +1,4 @@
-/* Target Omni controls */
+/* Omni controls */
 .blakeout-local #blakeoutVersions a { display: none !important; } /* V2-V4 are not in this copy */
 
 .omni-chip {
@@ -85,3 +85,21 @@
 #omniMinnesota select { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 6px 10px; border: 1px solid #788397; border-radius: 8px; background: #0d1422; color: #fff; font-size: 16px; }
 body:has(#omniChoices:not([hidden])) #omniToast { bottom: auto; top: 30vh; }
 #omniPanel .omni-board-buttons button:disabled { opacity: .5; cursor: default; }
+
+/* Dart sounds */
+#omniSoundPicker { margin: 4px 0 12px; padding: 4px 12px 8px; border: 1px solid #788397; border-radius: 9px; }
+#omniSoundPicker[hidden] { display: none; }
+#omniSoundPicker legend { padding: 0 6px; font-size: 14px; }
+#omniPanel #omniSoundPicker .omni-check { min-height: 52px; }
+
+/* Sign-in: large and plain */
+#omniSignIn h3 { font-size: 20px; margin: 6px 0; }
+#omniSignIn label { font-size: 17px; font-weight: 700; margin-top: 10px; }
+#omniSignIn input { min-height: 54px; font-size: 18px; }
+#omniSignIn[hidden], #omniSignInFields[hidden] { display: none; }
+#omniPanel .omni-password { display: flex; gap: 8px; align-items: center; }
+#omniPanel .omni-password input { flex: 1; min-width: 0; }
+#omniPanel .omni-password button { flex: none; min-width: 72px; min-height: 54px; padding: 6px 12px; border: 1px solid #788397; border-radius: 9px; background: #0d1422; color: #edf2fa; font: inherit; cursor: pointer; }
+#omniSignIn .omni-board-buttons button { min-height: 54px; font-size: 18px; }
+#omniPanel #omniSignInButton { background: #1f7a35; border-color: #55d66b; color: #fff; font-weight: 700; }
+#omniSignIn .omni-problem:empty, #omniResetNote:empty, #omniSignInNote:empty { display: none; }

@@ -1,8 +1,13 @@
-/* Looks for Omni boards on this Wi-Fi by asking each address whether a board answers. Sends no board commands. */
+/* Looks for Omni boards on this Wi-Fi. It runs only when asked, stays on the network the player is on,
+   and only lists a device that identifies itself as an Omni. The one board command it sends is "info",
+   which reads the board's details and changes nothing. */
+import { io } from './socket.io.esm.min.js';
+
 const PORT = 8765;
 const LANES = 48;
 const WAIT = 1500;
-// Usual home networks, tried after the ones already known.
+const INFO_WAIT = 5000;
+// Usual home networks. Used only to work out which one this device is on, by asking for its router.
 const COMMON = ['192.168.1', '192.168.0', '192.168.86', '10.0.0', '192.168.4', '192.168.68', '192.168.50',
     '192.168.2', '10.0.1', '192.168.100', '192.168.178', '10.1.10'];
 
@@ -14,9 +19,6 @@ export function networkOf(text) {
     const home = (a === 10 && b < 256) || (a === 192 && b === 168) || (a === 172 && b > 15 && b < 32);
     return home && c < 256 ? `${a}.${b}.${c}` : '';
 }
-
-/** Networks to search, known ones first, no repeats. */
-export const networksToTry = hints => [...new Set([...hints.map(networkOf).filter(Boolean), ...COMMON])];
 
 async function ask(url, options, signal, wait) {
     const stop = new AbortController();
@@ -30,37 +32,85 @@ async function ask(url, options, signal, wait) {
     finally { clearTimeout(timer); signal.removeEventListener('abort', end); }
 }
 
-async function isBoard(host, signal) {
+async function answers(host, signal) {
     const reply = await ask(`http://${host}:${PORT}/socket.io/?EIO=4&transport=polling`, {}, signal, WAIT);
     return /^0\{"sid"/.test(reply?.text || '');
 }
 
-// Networks whose router answers go ahead of the other guesses.
-async function likelyFirst(networks, known, signal) {
-    const guesses = networks.slice(known);
-    const answers = await Promise.all(guesses.map(n => ask(`http://${n}.1/`, { mode: 'no-cors' }, signal, 1000)));
-    return [...networks.slice(0, known), ...guesses.filter((n, i) => answers[i]), ...guesses.filter((n, i) => !answers[i])];
+/** An Omni's reply to "info". Other devices can speak the same connection language, but not this. */
+export function isOmniInfo(event) {
+    let data = event;
+    if (typeof event === 'string') { try { data = JSON.parse(event); } catch { return false; } }
+    return data?.responseType === 'info' && data.firmware != null && typeof data.successfulCamerasetup === 'boolean';
+}
+
+/** Resolves true once the device at `host` says it is an Omni. */
+export function confirmOmni(host, signal, open = io) {
+    return new Promise(resolve => {
+        const socket = open(`ws://${host}:${PORT}`, { path: '/socket.io/', transports: ['websocket'], forceNew: true, reconnection: false, timeout: INFO_WAIT });
+        const done = result => {
+            clearTimeout(timer);
+            signal.removeEventListener('abort', stop);
+            socket.removeAllListeners();
+            socket.disconnect();
+            resolve(result);
+        };
+        const stop = () => done(false);
+        const timer = setTimeout(stop, INFO_WAIT);
+        signal.addEventListener('abort', stop);
+        socket.on('connect', () => socket.emit('message', JSON.stringify({ command: 'info' })));
+        socket.on('connect_error', stop);
+        socket.on('message', event => { if (isOmniInfo(event)) done(true); });
+        if (signal.aborted) stop();
+    });
+}
+
+/** The usual home networks whose router replies here: normally just the one this device is on. */
+async function currentNetworks(skip, signal) {
+    const guesses = COMMON.filter(n => !skip.includes(n));
+    const replies = await Promise.all(guesses.map(n => ask(`http://${n}.1/`, { mode: 'no-cors' }, signal, 1000)));
+    const replied = guesses.filter((n, i) => replies[i] && !replies[i].refused);
+    if (replied.length) return replied.slice(0, 2);
+    // Some routers have no web page and turn the request away. When many do, it says nothing about where this device is.
+    const refused = guesses.filter((n, i) => replies[i]);
+    return refused.length <= 2 ? refused : [];
 }
 
 /**
- * Resolves to { hosts, network }: every board on the first network that has one, or no hosts.
- * hints: addresses already known or typed. onNetwork(network) is called before each search.
+ * typed: address box contents; when it names a network, only that one is searched.
+ * saved: addresses of saved boards. connected: a board in use now, counted as found and not asked again.
+ * Resolves to { hosts, others, network, searched }: Omnis on the first network that has one, devices that
+ * answered without identifying as an Omni, and every network that was searched.
  */
-export async function findBoards({ hints = [], signal, onNetwork = () => {} }) {
-    const known = new Set(hints.map(networkOf).filter(Boolean)).size;
-    let networks = networksToTry(hints), sorted = false;
-    for (let i = 0; i < networks.length && !signal.aborted; i++) {
-        if (i >= known && !sorted) { networks = await likelyFirst(networks, known, signal); sorted = true; }
-        const network = networks[i], hosts = [];
+export async function findBoards({ typed = '', saved = [], connected = '', signal, onNetwork = () => {}, confirm = confirmOmni }) {
+    const others = [], searched = [];
+
+    async function search(network) {
+        searched.push(network);
         onNetwork(network);
+        const replied = [];
         let next = 1;
         await Promise.all(Array.from({ length: LANES }, async () => {
             while (next < 255 && !signal.aborted) {
                 const host = `${network}.${next++}`;
-                if (await isBoard(host, signal)) hosts.push(host);
+                if (host === connected || await answers(host, signal)) replied.push(host);
             }
         }));
-        if (hosts.length && !signal.aborted) return { hosts, network };
+        const omni = await Promise.all(replied.map(host => host === connected || confirm(host, signal)));
+        others.push(...replied.filter((h, i) => !omni[i]));
+        return replied.filter((h, i) => omni[i]);
     }
-    return { hosts: [], network: '' };
+
+    const only = networkOf(typed);
+    const known = only ? [only] : [...new Set([connected, ...saved].map(networkOf).filter(Boolean))];
+    const found = async networks => {
+        for (const network of networks) {
+            if (signal.aborted) return null;
+            const hosts = await search(network);
+            if (hosts.length && !signal.aborted) return { hosts, others, network, searched };
+        }
+        return null;
+    };
+    return await found(known) || (!only && !signal.aborted && await found(await currentNetworks(known, signal)))
+        || { hosts: [], others, network: '', searched };
 }

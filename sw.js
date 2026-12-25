@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blakeout-v78-omni-find-20261224';
+const CACHE_NAME = 'blakeout-v79-omni-signin-20261224';
 const APP_SCOPE_PATH = new URL('./', self.location.href).pathname;
 const IS_DEV_SCOPE = APP_SCOPE_PATH.endsWith('/dev/');
 const NESTED_DEV_PATH = new URL('./dev/', self.location.href).pathname;
