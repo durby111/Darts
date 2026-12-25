@@ -1,7 +1,7 @@
 
 .blake-version-picker{display:inline-flex;align-items:center;flex:none}
 .blake-version-picker .blake-versions{display:inline-flex;gap:2px;padding:2px;background:#182133;color:#f5f7fc;border:1px solid #667490;border-radius:9px}
-.blake-version-picker .blake-version{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:34px;min-width:38px;padding:4px 7px;border-radius:6px;font:750 13px/1 system-ui,sans-serif;text-decoration:none;color:#edf2fa;white-space:nowrap}
+.blake-version-picker .blake-version{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:40px;min-width:36px;padding:4px 7px;border-radius:6px;font:750 13px/1 system-ui,sans-serif;text-decoration:none;color:#edf2fa;white-space:nowrap}
 .blake-version-picker .blake-version[aria-current="page"]{background:#c9f653;color:#152000}
 .blake-version-picker a.blake-version:hover{background:#303d54;color:#fff;text-decoration:underline}
 .blake-version-picker a.blake-version:focus-visible{outline:3px solid #97c6ff;outline-offset:1px}
@@ -30,20 +30,20 @@
 }
 #setupScreen .setup-header-side :is(.home-account-link, .settings-gear) {
     flex: none;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 10px;
     font-size: 13px;
     white-space: nowrap;
 }
 @media (max-width: 560px) {
     #setupScreen .setup-header {
-        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-columns: auto minmax(0, 1fr) auto;
         row-gap: 8px;
     }
-    #setupScreen .setup-header .setup-header-side {
-        grid-column: 1 / -1;
-        width: 100%;
-    }
+    #setupScreen .setup-header .setup-header-side { display: contents; }
+    #setupScreen .setup-header-side > .omni-chip { grid-area: 1 / 3; justify-self: end; }
+    #setupScreen .setup-header-side > .blake-version-picker { grid-area: 2 / 1 / auto / span 2; justify-self: start; }
+    #setupScreen .setup-header-side > .settings-gear { grid-area: 2 / 3; }
 }
 @media (min-width: 561px) and (max-width: 860px) {
     #setupScreen .setup-header .setup-logo { width: 60px; height: 44px; }

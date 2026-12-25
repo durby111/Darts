@@ -86,14 +86,14 @@ export function getRosterId() {
 
 /** Shareable link that lets another device join this roster. */
 export function getRosterShareUrl() {
-    throw new Error('DEV cloud roster sharing is disabled; existing roster data is unchanged.');
+    throw new Error('Cloud roster sharing is disabled; existing roster data is unchanged.');
 }
 
 export async function initFirebase() {
     // Anonymous Auth is off in the isolated project. Do not initialize a default
     // app, reopen old IndexedDB queues, sync a production roster or send usage writes.
     initState = 'error';
-    initError = new Error('DEV cloud roster and usage sync are disabled. Local scoring remains available.');
+    initError = new Error('Cloud roster and usage sync are disabled. Local scoring remains available.');
     rosterListeners.forEach(fn => { try { fn(rosterCache); } catch (e) { console.error(e); } });
 }
 

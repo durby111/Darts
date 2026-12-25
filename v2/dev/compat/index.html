@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta http-equiv="Content-Security-Policy" content="connect-src 'self'; form-action 'none'; object-src 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BlakeOut — simple scoring DEV</title>
+<title>BlakeOut — simple scoring</title>
 <style>
 body{margin:0;background:#151515;color:#fff;font:18px/1.5 sans-serif}main{max-width:640px;margin:auto;padding:16px}h1{font-size:26px}label{display:block;margin:12px 0}input,select,button{font:inherit;box-sizing:border-box;min-height:48px;max-width:100%;padding:8px}input[type=text],input[type=number],select{width:100%}button{margin:6px 6px 6px 0;background:#eee;color:#111;border:2px solid #888;border-radius:4px}button:focus,input:focus,select:focus{outline:3px solid #ffbf47}button:disabled{opacity:.5}li{padding:8px;border-bottom:1px solid #666}#message,#storageWarning{color:#ffda7b}#confirmReset{border:2px solid #ffbf47;padding:12px}a{color:#8bd5ff}[hidden]{display:none!important}
 </style></head><body><main>
-<h1>BlakeOut simple scoring <small>DEV</small></h1>
+<h1>BlakeOut simple scoring</h1>
 <p>301, 501 or Minnesota, one to four players. Local scores only: no accounts, bots, teams, sharing or private history. Modern saved games stay separate.</p>
 <p id="boot" role="status">Waiting for simple scoring to start. If this remains, JavaScript or required app code is unavailable. Do not clear website data.</p>
 <noscript><p>JavaScript is required for scoring. Your saved games have not been removed.</p></noscript>
@@ -38,7 +38,7 @@ body{margin:0;background:#151515;color:#fff;font:18px/1.5 sans-serif}main{max-wi
 <p id="message" role="status" aria-live="polite"></p>
 <div id="confirmReset" hidden><p>Replace this simple-mode game? Its scores and undo history will be replaced. Modern BlakeOut saves are not changed.</p><button id="confirm" type="button">Replace simple-mode game</button><button id="cancel" type="button">Cancel</button></div>
 <p>Totals are entered by the scorer; this does not validate individual dart combinations. Double-in is not supported. Keep this page open if saving is unavailable. First loading needs a connection; after loading, scoring needs no network. Offline reopening is not guaranteed on old browsers.</p>
-<p><a href="../" target="_blank" rel="noopener">Open modern DEV in another tab</a></p>
+<p><a href="../" target="_blank" rel="noopener">Open BlakeOut V2 in another tab</a></p>
 </main>
 <script id="simpleEngine">
 /* ES5-only, independent of modern modules and their storage. */

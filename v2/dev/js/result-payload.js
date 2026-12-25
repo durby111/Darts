@@ -1,7 +1,7 @@
 // Strict wire schema for DEV shared ledgers. No free-text or unknown nested keys.
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const GAMES = /^(301|501|701|801|901|1101|1501|cricket|spanish|minnesota|chaos|quickie|cutthroat|wildcard|hammer|teamhammer|chicago|121|baseball|bermuda|golf|shanghai|countup|gotcha|sharktank|tictactoe|robinhood|doubledown|teamcricket)$/;
-function fail() { throw new Error('Unsupported DEV result ledger: invalid fields, identity, or numeric value.'); }
+function fail() { throw new Error('Unsupported result ledger: invalid fields, identity, or numeric value.'); }
 function shape(value, required, optional = []) {
     if (!value || typeof value !== 'object' || Array.isArray(value)
         || required.some(key => !Object.hasOwn(value, key))

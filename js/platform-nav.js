@@ -33,5 +33,8 @@ const setup = document.querySelector('.setup-header');
 if (setup) setup.after(nav);
 const gameNav = nav.cloneNode(true);
 gameNav.classList.add('dev-game-nav');
+// Guides sits with the other pages; the link itself stays in index.html for search engines.
+const guides = document.getElementById('blakeoutGuidesLink');
+if (setup && guides) nav.append(guides);
 const gameMenu = document.querySelector('#gameMenuModal .modal-content');
 if (gameMenu) gameMenu.append(gameNav);

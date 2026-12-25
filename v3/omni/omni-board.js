@@ -595,6 +595,7 @@ function buildUi() {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'omni-chip';
+        b.textContent = 'Omni';
         b.addEventListener('click', () => {
             $('omniLog').textContent = logLines.join('\n');
             $('omniPanel').showModal();
@@ -676,6 +677,7 @@ function buildUi() {
     strip.setAttribute('aria-label', 'Choose where each dart counts');
     // V3 redraws its page after every change, so put the button and the strip back each time.
     placeParts = () => {
+        button.hidden = scorer.onMatch() && !!scorer.game()?.event; // tournament matches are scored by hand
         (document.querySelector('.matchtop .row') || document.querySelector('.blake-header-actions'))?.prepend(button);
         document.querySelector('.duelBoard')?.after(strip);
         placeSettings();
@@ -722,8 +724,8 @@ function buildUi() {
     }
     $('omniClose').addEventListener('click', () => $('omniPanel').close());
     $('omniPanel').addEventListener('close', () => { stopFinding(); placeSettings(); });
-    render();
     placeParts();
+    render();
 }
 
 // Fresh game or leg: drop the old visit and restart detection on the next sync.

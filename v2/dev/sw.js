@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blakeout-public-v2-20261224-omni';
+const CACHE_NAME = 'blakeout-public-v2-20261224-omni2';
 const APP_SCOPE_PATH = new URL('./', self.location.href).pathname;
 const IS_DEV_SCOPE = APP_SCOPE_PATH.endsWith('/dev/');
 const NESTED_DEV_PATH = new URL('./dev/', self.location.href).pathname;
@@ -37,7 +37,7 @@ const ASSETS = [
     './js/impact/one.webp',
     './js/impact/pair.webp',
     './js/impact/three.webp',
-    './blakeout-version-picker.css?v=3',
+    './blakeout-version-picker.css?v=4',
     './js/appearance-profile.js',
     './css/appearance-profile.css',
     './js/menu-style.js',
@@ -58,7 +58,6 @@ const ASSETS = [
     './css/components.css',
     './css/games.css',
     './css/setup.css',
-    './css/dev.css',
     './css/platform-nav.css',
     './css/feature-availability.css',
     './css/tournament-scoring.css',

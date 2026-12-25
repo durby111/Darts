@@ -1,7 +1,7 @@
 
 .blake-version-picker{display:inline-flex;align-items:center;flex:none}
 .blake-version-picker .blake-versions{display:inline-flex;gap:2px;padding:2px;background:#182133;color:#f5f7fc;border:1px solid #667490;border-radius:9px}
-.blake-version-picker .blake-version{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:34px;min-width:38px;padding:4px 7px;border-radius:6px;font:750 13px/1 system-ui,sans-serif;text-decoration:none;color:#edf2fa;white-space:nowrap}
+.blake-version-picker .blake-version{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:40px;min-width:36px;padding:4px 7px;border-radius:6px;font:750 13px/1 system-ui,sans-serif;text-decoration:none;color:#edf2fa;white-space:nowrap}
 .blake-version-picker .blake-version[aria-current="page"]{background:#c9f653;color:#152000}
 .blake-version-picker a.blake-version:hover{background:#303d54;color:#fff;text-decoration:underline}
 .blake-version-picker a.blake-version:focus-visible{outline:3px solid #97c6ff;outline-offset:1px}
@@ -10,3 +10,9 @@
 .blake-header-actions{display:flex;align-items:center;gap:9px}
 @media(max-width:480px){.blake-header-actions{gap:5px}.blake-header-actions .compact{padding-inline:8px}}
 @media(max-width:380px){.blake-header-actions .compact svg{display:none}}
+/* Room for Omni and four versions */
+.bar .brand em,.bar .device{display:none}.bar :is(.brand b,nav button,.compact){white-space:nowrap}
+@media(min-width:901px){.bar nav{gap:2px}.bar nav button{padding:0 8px;font-size:.87rem}}
+@media(max-width:480px){.bar{flex-wrap:wrap;padding-block:8px}.blake-header-actions{flex:1 1 auto;justify-content:flex-end}.blake-header-actions:has(.blake-version-picker){display:contents}.bar .omni-chip{order:1;margin-left:auto}.bar .blake-version-picker{order:2;flex:1 1 auto}.bar .blake-header-actions .compact{order:3}}
+body[data-page=Match] .bar{padding-block:0}
+@media(max-width:400px){.matchtop{flex-wrap:wrap}}

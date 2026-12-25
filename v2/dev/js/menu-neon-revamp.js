@@ -269,7 +269,7 @@ function syncDynamicMenuSlots() {
 
     const updateBtn = byId('gameMenuUpdateBtn');
     if (updateBtn && !updateBtn.disabled && !updateBtn.querySelector('.nmr-btn-title')) {
-        setRichButtonContent(updateBtn, 'Check for App Updates', 'Reload with latest DEV version', { icon: '↻' });
+        setRichButtonContent(updateBtn, 'Check for App Updates', 'Reload with the latest version', { icon: '↻' });
     }
 }
 
@@ -427,7 +427,7 @@ function mountGameMenuStructure() {
     menuNavSlotEl.className = 'nmr-nav-slot';
     utilityCard.append(menuNavSlotEl);
     if (updateBtn) {
-        setRichButtonContent(updateBtn, 'Check for App Updates', 'Reload with latest DEV version', { icon: '↻' });
+        setRichButtonContent(updateBtn, 'Check for App Updates', 'Reload with the latest version', { icon: '↻' });
         utilityCard.append(updateBtn);
     }
 

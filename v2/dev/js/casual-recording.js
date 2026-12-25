@@ -337,7 +337,7 @@ export function renderCasualHistory() {
             const note = document.createElement('p');
             note.textContent = `${history.length} recent confirmed casual records on this device. ` + (isFeatureAvailable('accounts')
                 ? 'Linked players can view their full statistics in Accounts.'
-                : 'DEV uses sample Players & Records; local recorded games remain available above.');
+                : 'This version uses sample Players & Records; local recorded games remain available above.');
             list.append(note);
         }
     } catch (error) {
@@ -346,7 +346,7 @@ export function renderCasualHistory() {
         warning.setAttribute('role', 'alert');
         warning.textContent = 'Saved-game history could not be read on this device. Pending games above are separate and have not been removed. ' + (isFeatureAvailable('accounts')
             ? 'Cloud records remain available in Accounts.'
-            : 'DEV uses sample Players & Records.');
+            : 'This version uses sample Players & Records.');
         list.append(warning);
     }
     if (!list.children.length) list.textContent = 'No local recorded games yet.';

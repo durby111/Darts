@@ -28,7 +28,7 @@ for (const [label, path, feature] of [
         item.href = new URL(testPath || path, base).href;
         if (testPath) {
             item.dataset.appFeature = feature;
-            item.title = 'Interactive DEV test with sample data; nothing is saved or sent.';
+            item.title = 'Interactive test with sample data; nothing is saved or sent.';
             const badge = document.createElement('span');
             badge.className = 'feature-test-badge';
             badge.textContent = 'Sample';

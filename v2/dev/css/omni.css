@@ -2,7 +2,7 @@
 
 .omni-chip {
     display: inline-flex; align-items: center; gap: 6px;
-    min-height: 34px; padding: 4px 10px; margin-top: 2px;
+    min-height: 44px; padding: 4px 10px; flex: none; white-space: nowrap;
     border: 1px solid #788397; border-radius: 9px;
     background: #182133; color: #edf2fa;
     font: 700 13px/1 system-ui, sans-serif; cursor: pointer;
@@ -102,3 +102,18 @@ body:has(#omniChoices:not([hidden])) #omniToast { bottom: auto; top: 30vh; }
 #omniSignIn .omni-board-buttons button { min-height: 54px; font-size: 18px; }
 #omniPanel #omniSignInButton { background: #1f7a35; border-color: #55d66b; color: #fff; font-weight: 700; }
 #omniSignIn .omni-problem:empty, #omniResetNote:empty, #omniSignInNote:empty { display: none; }
+
+/* Tournament matches are scored by hand, so no button there. */
+#gameScreen[data-tournament] .omni-chip { display: none; }
+
+/* Game header: Menu and Omni side by side (stacked where a style leaves no room), round below */
+#gameScreen .center-logo:has(> .omni-chip) { flex-flow: row wrap; justify-content: center; align-content: center; gap: 4px; }
+#gameScreen .center-logo:has(> .omni-chip)::after { content: ''; order: 2; flex: 0 0 100%; height: 0; margin-top: -4px; }
+#gameScreen .center-logo:has(> .omni-chip) > .end-game-btn { min-height: 44px; margin: 0; }
+#gameScreen .center-logo > .omni-chip { order: 1; position: relative; z-index: 1; }
+#gameScreen .center-logo:has(> .omni-chip) > .round-badge { order: 3; margin: 0; min-width: fit-content; white-space: nowrap; }
+#gameScreen .center-logo > .version-text { display: none; }
+@media (max-width: 600px) {
+    #gameScreen .center-logo > .omni-chip { flex-direction: column; justify-content: center; gap: 4px; min-width: 46px; padding: 4px; font-size: 12px; }
+}
+#teamBuilderScreen .omni-chip { display: flex; margin: 0 auto 12px; }

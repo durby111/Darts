@@ -61,7 +61,7 @@ export async function mountHomeAccount(document, load = () => import('./platform
         add.disabled = !current?.emailVerified || !!pending;
         status.textContent = !current ? 'Login to use verified profiles. Everyone can still play as a guest.'
             : !current.emailVerified ? 'Verify your email on My account before linking player profiles.'
-            : 'Your account is signed in. Available profiles still depend on your existing DEV permissions. Other players must verify their own accounts; do not share passwords.';
+            : 'Your account is signed in. Available profiles still depend on your existing permissions. Other players must verify their own accounts; do not share passwords.';
     };
     add.onclick = async () => {
         if (!current?.emailVerified || pending || disposed) return;

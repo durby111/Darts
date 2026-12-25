@@ -13,8 +13,8 @@ import { confirmAction } from './confirm-action.js';
 
 const LAUNCH_KEY = BUILD_STORAGE.matchRecoveryPrefix + 'launch';
 const SUPPORTED = RECORDING_GAMES;
-const BRACKETS_NOTICE = 'DEV brackets use sample data. Your recorded game stays on this device; use Resume to continue local scoring.';
-const SAVE_NOTICE = 'DEV uses sample Brackets and Players & Records. Cloud saving is unavailable; your recorded game and results stay on this device.';
+const BRACKETS_NOTICE = 'These brackets use sample data. Your recorded game stays on this device; use Resume to continue local scoring.';
+const SAVE_NOTICE = 'This version uses sample Brackets and Players & Records. Cloud saving is unavailable; your recorded game and results stay on this device.';
 let saving = false;
 let initialized = false;
 let lastControlAction = 0;
@@ -425,7 +425,7 @@ export function renderTournamentControls(message = '') {
     text.textContent = message || `${casual ? 'Scorekeeper-declared casual record.' : 'Series: ' + session.legWins.join(' – ') + '.'} ${session.status === 'saved' ? 'Saved.' : 'Not yet sent.'}`;
     const cloudSaveAvailable = session.history ? isFeatureAvailable('history') : ((!casual && LOCAL_TOURNAMENT) || isFeatureAvailable('accounts') && (casual || isFeatureAvailable('brackets')));
     if (!cloudSaveAvailable && !message) text.textContent += ' ' + (casual
-        ? 'DEV uses sample Players & Records. Cloud saving is unavailable; your recorded game and results stay on this device.'
+        ? 'This version uses sample Players & Records. Cloud saving is unavailable; your recorded game and results stay on this device.'
         : SAVE_NOTICE);
     if (LOCAL_TOURNAMENT) text.textContent += ' Device-local tournament; no cloud sync.';
     panel.append(text);

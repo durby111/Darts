@@ -656,6 +656,7 @@ function buildUi() {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'omni-chip';
+        b.textContent = 'Omni';
         b.addEventListener('click', () => {
             $('omniLog').textContent = logLines.join('\n');
             $('omniPanel').showModal();
@@ -666,6 +667,7 @@ function buildUi() {
     };
     $('roundBadge')?.before(chip());
     $('settingsBtnSetup')?.before(chip());
+    document.querySelector('#teamBuilderScreen h1')?.after(chip());
     document.body.insertAdjacentHTML('beforeend', `
         <div id="omniToast" role="status"></div>
         <dialog id="omniPanel" aria-labelledby="omniTitle">

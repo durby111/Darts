@@ -2,7 +2,7 @@
 
 .omni-chip {
     display: inline-flex; align-items: center; gap: 6px;
-    min-height: 34px; padding: 4px 10px; margin-top: 2px;
+    min-height: 44px; padding: 4px 10px; flex: none; white-space: nowrap;
     border: 1px solid var(--muted); border-radius: 9px;
     background: var(--panel); color: var(--ink);
     font: 700 13px/1 system-ui, sans-serif; cursor: pointer;
@@ -104,7 +104,7 @@ body:has(#omniChoices:not([hidden])) #omniToast { bottom: auto; top: 30vh; }
 #omniSignIn .omni-problem:empty, #omniResetNote:empty, #omniSignInNote:empty { display: none; }
 
 /* V3 page */
-.omni-chip { margin-top: 0; min-height: 40px; }
+.omni-chip[hidden] { display: none; }
 #omniPanel { gap: 10px; }
 #omniPanel p { margin: 0; line-height: 1.45; }
 #omniPanel h2 { font-size: 2.2rem; }

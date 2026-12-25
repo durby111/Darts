@@ -16,7 +16,6 @@
     <link rel="stylesheet" href="css/games.css">
     <link rel="stylesheet" href="css/omni.css">
     <link rel="stylesheet" href="css/setup.css">
-    <link rel="stylesheet" href="css/dev.css">
     <link rel="stylesheet" href="css/platform-nav.css">
     <link rel="stylesheet" href="css/feature-availability.css">
     <link rel="stylesheet" href="css/tournament-scoring.css">
@@ -41,7 +40,7 @@
         document.documentElement.setAttribute('data-home', layout);
     }());
     </script>
-<link rel="stylesheet" href="blakeout-version-picker.css?v=3">
+<link rel="stylesheet" href="blakeout-version-picker.css?v=4">
 </head>
 <body class="dev-build">
     <!-- Kept inline and ES5: this must work even when the module graph cannot load. -->
@@ -141,8 +140,7 @@
                     <div class="setup-subtitle">DARTS SCORER</div>
                 </div>
                 <div class="setup-header-side">
-                    <div class="blake-version-picker" role="navigation" aria-label="BlakeOut version"><div class="blake-versions"><a class="blake-version" href="/" aria-label="Version 1, public BlakeOut" aria-describedby="blakeVersionHint" title="Open default public BlakeOut">V1</a><span class="blake-version" aria-current="page" aria-label="Version 2, familiar BlakeOut">V2</span><a class="blake-version" href="/v3/" aria-label="Version 3, Astra" aria-describedby="blakeVersionHint" title="Switch build · saves are separate">V3</a></div><span class="blake-version-hint" id="blakeVersionHint">The versions keep separate saves.</span></div>
-                    <span class="home-account-link" title="Guest scoring and local tournaments; no account required">Guest play</span>
+                    <div class="blake-version-picker" role="navigation" aria-label="BlakeOut version"><div class="blake-versions"><a class="blake-version" href="/" aria-label="Version 1, public BlakeOut" aria-describedby="blakeVersionHint" title="Open default public BlakeOut">V1</a><span class="blake-version" aria-current="page" aria-label="Version 2, familiar BlakeOut">V2</span><a class="blake-version" href="/v3/" aria-label="Version 3, Astra" aria-describedby="blakeVersionHint" title="Switch build · saves are separate">V3</a><a class="blake-version" href="/v4/" aria-label="Version 4" aria-describedby="blakeVersionHint" title="Switch build · saves are separate">V4</a></div><span class="blake-version-hint" id="blakeVersionHint">The versions keep separate saves.</span></div>
                     <button type="button" class="btn btn--md btn--neutral settings-gear" id="settingsBtnSetup" aria-label="Customize" title="Themes, wallpaper and scoreboard style">⚙ Customize</button>
                 </div>
             </header>
@@ -542,7 +540,7 @@
             <div class="center-logo">
                 <button type="button" class="end-game-btn" id="menuBtn"><span id="menuButtonText">Menu</span></button>
                 <div class="round-badge" id="roundBadge">1</div>
-                <div class="version-text">v2.4.2-dev</div>
+                <div class="version-text">v2.4.2</div>
             </div>
 
             <div class="player-header away" id="awayHeader">

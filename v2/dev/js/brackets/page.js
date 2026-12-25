@@ -183,7 +183,8 @@ function joinUI() {
     const closed = tournament.status !== 'registration';
     $('joinTournament').textContent = joined ? 'Already registered' : closed ? 'Registration closed' : 'Join tournament';
     $('joinTournament').disabled = busy || needsAccountReload || !verified() || joined || closed || ownProfileState !== 'ready';
-    $('joinProfileLink').hidden = !!joined || closed || (!!verified() && ownProfileState === 'ready');
+    const profileLink = $('joinProfileLink'); // not on V2's page
+    if (profileLink) profileLink.hidden = !!joined || closed || (!!verified() && ownProfileState === 'ready');
     $('refreshJoinProfile').hidden = !verified() || !!joined || closed || !['missing', 'error'].includes(ownProfileState);
     $('refreshJoinProfile').disabled = busy;
     const guestId = guestReceipts.get(tournament.id);
