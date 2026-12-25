@@ -4,6 +4,7 @@ import { createVisits } from './omni-visits.js';
 import { createSounds } from './omni-sounds.js';
 import { accessMessage, createAccess } from './omni-access.js';
 import { MAX_NAME, hostProblem, readBoards, removeBoard, saveBoard } from './omni-boards.js';
+import { findBoards, networkOf } from './omni-find.js';
 import { DEFAULT_SETTINGS, addDart, buildTurn, choices, needsChoice, pickBed, pickRing } from './omni-minnesota.js';
 import { game, recordingSession } from '../state.js';
 import { engineOf } from '../registry.js';
@@ -256,7 +257,7 @@ function placeSettings() {
 let access = { state: LOCAL ? 'in' : 'out', email: '' };
 const account = createAccess(next => {
     access = next;
-    if (access.state !== 'in') disconnect();
+    if (access.state !== 'in') { stopFinding(); disconnect(); }
     else if (!socket && store.get(ON_KEY) === '1') connect();
     render();
 });
@@ -395,6 +396,68 @@ function addBoard(event) {
     connect(host);
 }
 
+// --- Finding a board on this Wi-Fi ---
+
+let finding = null;  // AbortController while a search runs
+
+// Waits for the browser's "local network" question, so the search isn't spent while it is open.
+async function localNetworkAllowed(signal) {
+    let permission;
+    try { permission = await navigator.permissions.query({ name: 'local-network' }); } catch { return 'unknown'; }
+    if (permission.state === 'prompt') {
+        fetch(`http://${boardHost || '192.168.1.1'}:8765/`, { mode: 'no-cors', signal }).catch(() => {});
+        for (let i = 0; i < 240 && permission.state === 'prompt' && !signal.aborted; i++) await new Promise(r => setTimeout(r, 250));
+    }
+    return permission.state;
+}
+
+function stopFinding() { finding?.abort(); }
+
+async function findMyBoard() {
+    if (finding) { stopFinding(); return; }
+    if (access.state !== 'in') return;
+    const run = finding = new AbortController(), { signal } = run;
+    const say = text => { $('omniFindStatus').textContent = text; };
+    $('omniFound').replaceChildren();
+    $('omniFind').textContent = 'Stop looking';
+    try {
+        if (SECURE) {
+            say('Looking… If your browser asks about devices on your local network, tap Allow.');
+            const allowed = await localNetworkAllowed(signal);
+            if (signal.aborted) return;
+            if (allowed === 'unknown') { say('This browser may not allow a board connection. Use an up-to-date Chrome or Edge.'); return; }
+            if (allowed !== 'granted') { say('Allow local network access for this site in your browser, then try again.'); return; }
+        }
+        const { hosts, network } = await findBoards({
+            hints: [boardHost, ...boards.map(b => b.host), $('omniHost').value.trim()], signal,
+            onNetwork: n => say(`Looking on ${n}… Keep this open. It can take a minute or two.`)
+        });
+        if (signal.aborted) return;
+        say(hosts.length ? hosts.length === 1 ? 'Found a board.' : `Found ${hosts.length} boards.`
+            : 'No board found. Check that it is on and on the same Wi-Fi as this device, or use the steps below.');
+        const missing = boards.filter(b => networkOf(b.host) === network && !hosts.includes(b.host));
+        $('omniFound').replaceChildren(...hosts.map(host => foundRow(host, missing)));
+    } finally {
+        if (signal.aborted) say('');
+        finding = null;
+        $('omniFind').textContent = 'Find my board';
+    }
+}
+
+function foundRow(host, missing) {
+    const saved = boards.some(b => b.host === host);
+    const act = (textContent, onClick) => {
+        const b = element('button', { type: 'button', textContent });
+        b.addEventListener('click', () => { onClick(); $('omniFound').replaceChildren(); $('omniFindStatus').textContent = ''; connect(host); });
+        return b;
+    };
+    return element('li', {}, element('strong', { textContent: saved ? `${boardName(host)} · ${host}` : host }),
+        element('div', { className: 'omni-board-buttons' },
+            ...(saved ? [act('Connect', () => {})] : [
+                ...missing.map(b => act(`This is ${b.name}, use the new address`, () => { editing = null; keepBoards(saveBoard(boards, { name: b.name, host }, b.host)); })),
+                act(missing.length ? 'Add as another board' : 'Save and connect', () => { $('omniAdd').open = false; keepBoards(saveBoard(boards, { host })); })])));
+}
+
 // --- Connection ---
 
 function send(command, extra = {}) {
@@ -428,7 +491,7 @@ function connect(host = boardHost) {
         log('socket', `disconnected: ${reason}`);
     });
     s.on('connect_error', error => { setStatus('connecting', `Can't reach ${boardName(host)}. Retrying…`); explainBlock(s); log('socket', `error: ${error.message}`); });
-    s.io.on('reconnect_failed', () => setStatus('error', `Couldn't reach ${boardName(host)}. Check the board and Wi-Fi, then tap Disconnect and Connect.`));
+    s.io.on('reconnect_failed', () => setStatus('error', `Couldn't reach ${boardName(host)}. Check the board and Wi-Fi, then tap Disconnect and Connect. If its address may have changed, tap Find my board.`));
     s.on('message', handleMessage);
     render();
 }
@@ -582,6 +645,9 @@ function buildUi() {
                 <h3 id="omniBoardsTitle">Your boards</h3>
                 <ul id="omniBoardList"></ul>
             </section>
+            <div class="omni-board-buttons"><button type="button" id="omniFind">Find my board</button></div>
+            <p id="omniFindStatus" role="status"></p>
+            <ul id="omniFound"></ul>
             <details id="omniAdd"><summary>Add a board</summary>
                 <form class="omni-board-form" id="omniAddForm" novalidate>
                     <label for="omniName">Name (optional)</label>
@@ -591,6 +657,16 @@ function buildUi() {
                     <p class="omni-problem" id="omniAddProblem" role="alert"></p>
                     <div class="omni-board-buttons"><button type="submit">Save and connect</button></div>
                 </form>
+            </details>
+            <details id="omniHelp"><summary>Find the address yourself</summary>
+                <ol>
+                    <li>Open the app for your Wi-Fi router, such as Google Home, eero or Xfinity.</li>
+                    <li>Open its list of connected devices and pick <strong>targetdarts</strong>.</li>
+                    <li>Find its <strong>IP address</strong>: four numbers with dots, like 192.168.1.50.</li>
+                    <li>Come back here, tap <strong>Add a board</strong>, type it in, then tap <strong>Save and connect</strong>.</li>
+                </ol>
+                <p>Not in the list? Open DartCounter, go to <strong>Smart Devices</strong>, and check that the Omni is connected to this same Wi-Fi.</p>
+                <p>If the address keeps changing, turn on "reserve IP" for the board in the router app.</p>
             </details>
             <p id="omniStatus" role="status"></p>
             <p id="omniDevice"></p>
@@ -616,6 +692,7 @@ function buildUi() {
     if (!boards.length) $('omniHost').value = DEFAULT_HOST;
     $('omniAddForm').addEventListener('submit', addBoard);
     watchAddress($('omniHost'), $('omniAddProblem'));
+    $('omniFind').addEventListener('click', findMyBoard);
     $('omniConnect').addEventListener('click', () => {
         if (socket) { store.set(ON_KEY, '0'); disconnect(); } else connect();
     });
@@ -635,7 +712,7 @@ function buildUi() {
     $('omniHearHit').addEventListener('click', () => hear('hit'));
     $('omniHearMiss').addEventListener('click', () => hear('miss'));
     $('omniClose').addEventListener('click', () => $('omniPanel').close());
-    $('omniPanel').addEventListener('close', placeSettings);
+    $('omniPanel').addEventListener('close', () => { stopFinding(); placeSettings(); });
     $('gameType')?.addEventListener('change', placeSettings);
     render();
 }

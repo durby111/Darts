@@ -52,7 +52,10 @@
 #omniSignIn[hidden], #omniControls[hidden], #omniAccount[hidden] { display: none; }
 #omniAccount { font-size: 14px; overflow-wrap: anywhere; }
 #omniPanel #omniSignOut { min-height: 44px; padding: 6px 12px; margin-left: 6px; border: 1px solid #788397; border-radius: 9px; background: #0d1422; color: #edf2fa; font: inherit; cursor: pointer; }
-#omniAdd summary { min-height: 44px; line-height: 44px; font-weight: 700; cursor: pointer; }
+#omniFound { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+#omniHelp ol { margin: 4px 0; padding-left: 22px; }
+#omniHelp li { margin: 6px 0; }
+:is(#omniAdd, #omniHelp) summary { min-height: 44px; line-height: 44px; font-weight: 700; cursor: pointer; }
 .omni-board-form { flex: 1; min-width: 0; }
 .omni-board-form label { display: block; font-size: 14px; }
 .omni-board-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }

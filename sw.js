@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blakeout-v77-omni-121-20261224';
+const CACHE_NAME = 'blakeout-v78-omni-find-20261224';
 const APP_SCOPE_PATH = new URL('./', self.location.href).pathname;
 const IS_DEV_SCOPE = APP_SCOPE_PATH.endsWith('/dev/');
 const NESTED_DEV_PATH = new URL('./dev/', self.location.href).pathname;
@@ -99,6 +99,7 @@ const ASSETS = [
     "./js/omni/omni-access.js",
     "./js/omni/omni-board.js",
     "./js/omni/omni-boards.js",
+    "./js/omni/omni-find.js",
     "./js/omni/omni-minnesota.js",
     "./js/omni/omni-protocol.js",
     "./js/omni/omni-sounds.js",
