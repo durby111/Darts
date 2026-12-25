@@ -5,10 +5,11 @@ import * as E from './entry.mjs'
 import {mountMap} from './map.mjs?v=5'
 import {layout} from './diagram.mjs?v=5'
 import {tagFlags} from './tags.mjs'
-import * as R from './rules.mjs?v=chicago-starter'
+import * as R from './rules.mjs?v=20261224-omni'
 import * as B from './bracket.mjs?v=5'
 import * as Bot from './bot.mjs'
-import {games} from './games.mjs'
+import {games} from './games.mjs?v=20261224-omni'
+import {scorer} from './omni/omni-bridge.js'
 
 const $=s=>document.querySelector(s),main=$('main'),dlg=$('dialog'),esc=v=>String(v??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k])),id=()=>crypto.randomUUID(),clone=structuredClone,def=R.def
 const key='flightlab.6b1c5f76.sandbox.v1', palette={Volt:['#cdfc54','#111319','#1b1e26','#f6f7fa'],Ice:['#63e0ff','#0c1924','#172b3d','#edfaff'],Ember:['#ffa366','#231517','#362124','#fff4e9'],Lilac:['#d0a5ff','#1b1527','#2b223b','#f6ecff'],Day:['#146041','#f1f4ef','#ffffff','#142420']}
@@ -76,6 +77,7 @@ function render(preserveCamera=false){
   mapController=mountMap(view,prior)
   if(!prior)requestAnimationFrame(()=>{if(view.isConnected)view.scrollIntoView({block:'nearest'})})
  }
+ document.dispatchEvent(new CustomEvent('scorerRendered'))
 }
 function art(){
  let sectors='',nums=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5]
@@ -131,7 +133,7 @@ function setup(){
  ${x.engine==='cricket'&&!c.cut&&type!=='cutthroat'?check('points',c.points,'Score excess marks'):''}
  ${type==='brisket'?select('start',c.start,range(15).map(i=>[i,i+' – '+(i+5)]),'Bert’s Brisket · six targets'):''}
  ${['spanish','bullshit','brisket'].includes(type)?check('bull',c.bull,'Include Bull'):''}
- ${type==='121'?select('darts',c.darts,[9,12,15],'Darts per leg')+select('length',c.length,[5,10,25,['infinite','Unlimited']],'Legs')+check('coop',c.coop,'Solo / co-op · no penalty')+(c.coop?'':select('penalty',c.penalty,[1,2,3,5],'Loss penalty')):''}
+ ${type==='121'?select('darts',c.darts,[9,12,15],'Darts per player, each leg')+select('length',c.length,[5,10,25,['infinite','Unlimited']],'Legs')+check('coop',c.coop,'Solo / co-op · no penalty')+(c.coop?'':select('penalty',c.penalty,[1,2,3,5],'Loss penalty')):''}
  ${variants[type]?select('variant',c.variant,variants[type],'Variant'):''}
  <details><summary>How to play</summary>${rulesText(x)}</details>
  <div class="row">${btn('savecfg','Save setup')}${btn('start',icon('start',true)+'Start match','primary grow')}</div></section></div>`
@@ -149,6 +151,7 @@ function launch(c,event){
 }
 function resume(key){
  session=db.sessions.find(s=>s.id===key)||db.sessions[0];g=R.use(session.g);db.sessions=[session,...db.sessions.filter(s=>s!==session)];save();nav('Match')
+ document.dispatchEvent(new CustomEvent('blakeoutGameStarted'))
 }
 const scoreNames=x=>x.players.map(p=>`${esc(p.name)} ${p.score}`).join(' · ')
 function sessions(){
@@ -203,7 +206,7 @@ function scoreBoard(middle='',cricketLayout=false){
 function keypad(){
  let x=g.game121,left=player().score,d=R.engine()==='score',route=R.checkoutChart[left],v=evalInput(),preview=g.remaining?left-v:left-v
  if(g.finishType==='open'&&left<=180){let n=left,arr=[];for(let i=3;i>0&&n;i--){let seg=Bot.route(n,i,true);if(!seg)break;arr.push(['','S','D','T'][seg.m]+seg.n);n-=seg.n}route=arr.join(' ')}
- let hint=d?def(g.type).sub:x?`Start ${x.startingScore} · ${x.dartsPerLeg-x.dartsThrown} darts left`:g.finishType==='double-in-out'&&!player().history.some(h=>h.score>0)?'Double to open':route?'Out · '+route:finishes.find(a=>a[0]===g.finishType)?.[1]
+ let hint=d?def(g.type).sub:x?`Start ${x.startingScore} · ${R.darts121Left()} darts left`:g.finishType==='double-in-out'&&!player().history.some(h=>h.score>0)?'Double to open':route?'Out · '+route:finishes.find(a=>a[0]===g.finishType)?.[1]
  return `<div class="stack pad"><div class="split"><b>${esc(hint)}</b>${d?'':btn('remaining',g.remaining?'Left mode':'Enter remaining','mini '+on(g.remaining))}</div>
  <div class="entry"><div><small>${g.remaining?'Remaining':'Turn total'}</small><strong>${g.input.replaceAll('*','×')||'0'}</strong></div>${g.input?`<b>${d?v:g.remaining?preview+' scored':preview<0?'Bust':preview+' left'}</b>`:''}${ib('erase','back','Backspace','quiet')}</div>
  <div class="keys quickkeys">${[26,41,45,60,100,180].map(n=>btn('q:'+n,n)).join('')}</div>
@@ -334,7 +337,7 @@ function settings(){
  ${select('texture',p.texture||'',[['','Solid'],['grid','Grid'],['dots','Dots']],'Backdrop')}
  <label>Wallpaper photo<input type="file" accept="image/png,image/jpeg,image/webp" id="photo"></label>${p.photo?btn('nophoto','Remove photo'):''}
  </section><section class="box stack"><h2>My presets</h2><div class="row">${input('look','','Preset name')}${btn('savelook','Save','primary')}</div>${db.looks.map((x,i)=>`<div class="line">${btn('look:'+i,esc(x.name),'grow')}${ib('delLook:'+i,'trash','Remove preset')}</div>`).join('')}
- <h2>Temporary Dev Lab</h2><p>Matches, rosters and preferences stay in this browser. No cloud sync, payments or account connection. Clearing site data removes these local records.</p>${btn('sessions','Paused matches · '+db.sessions.length,'',dis(!db.sessions.length))}</section></div>`
+ <h2>Temporary Dev Lab</h2><p>Matches, rosters and preferences stay in this browser. No cloud sync or payments. Only the optional Omni board uses an account. Clearing site data removes these local records.</p>${btn('sessions','Paused matches · '+db.sessions.length,'',dis(!db.sessions.length))}</section></div>`
 }
 const eventGames=['301','501','cricket','spanish','minnesota','chicago'].map(k=>[k,def(k).label]).concat([['cut','Minnesota Cutthroat']])
 function format(x={}){
@@ -749,7 +752,8 @@ function play(a,k,j){
  const wasLogged=g.log.length,hadResult=!!g.result,legs121=g.game121?.legResults.length
  let confirmedDarts=[]
  if(['undo','redo','nextleg','places','choose','end121'].includes(a))Impact.stop()
- if(a==='undo'||a==='redo')undo(a==='redo')
+ if(['key','erase','clear','q','remaining'].includes(a))delete g.omniDarts
+ if(a==='undo'||a==='redo'){undo(a==='redo');document.dispatchEvent(new CustomEvent('scorerRestored'))}
  else if(a==='finish'||a==='again'||a==='another'){
  if(g.event&&a!=='finish'||!archive())return
  if(a==='again')return launch(g.cfg)
@@ -779,7 +783,7 @@ function play(a,k,j){
  else if(a==='bot'){
  action(()=>{if(R.engine()==='cricket'){g.pendingDarts=Bot.cricketTurn(g);confirmedDarts=g.pendingDarts.slice();R.submit()}else{let b=Bot.x01Turn(g);g.count=b.darts.length;R.submit(b)}})
  }else if(['enter','miss','bust'].includes(a)){
- if(a==='miss'){if(g.input||Date.now()<Math.max(missUntil,session.missUntil||0))return;missUntil=session.missUntil=Date.now()+1500}
+ if(a==='miss'){if(k!=='omni'&&(g.input||Date.now()<Math.max(missUntil,session.missUntil||0)))return;missUntil=session.missUntil=Date.now()+1500}
  if(a==='enter'&&!quick&&(numMode()?!g.input:!darts()))return
  action(()=>{
   // Capture undo before replacing any draft, then use the ordinary Enter path.
@@ -793,6 +797,7 @@ function play(a,k,j){
   R.submit({score,bust:a==='bust',miss:a==='miss'})
   if(quick)session.quickUntil=Date.now()+700
  })
+ document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'))
  }else if(a==='mark')addMark(k,j)
  else if(a==='special'){
  if(!val('special')||!Number.isInteger(+val('special'))||+val('special')<0||+val('special')>180)throw Error('Enter 0–180.')
@@ -804,6 +809,7 @@ function play(a,k,j){
  if(a==='dd')action(()=>g.pendingDarts.push(k==='one'?{kind:'double-one',label:'D1'}:+k<2?{kind:'double-in',index:+k,label:'D'+g.doubleDown.requiredDoubles[k]}:{kind:'cricket',marks:g.mult,target:k,label:g.mult+'×'+k}))
  }
  save();render()
+ if(['nextleg','choose'].includes(a))document.dispatchEvent(new CustomEvent('blakeoutGameStarted'))
  if(g.result||['enter','bot','nextleg','places','again'].includes(a))window.scrollTo(0,0)
  // A new accepted input is the only source of feedback, after saving and advancing.
  if(db.celebrations===false&&db.sounds!==true)return
@@ -896,6 +902,19 @@ document.addEventListener('keydown',e=>{
  let cmd=({u:'undo',r:'redo',Escape:'pause'})[e.key]
  if(!Bot.activeBot(g)&&numMode())cmd=cmd||(/^[0-9+*]$/.test(e.key)?'key:'+e.key:({Enter:'enter',Backspace:'erase',m:'miss',b:'bust'})[e.key])
  if(cmd){e.preventDefault();run(cmd)}
+})
+// The optional Omni board (omni/) scores through these and nothing else.
+Object.assign(scorer,{
+ R,Bot,darts,
+ game:()=>g,
+ onMatch:()=>page==='Match',
+ setupType:()=>page==='Setup'?cfg.type:null,
+ dart(fn){action(()=>fn(g));render()},
+ turn(kind){
+  // A half-typed Triples/Doubles/Bed score belongs to the turn that is ending.
+  if(dlg.open&&dlg.querySelector('[data-field="special"]'))dlg.close()
+  play(kind,'omni')
+ }
 })
 // Refresh is read-only. A fresh launch or a marker with no saved match goes home.
 if(performance.getEntriesByType('navigation')[0]?.type==='reload'&&history.state?.flightLabScorer){

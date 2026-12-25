@@ -74,6 +74,7 @@ function rawPendingPoints() {
     let points = 0;
 
     game.pendingDarts.forEach(dart => {
+        if (dart.target === 'MISS') return;
         const before = local[dart.target];
         const after = before + dart.multiplier;
         local[dart.target] = Math.min(3, after);
@@ -206,6 +207,17 @@ function recordHit(target, multiplier) {
     updateTeamCricketDisplay();
 }
 
+export function omniTeamCricketDart({ n, m }) {
+    const target = n === 25 ? 'Bull' : String(n);
+    if (TARGETS.includes(target)) recordHit(target, m);
+    else recordHit('MISS', 0);
+}
+
+export function omniTeamCricketCommit() {
+    if (game.pendingDarts.every(dart => dart.target === 'MISS')) missTurn();
+    else commitTurn();
+}
+
 function memberClosedBoard(teamIndex, memberIndex) {
     return TARGETS.every(target =>
         game.teamCricket.memberMarks[teamIndex][memberIndex][target] >= 3);
@@ -226,6 +238,7 @@ function teamHasWon(teamIndex) {
 }
 
 function commitTurn() {
+    document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();
     const teamIndex = game.currentPlayer;
     const memberIndex = activeMemberIndex();
@@ -233,6 +246,7 @@ function commitTurn() {
     const points = pendingPoints();
     const committedDarts = game.pendingDarts;
     game.pendingDarts.forEach(dart => {
+        if (dart.target === 'MISS') return;
         marks[dart.target] = Math.min(3, marks[dart.target] + dart.multiplier);
     });
     game.players[teamIndex].score += points;
@@ -261,6 +275,7 @@ function commitTurn() {
 }
 
 function missTurn() {
+    document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();
     const teamIndex = game.currentPlayer;
     game.players[teamIndex].throws++;

@@ -564,11 +564,33 @@ export function hitTarget(target, multiplier) {
     saveActiveGame();
 }
 
+// One physical dart that marks nothing (bounce-out, off the board, or a
+// number not in play). Same MISS dart the tournament bridge already uses.
+export function missDart() {
+    if (tournamentScoringLocked() || pendingDartCount() >= 3) return;
+    saveGameState();
+    game.pendingDarts.push({ target: 'MISS', multiplier: 0, thrower: activeThrowerName() });
+    clearCooldown();
+    updateCricketDisplay();
+    saveActiveGame();
+}
+
+// Omni Minnesota: swap in this turn's darts after a scoring choice changes.
+export function replacePendingDarts(darts) {
+    if (tournamentScoringLocked()) return;
+    saveGameState();
+    game.pendingDarts = darts;
+    clearCooldown();
+    updateCricketDisplay();
+    saveActiveGame();
+}
+
 export function cricketConfirm() {
     if (tournamentScoringLocked()) return;
     if (game.pendingDarts.length === 0) return;
     const originalPlayers = recordingSession() ? JSON.parse(JSON.stringify(game.players)) : null;
     if (recordingSession()) saveGameState();
+    document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
 
     startCooldown();
 
@@ -750,6 +772,7 @@ export function cricketMiss() {
     if (recordingSession() && game.pendingDarts.length) return;
     const missBtn = document.getElementById('missBtn');
     if (missBtn && missBtn.disabled) return;
+    document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
 
     startCooldown();
     saveGameState();

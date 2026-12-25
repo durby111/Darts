@@ -2,8 +2,8 @@ import { celebrateTurn, celebrateWinner } from './score-celebrations.mjs';
 /* ============================================
    121 Game Mode
 
-   Standard: each leg starts at game121.startingScore. Player must
-   check out within game121.dartsPerLeg. On a win, the next leg starts
+   Standard: each leg starts at game121.startingScore. Each player
+   gets game121.dartsPerLeg darts to check out. On a win, the next leg starts
    higher (+5). On a loss, the next leg's start drops by legLossPenalty
    (configurable, default 1), floored at 121.
 
@@ -21,7 +21,7 @@ import { celebrateTurn, celebrateWinner } from './score-celebrations.mjs';
    by player name + roster email when available.
    ============================================ */
 
-import { game } from './state.js';
+import { game, darts121PerPlayer } from './state.js';
 import { showModal, hideModal, showWinner, updateUndoRedoButtons } from './ui.js';
 
 const LEADERBOARD_KEY = 'blake_public_v2_121_leaderboard';
@@ -55,7 +55,7 @@ export function handle121LegEnd(won, checkoutScore = 0) {
         winner: won ? playerIndex : -1,
         checkout: checkoutScore,
         startingScore: g121.startingScore,
-        dartsUsed: g121.dartsThrown
+        dartsUsed: darts121PerPlayer()
     });
 
     g121.highestStart = Math.max(g121.highestStart || g121.startingScore, g121.startingScore);

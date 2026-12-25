@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blakeout-public-v2-20261215-celebrations-chicago-starter';
+const CACHE_NAME = 'blakeout-public-v2-20261224-omni';
 const APP_SCOPE_PATH = new URL('./', self.location.href).pathname;
 const IS_DEV_SCOPE = APP_SCOPE_PATH.endsWith('/dev/');
 const NESTED_DEV_PATH = new URL('./dev/', self.location.href).pathname;
@@ -13,6 +13,17 @@ function isOwnPath(url) {
 }
 
 const ASSETS = [
+    './js/omni/omni-access.js',
+    './js/omni/omni-board.js',
+    './js/omni/omni-boards.js',
+    './js/omni/omni-find.js',
+    './js/omni/omni-minnesota.js',
+    './js/omni/omni-protocol.js',
+    './js/omni/omni-sounds.js',
+    './js/omni/omni-visits.js',
+    './js/omni/omni-x01.js',
+    './js/omni/socket.io.esm.min.js',
+    './css/omni.css',
     './js/score-celebrations.mjs',
     './js/score-impact.mjs',
     './js/impact/blank.webp',

@@ -658,3 +658,21 @@ export function applyConfig(config) {
     document.getElementById('numPlayers').dispatchEvent(new Event('change'));
     document.getElementById('gameType').dispatchEvent(new CustomEvent('change', { detail: { restoringConfig: true } }));
 }
+
+// --- 121: the dart limit is per player; dartsThrown counts everyone's darts this leg ---
+
+/** Darts thrown this leg by the player who has just thrown. */
+export function darts121PerPlayer() {
+    return 3 * Math.ceil(game.game121.dartsThrown / 3 / Math.max(1, game.players.length));
+}
+
+/** Darts the player about to throw still has. */
+export function darts121Left() {
+    const rounds = Math.floor(game.game121.dartsThrown / 3 / Math.max(1, game.players.length));
+    return Math.max(0, game.game121.dartsPerLeg - 3 * rounds);
+}
+
+/** True once every player has used all their darts. */
+export function darts121Gone() {
+    return game.game121.dartsThrown >= game.game121.dartsPerLeg * Math.max(1, game.players.length);
+}

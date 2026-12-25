@@ -5,10 +5,11 @@ import { recordPracticeTurn } from './botblake-engine.js';
    Checkout chart, calculator mode, score history
    ============================================ */
 
-import { game, saveGameState, saveActiveGame, undoWithCooldown, redoWithCooldown } from './state.js';
+import { game, saveGameState, saveActiveGame, undoWithCooldown, redoWithCooldown, darts121Left, darts121Gone } from './state.js';
 import { updateUndoRedoButtons, updatePlayerHeaders, updateRoundBadge, showWinner, show121MatchSummary } from './ui.js';
 import { handle121LegEnd, record121Round } from './game121.js';
 import { currentThrower, advanceRotation } from './teams.js';
+import { playX01Darts } from './omni/omni-x01.js';
 import { recordTurn, tournamentScoringLocked, requireActualDarts, clearActualDarts } from './scoring-records.js';
 
 function activeThrowerName() {
@@ -113,6 +114,70 @@ let expressionStr = '';
 // and the app computes the turn score (157 - 32 = 125) on ENTER. Entering
 // digits without tapping the score works exactly like before.
 let remainingMode = false;
+
+// --- Omni darts for this turn: [{ n, m }] ---
+// They fill the same expression a player would type, so preview, ENTER,
+// history and undo are shared. Hand edits always win over detected darts.
+let omniDarts = [];
+
+function omniRules() {
+    const player = game.players[game.currentPlayer];
+    const type = game.chicago ? game.chicago.currentGameType : game.type;
+    const mode = isCountUpGame() ? 'countup' : isGotchaGame() ? 'gotcha' : isSharkTankGame() ? 'sharktank' : 'x01';
+    return {
+        mode,
+        score: player.score,
+        target: game.gotcha?.target || 301,
+        doubleOut: game.finishType === 'double-out' || game.finishType === 'double-in-out',
+        needsDoubleIn: mode === 'x01' && !game.game121 && game.finishType === 'double-in-out' && player.score === Number(type)
+    };
+}
+
+function omniTurn() {
+    if (!omniDarts.length) return null;
+    const turn = playX01Darts(omniDarts, omniRules());
+    return turn.values.join('+') === expressionStr ? turn : null; // null = edited by hand
+}
+
+export function omniX01Count() {
+    if (omniTurn()) return omniDarts.length;
+    return expressionStr ? expressionStr.split('+').filter(Boolean).length : 0;
+}
+
+/** Returns 'finish' for a checkout, 'over' once the turn is dead, or a refusal. */
+export function omniX01Dart(dart) {
+    if (tournamentScoringLocked()) return 'refused';
+    if (remainingMode) return 'refused';
+    const turn = omniTurn();
+    if (turn?.over) return 'over';
+    if (expressionStr && !turn) {
+        // The player has corrected this turn: just keep adding up.
+        omniDarts = [];
+        expressionStr = expressionStr.replace(/[+*]+$/, '') + '+' + dart.n * dart.m;
+        updateInputDisplay();
+        return 'added';
+    }
+    omniDarts.push({ n: dart.n, m: dart.m });
+    const next = playX01Darts(omniDarts, omniRules());
+    expressionStr = next.values.join('+');
+    updateInputDisplay();
+    return next.won ? 'finish' : next.over ? 'bust' : 'added';
+}
+
+export function omniX01Commit() {
+    const turn = omniTurn();
+    if (turn?.bust) { clearInput(); x01Bust(); return; }
+    if (turn && omniDarts.every(d => !d.n)) { clearInput(); x01Miss(); return; }
+    submitScore();
+}
+
+function undoOmniDart() {
+    if (!omniTurn()) return false;
+    omniDarts.pop();
+    expressionStr = omniDarts.length ? playX01Darts(omniDarts, omniRules()).values.join('+') : '';
+    updateInputDisplay();
+    return true;
+}
 
 function setRemainingMode(on) {
     if (isAdditiveScoreGame()) return;
@@ -249,7 +314,7 @@ function updateLivePreview() {
         projected = player.score + typed;
     } else {
         projected = player.score - typed;
-        bust = projected < 0;
+        bust = projected < 0 || !!omniTurn()?.bust;
     }
 
     scoreEl.textContent = bust ? 'BUST' : projected;
@@ -269,7 +334,7 @@ function updateLivePreview() {
 }
 
 function updateInputDisplay(persist = true) {
-    game.x01Input = { expressionStr, remainingMode };
+    game.x01Input = { expressionStr, remainingMode, ...(omniDarts.length ? { omniDarts } : {}) };
     game.currentInput = expressionStr;
     if (persist && game.players.length) saveActiveGame();
     const display = document.getElementById('inputDisplay');
@@ -339,6 +404,7 @@ function clearInput() {
     clearActualDarts();
     game.currentInput = '';
     expressionStr = '';
+    omniDarts = [];
     remainingMode = false;
     const display = document.getElementById('inputDisplay');
     display.textContent = '0';
@@ -356,6 +422,7 @@ function resetX01Input() {
     clearActualDarts();
     game.currentInput = '';
     expressionStr = '';
+    omniDarts = [];
     remainingMode = false;
     const display = document.getElementById('inputDisplay');
     if (display) {
@@ -379,6 +446,7 @@ function x01Bust() {
     const actualDarts = requireActualDarts();
     if (actualDarts === null) return;
     lockTurnCommit();
+    document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();
     recordTurn({ points: 0, darts: actualDarts, bust: true });
     const thrower = activeThrowerName();
@@ -390,7 +458,7 @@ function x01Bust() {
     // 121 mode: a busted turn still consumes 3 darts from the player's allotment.
     if (game.game121) {
         game.game121.dartsThrown += 3;
-        if (game.game121.dartsThrown >= game.game121.dartsPerLeg) {
+        if (darts121Gone()) {
             handle121LegEnd(false);
             return;
         }
@@ -596,6 +664,7 @@ function submitScore(opts = {}) {
         }
     }
     expressionStr = '';
+    omniDarts = [];
     remainingMode = false;
     game.x01Input = null;
     // Drop the live preview immediately — paths that end the leg return
@@ -611,6 +680,7 @@ function submitScore(opts = {}) {
         return;
     }
 
+    document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();
 
     const thrower = activeThrowerName();
@@ -652,7 +722,7 @@ function submitScore(opts = {}) {
         // 121: a bust still consumes 3 darts from the player's allotment.
         if (game.game121) {
             game.game121.dartsThrown += 3;
-            if (game.game121.dartsThrown >= game.game121.dartsPerLeg) {
+            if (darts121Gone()) {
                 handle121LegEnd(false);
                 return;
             }
@@ -697,7 +767,7 @@ function submitScore(opts = {}) {
     celebrateTurn(score, { numeric: true, dartCount: actualDarts ?? 3, miss: opts.miss });
 
     // 121 game: check if darts ran out
-    if (game.game121 && game.game121.dartsThrown >= game.game121.dartsPerLeg) {
+    if (game.game121 && darts121Gone()) {
         handle121LegEnd(false);
         return;
     }
@@ -884,6 +954,7 @@ function updateCheckoutSuggestion() {
 
 function updateX01Display() {
     expressionStr = game.x01Input?.expressionStr || '';
+    omniDarts = (game.x01Input?.omniDarts || []).slice();
     remainingMode = game.x01Input?.remainingMode || false;
     const numPlayers = game.players.length;
     const displayScore = index => isSharkTankGame()
@@ -925,7 +996,7 @@ function updateX01Display() {
         finishIndicator.textContent = `ROUND ${game.sharkTank.round} — ${6 - bites} BITES LEFT — BULLS SCORE 0`;
         finishIndicator.style.color = bites >= 4 ? 'var(--color-danger)' : 'var(--color-primary-light)';
     } else if (game.game121) {
-        const dartsLeft = game.game121.dartsPerLeg - game.game121.dartsThrown;
+        const dartsLeft = darts121Left();
         finishIndicator.textContent = `${dartsLeft} dart${dartsLeft !== 1 ? 's' : ''} left | Start: ${game.game121.startingScore}`;
         finishIndicator.style.color = dartsLeft <= 3 ? 'var(--color-undo)' : 'var(--color-primary-light)';
     } else if (finishType === 'double-in-out' && currentPlayer.history.length === 0) {
@@ -996,6 +1067,7 @@ function initX01Controls() {
             if (isAdditiveScoreGame()) return;
             if (idx !== game.currentPlayer) return;
             e.preventDefault();
+            if (omniTurn()) return; // detected darts are what was thrown, not what is left
             if (expressionStr.length > 0) {
                 remainingMode = true;
                 submitScore();
@@ -1007,6 +1079,7 @@ function initX01Controls() {
 
     // Undo/Redo (Undo also acts as Back — clears input first, then undoes last action)
     onEl('undoBtnX01', 'click', () => {
+        if (undoOmniDart()) return;
         if (expressionStr.length > 0) {
             clearInput();
         } else {

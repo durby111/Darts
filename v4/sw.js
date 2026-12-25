@@ -1,6 +1,17 @@
 // Offline copy of this version only. It never touches V1, V2 or V3's caches.
-const CACHE = 'blakeout-next-20261221';
+const CACHE = 'blakeout-next-20261224-omni';
 const ASSETS = [
+    './js/omni/omni-access.js',
+    './js/omni/omni-board.js',
+    './js/omni/omni-boards.js',
+    './js/omni/omni-find.js',
+    './js/omni/omni-minnesota.js',
+    './js/omni/omni-protocol.js',
+    './js/omni/omni-sounds.js',
+    './js/omni/omni-visits.js',
+    './js/omni/omni-x01.js',
+    './js/omni/socket.io.esm.min.js',
+    './css/omni.css',
     './',
     './assets/archivo.woff2',
     './assets/icon-192.png',

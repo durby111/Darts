@@ -3,7 +3,7 @@
    Modals, SVG marks, display helpers
    ============================================ */
 
-import { game, recordingSession, canUndo, canRedo } from './state.js';
+import { game, recordingSession, canUndo, canRedo, darts121Left } from './state.js';
 import { currentThrower } from './teams.js';
 
 // --- Cricket marks ---
@@ -289,7 +289,7 @@ export function updateRoundBadge() {
     if (game.chicago) {
         badge.textContent = `Leg ${game.chicago.currentLeg}`;
     } else if (game.game121) {
-        const dartsLeft = game.game121.dartsPerLeg - game.game121.dartsThrown;
+        const dartsLeft = darts121Left();
         badge.textContent = `Leg ${game.game121.currentLeg}, ${dartsLeft} darts`;
     } else if (game.countUp) {
         badge.textContent = `Round ${Math.min(game.completedRounds + 1, game.countUp.totalRounds || 8)}`;

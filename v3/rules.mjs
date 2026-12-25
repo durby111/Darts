@@ -1,6 +1,6 @@
 
 import {activeBot,recordPracticeTurn} from './bot.mjs'
-import {games} from './games.mjs'
+import {games} from './games.mjs?v=20261224-omni'
 let game;
 export const use=g=>(game=g);
 export const def=id=>games.find(x=>x.id===id)
@@ -150,6 +150,11 @@ function pointsForBermudaNumber(target, kind, faceValue) {
     return 0;
 }
 const ROUND_BUCKETS = [180, 160, 140, 120, 100, 60];
+// 121: the dart limit is per player; dartsThrown counts everyone's darts this leg.
+const sides=()=>Math.max(1,game.players.length)
+export const darts121Left=()=>Math.max(0,game.game121.dartsPerLeg-3*Math.floor(game.game121.dartsThrown/3/sides()))
+const darts121PerPlayer=()=>3*Math.ceil(game.game121.dartsThrown/3/sides())
+const darts121Gone=()=>game.game121.dartsThrown>=game.game121.dartsPerLeg*sides()
 export function record121Round(score) {
     const g121 = game.game121;
     if (!g121) return;
@@ -173,7 +178,7 @@ export function handle121LegEnd(won, checkoutScore = 0) {
         winner: won ? playerIndex : -1,
         checkout: checkoutScore,
         startingScore: g121.startingScore,
-        dartsUsed: g121.dartsThrown
+        dartsUsed: darts121PerPlayer()
     });
     g121.highestStart = Math.max(g121.highestStart || g121.startingScore, g121.startingScore);
     if (won) {
@@ -1377,7 +1382,7 @@ function numeric(score,bust,miss){
  if(g.game121){
   g.game121.dartsThrown+=3
   if(!bust)record121Round(score)
-  if(!p.score||g.game121.dartsThrown>=g.game121.dartsPerLeg)return handle121LegEnd(!p.score,p.score?0:score)
+  if(!p.score||darts121Gone())return handle121LegEnd(!p.score,p.score?0:score)
  }
  if(!p.score)return showWinner(p.name)
  if(g.teamMode)advanceRotation(i)
@@ -1405,7 +1410,7 @@ function submit({score=0,bust=false,miss=false}={}){
  const text=numericMode?(g.stat?.bust?'Bust':miss?'Miss':String(score)):d.map(x=>x.label||(x.target==='MISS'||x.miss?'Miss':`${x.multiplier}×${x.target}`)).join(' · ')||'Miss'
  const last=p.history.at(-1)
  g.log.push({leg,side:i,name,team:p.name,mode:g.type,text,darts:3,points:numericMode?score:p.score-before,score:p.score,...g.stat,note:last?.bombed?'Reset '+last.bombed.join(', '):last?.overshoot?'Over by '+last.overshoot:last?.halved?'Halved':last?.bites?'Bites +'+last.bites:''})
- g.input='';g.remaining=false;g.count=3;g.mult=1
+ g.input='';g.remaining=false;g.count=3;g.mult=1;delete g.omniDarts
  if(g.result&&(g.chicago||g.cfg.best>1||g.cfg.sets>1)){
  const w=g.players.findIndex(p=>p.name===g.result.name)
  if(w<0)return
