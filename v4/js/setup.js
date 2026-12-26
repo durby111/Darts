@@ -1,3 +1,4 @@
+import { mode121 } from './game121-modes.mjs';
 import { LOCAL_TOURNAMENT } from './build-context.js';
 /* ============================================
    Setup Screen Logic
@@ -375,7 +376,21 @@ export function setGameStartCallback(callback) {
     onGameStart = callback;
 }
 
+function sync121Format() {
+    const mode = mode121(document.getElementById('game121Mode').value);
+    const solo = document.getElementById('game121SoloMode');
+    const penalty = document.getElementById('legLossPenalty121');
+    solo.disabled = mode !== 'vs';
+    penalty.disabled = mode === 'highscore';
+    document.getElementById('game121ModeHint').textContent = mode === 'split'
+        ? 'Separate targets: winner +5, other players lose the selected penalty (floor 121).'
+        : mode === 'highscore' ? 'Separate targets: winner +7, losers −4 (minimum 2).'
+        : 'VS: shared next-leg starting score.';
+}
 export function initSetupControls() {
+    document.getElementById('game121Mode').addEventListener('change', sync121Format);
+    document.addEventListener('blakeout121ConfigRestored', sync121Format);
+    sync121Format();
     initThemePickerUI();
     initGamePicker(quickStartLastGame);
     initPlayerOrderControls();
@@ -438,7 +453,7 @@ export function initSetupControls() {
         document.getElementById('bermudaOptions').classList.toggle('hidden', !isBermuda);
         document.getElementById('golfOptions').classList.toggle('hidden', !isGolf);
         document.getElementById('shanghaiOptions')?.classList.toggle('hidden', !isShanghai);
-        document.getElementById('finishTypeOptions').classList.toggle('hidden', !isX01 && !isChicago && !is121);
+        document.getElementById('finishTypeOptions').classList.toggle('hidden', !isX01 && !is121);
         document.getElementById('teamCricketOptions')?.classList.toggle('hidden', !isTeamCricket);
 
         // Cut-Throat always sends points to open opponents and requires at
@@ -845,8 +860,10 @@ function beginMatch(playerSeeds, teams, tournament = null, scoringRecords = null
         game121: is121 ? (() => {
             const rawLegs = document.getElementById('totalLegs121').value;
             const totalLegs = rawLegs === 'infinite' ? 'infinite' : parseInt(rawLegs);
-            const solo = document.getElementById('game121SoloMode').checked;
+            const mode = mode121(document.getElementById('game121Mode').value);
+            const solo = mode === 'vs' && document.getElementById('game121SoloMode').checked;
             return {
+                mode,
                 currentLeg: 1,
                 totalLegs,
                 dartsPerLeg: parseInt(document.getElementById('dartsPerLeg').value),

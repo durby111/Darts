@@ -1,3 +1,4 @@
+import { mode121, start121For, apply121Outcome } from './game121-modes.mjs';
 
 import {activeBot,recordPracticeTurn} from './bot.mjs'
 import {games} from './games.mjs?v=20261224-omni'
@@ -174,20 +175,16 @@ export function record121Round(score) {
 export function handle121LegEnd(won, checkoutScore = 0) {
     const g121 = game.game121;
     const playerIndex = game.currentPlayer;
+    const starts = game.players.map((_, i) => start121For(g121, i));
     g121.legResults.push({
         winner: won ? playerIndex : -1,
         checkout: checkoutScore,
-        startingScore: g121.startingScore,
-        dartsUsed: darts121PerPlayer()
+        startingScore: starts[playerIndex],
+        dartsUsed: darts121PerPlayer(),
+        ...(mode121(g121) !== 'vs' ? { startingScores: starts } : {})
     });
-    g121.highestStart = Math.max(g121.highestStart || g121.startingScore, g121.startingScore);
-    if (won) {
-        g121.legsWon[playerIndex]++;
-        g121.startingScore += 5;
-    } else if (!g121.soloMode) {
-        const penalty = g121.legLossPenalty || 1;
-        g121.startingScore = Math.max(121, g121.startingScore - penalty);
-    }
+    if (won) g121.legsWon[playerIndex]++;
+    const nextStarts = apply121Outcome(g121, game.players.length, won ? playerIndex : -1);
     const totalLegs = g121.totalLegs;
     const isInfinite = totalLegs === 'infinite' || totalLegs === Infinity;
     if (!isInfinite && g121.currentLeg >= totalLegs) {
@@ -196,8 +193,8 @@ export function handle121LegEnd(won, checkoutScore = 0) {
     }
     g121.currentLeg++;
     g121.dartsThrown = 0;
-    game.players.forEach(p => {
-        p.score = g121.startingScore;
+    game.players.forEach((p,i) => {
+        p.score = nextStarts[i];
         p.history = [];
     });
 game.completedRounds=0;
@@ -1324,7 +1321,7 @@ function start(cfg,prev){
  const root=use({type,cfg,teams:teams?structuredClone(prev?.teams||teams):null,teamMode:!!teams,players:sides.map(({name,bot})=>({name,bot,score:0,throws:0,history:[],totalMarks:0})),cricketPoints:cfg.points||cfg.cut||type==='cutthroat',minnesotaCutthroat:cfg.cut,finishType:type==='121'?'double-out':cfg.finish,currentPlayer:0,pendingDarts:[],completedRounds:0,leg:1,legs:[...zeros],sets:[...zeros],event:cfg.event,log:[],input:'',count:3,mult:1})
  if(prev)Object.assign(root,{leg:prev.leg+1,legs:prev.result.newSet?[...zeros]:prev.legs,sets:prev.sets,log:prev.log,currentPlayer:prev.leg%sides.length,chicago:prev.chicago})
  if(type==='chicago'){root.chicago||={picker:0,left:['cricket','301','501']};root.currentPlayer=0;return root}
- if(type==='121')root.game121={currentLeg:1,totalLegs:cfg.length,dartsPerLeg:cfg.darts,dartsThrown:0,startingScore:121,highestStart:121,legLossPenalty:cfg.penalty,soloMode:cfg.coop,legResults:[],legsWon:zeros,roundsByPlayer:{}}
+ if(type==='121')root.game121={mode:mode121(cfg.game121Mode),currentLeg:1,totalLegs:cfg.length,dartsPerLeg:cfg.darts,dartsThrown:0,startingScore:121,highestStart:121,legLossPenalty:cfg.penalty,soloMode:mode121(cfg.game121Mode)==='vs'&&cfg.coop,legResults:[],legsWon:zeros,roundsByPlayer:{}}
  if(type==='countup')root.countUp={totalRounds:8}
  if(type==='gotcha')root.gotcha={target:301}
  if(type==='sharktank')root.sharkTank={round:1,bites:zeros,eliminated:zeros.map(()=>false),roundScores:zeros.map(()=>null)}
@@ -1335,12 +1332,18 @@ function start(cfg,prev){
  begin(type)
  return root
 }
-function begin(type,starter=0){
+const CHICAGO_FINISH = {'301':'double-in-out','501':'double-out'}
+export function chicagoFinish(type,value){return ['open','double-in-out','double-out'].includes(value)?value:CHICAGO_FINISH[type]}
+function begin(type,starter=0,finish){
  if(game.chicago){
  if(game.type!=='chicago'||!game.chicago.left.includes(type))return
  game.chicago.left=game.chicago.left.filter(k=>k!==type)
  game.chicago.starter=Number.isInteger(starter)&&starter>=0&&starter<game.players.length?starter:0
  game.currentPlayer=game.chicago.starter
+ if(type in CHICAGO_FINISH){
+  game.chicago.finishByGame||={}
+  game.finishType=game.chicago.finishByGame[type]=chicagoFinish(type,finish??game.chicago.finishByGame[type])
+ }
  }
  game.type=type
  if(engine()==='cricket'){

@@ -1,6 +1,7 @@
 /* Omni -> BlakeOut V3, every game. Darts go in through each game's own input. */
 import { io } from './socket.io.esm.min.js';
 import { createVisits } from './omni-visits.js';
+import { corkActive, handleCorkMessage, setCorkConnection } from './omni-cork.js';
 import { createSounds, SOUND_STYLES } from './omni-sounds.js';
 import { accessMessage, createAccess } from './omni-access.js';
 import { MAX_NAME, hostProblem, readBoards, removeBoard, saveBoard } from './omni-boards.js';
@@ -542,7 +543,7 @@ function disconnect() {
 
 // Detection follows the game: on while one is in play, off otherwise.
 function syncDetection() {
-    const wanted = !!socket?.connected && !paused && gameLive();
+    const wanted = !!socket?.connected && !paused && (gameLive() || corkActive());
     if (wanted === detecting) return;
     if (wanted) {
         if (!send('StartGame', { saveAllImages: false })) return;
@@ -565,6 +566,13 @@ export function handleMessage(event) {
     const { deviceGuid, ...safe } = data;
     const type = data.responseType;
     let result;
+    const corkResult = handleCorkMessage(data, paused);
+    if (corkResult !== null) {
+        if (corkResult === 'cork-recorded') send('AllThrown');
+        log('event', { ...safe, blakeout: corkResult });
+        render();
+        return corkResult;
+    }
     if (type === 'throw') result = visits.onThrow(data);
     else if (type === 'playerchange') {
         result = visits.onPlayerChange();
@@ -614,6 +622,7 @@ function toast(message) {
 }
 
 function render() {
+    setCorkConnection(status === 'on' && detecting && !paused);
     document.querySelectorAll('.omni-chip').forEach(chip => {
         chip.dataset.state = status === 'on' && detecting ? 'live' : status;
         chip.textContent = 'Omni';
@@ -816,6 +825,7 @@ document.addEventListener('blakeoutTurnEntered', visits.onTurnCommitted);
 document.addEventListener('scorerRestored', visits.onRestored);
 document.addEventListener('blakeoutGameStarted', freshBoard);
 document.addEventListener('chicagoLegReady', freshBoard);
+document.addEventListener('blakeoutCorkState', () => { freshBoard(); syncDetection(); render(); });
 setInterval(() => { syncDetection(); renderChoices(); placeSettings(); }, 500);
 window.addEventListener('pagehide', disconnect);
 window.addEventListener('pageshow', e => { if (e.persisted && store.get(ON_KEY) === '1') connect(); });

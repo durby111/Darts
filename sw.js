@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blakeout-v84-omni-bed-20261225';
+const CACHE_NAME = 'blakeout-v84-cork-121-20261225';
 const APP_SCOPE_PATH = new URL('./', self.location.href).pathname;
 const IS_DEV_SCOPE = APP_SCOPE_PATH.endsWith('/dev/');
 const NESTED_DEV_PATH = new URL('./dev/', self.location.href).pathname;
@@ -76,6 +76,7 @@ const ASSETS = [
     "./js/firebase-config.js",
     "./js/firebase.js",
     "./js/game121.js",
+    "./js/game121-modes.mjs",
     "./js/golf.js",
     "./js/hammer.js",
     "./js/picker.js",
@@ -102,6 +103,7 @@ const ASSETS = [
     "./js/omni/omni-find.js",
     "./js/omni/omni-minnesota.js",
     "./js/omni/omni-cricket-sound.js",
+    "./js/omni/omni-cork.js",
     "./js/omni/omni-protocol.js",
     "./js/omni/omni-sounds.js",
     "./js/omni/omni-visits.js",

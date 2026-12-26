@@ -156,8 +156,8 @@ export const games=[
  },
  {
   "id": "121",
-  "label": "121",
-  "sub": "Limited darts",
+  "label": "121 VS",
+  "sub": "VS / Split / HighScore",
   "engine": "special",
   "category": "x01",
   "rules": "Check out from 121 (double out) within your dart allotment. Every player gets the full number of darts: 12 darts is 4 rounds each. Win the leg and your next start goes up; run out of darts and it drops by the penalty. Most legs won takes the match."

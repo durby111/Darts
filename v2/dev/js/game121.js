@@ -1,3 +1,4 @@
+import { mode121, label121, start121For, highest121For, apply121Outcome } from './game121-modes.mjs';
 import { celebrateTurn, celebrateWinner } from './score-celebrations.mjs';
 /* ============================================
    121 Game Mode
@@ -51,23 +52,16 @@ export function handle121LegEnd(won, checkoutScore = 0) {
     const g121 = game.game121;
     const playerIndex = game.currentPlayer;
 
+    const starts = game.players.map((_, i) => start121For(g121, i));
     g121.legResults.push({
         winner: won ? playerIndex : -1,
         checkout: checkoutScore,
-        startingScore: g121.startingScore,
-        dartsUsed: darts121PerPlayer()
+        startingScore: starts[playerIndex],
+        dartsUsed: darts121PerPlayer(),
+        ...(mode121(g121) !== 'vs' ? { startingScores: starts } : {})
     });
-
-    g121.highestStart = Math.max(g121.highestStart || g121.startingScore, g121.startingScore);
-
-    if (won) {
-        g121.legsWon[playerIndex]++;
-        g121.startingScore += 5;
-    } else if (!g121.soloMode) {
-        const penalty = g121.legLossPenalty || 1;
-        g121.startingScore = Math.max(121, g121.startingScore - penalty);
-    }
-    // soloMode loss: startingScore unchanged.
+    if (won) g121.legsWon[playerIndex]++;
+    const nextStarts = apply121Outcome(g121, game.players.length, won ? playerIndex : -1);
 
     const totalLegs = g121.totalLegs;
     const isInfinite = totalLegs === 'infinite' || totalLegs === Infinity;
@@ -79,30 +73,15 @@ export function handle121LegEnd(won, checkoutScore = 0) {
     if (won) celebrateTurn(checkoutScore, { checkout: true, numeric: true });
     g121.currentLeg++;
     g121.dartsThrown = 0;
-    game.players.forEach(p => {
-        p.score = g121.startingScore;
+    game.players.forEach((p, i) => {
+        p.score = nextStarts[i];
         p.history = [];
     });
+    game.currentInput = '';
+    game.x01Input = null;
+    game.completedRounds = 0;
+    document.dispatchEvent(new CustomEvent('game121LegReady'));
 
-    const indicator = document.getElementById('finishIndicator');
-    if (won) {
-        indicator.textContent = `LEG WON! Next: ${g121.startingScore}`;
-        indicator.style.color = 'var(--color-pending)';
-    } else if (g121.soloMode) {
-        indicator.textContent = `Leg done. Next: ${g121.startingScore} (solo — no penalty)`;
-        indicator.style.color = 'var(--color-undo)';
-    } else {
-        indicator.textContent = `Leg lost. Next: ${g121.startingScore}`;
-        indicator.style.color = 'var(--color-undo)';
-    }
-
-    setTimeout(() => {
-        game.currentInput = '';
-        const inp = document.getElementById('inputDisplay');
-        if (inp) inp.textContent = '0';
-        game.completedRounds = 0;
-        document.dispatchEvent(new CustomEvent('game121LegReady'));
-    }, 2000);
 }
 
 // --- Match summary + leaderboard ---
@@ -137,6 +116,7 @@ function renderSummaryHtml() {
         `<td class="num">${g121.legsWon[i] || 0}</td>`
     ).join('');
 
+    const highRow = mode121(g121) !== 'vs' ? '<tr><td>Highest start</td>' + game.players.map((_,i)=>'<td class="num">'+highest121For(g121,i)+'</td>').join('') + '</tr>' : '';
     const bucketRows = ROUND_BUCKETS.map(bucket => {
         const cells = game.players.map((p, i) => {
             const counts = (g121.roundsByPlayer || {})[i] || {};
@@ -151,7 +131,7 @@ function renderSummaryHtml() {
 
     const teamTotalLegs = (g121.legsWon || []).reduce((s, n) => s + (n || 0), 0);
     const highestStart = g121.highestStart || g121.startingScore;
-    const mode = g121.soloMode ? 'Solo / co-op' : 'Standard';
+    const mode = g121.soloMode ? '121 VS · Solo / co-op' : label121(g121);
 
     return `
         <div class="summary-section-label">Match (${mode})</div>
@@ -159,6 +139,7 @@ function renderSummaryHtml() {
             <thead><tr><th>Stat</th>${playerHeaderCells}</tr></thead>
             <tbody>
                 <tr><td>Legs won</td>${legsWonCells}</tr>
+                ${highRow}
                 ${bucketRows}
             </tbody>
         </table>
@@ -224,9 +205,8 @@ function updateLeaderboard() {
     const g121 = game.game121;
     const rows = loadLeaderboard();
     const byKey = new Map(rows.map(r => [r.key, r]));
-    const matchHigh = g121.highestStart || g121.startingScore;
-
     game.players.forEach((p, i) => {
+        const matchHigh = highest121For(g121, i);
         const key = (p.rosterEmail || ('name:' + (p.name || '').trim().toLowerCase())) || '';
         if (!key) return;
         const existing = byKey.get(key);

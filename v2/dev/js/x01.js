@@ -1,3 +1,4 @@
+import { label121, start121For } from './game121-modes.mjs';
 import { celebrateTurn } from './score-celebrations.mjs';
 import { activeBot, recordPracticeTurn } from './botblake-engine.js';
 /* ============================================
@@ -277,7 +278,10 @@ function updateLivePreview() {
     // leave a projected number sitting in the header.
     SCORE_EL_IDS.forEach((id, index) => {
         const el = document.getElementById(id);
-        if (el) el.classList.remove('score-preview', 'score-preview-bust');
+        if (el) {
+            el.classList.remove('score-preview', 'score-preview-bust');
+            if (game.game121 && game.players[index]) el.textContent = game.players[index].score;
+        }
         const deltaEl = document.getElementById(DELTA_EL_IDS[index]);
         if (deltaEl) {
             deltaEl.textContent = '';
@@ -437,6 +441,13 @@ function resetX01Input() {
     updateLivePreview();
 }
 
+function finish121Leg(won, score = 0) {
+    // Clear the completed visit before changing either side's start.
+    clearInput();
+    handle121LegEnd(won, score);
+    saveActiveGame();
+    updateUndoRedoButtons();
+}
 function x01Miss() {
     submitScore({ miss: true });
 }
@@ -461,7 +472,7 @@ function x01Bust() {
     if (game.game121) {
         game.game121.dartsThrown += 3;
         if (darts121Gone()) {
-            handle121LegEnd(false);
+            finish121Leg(false);
             return;
         }
     }
@@ -727,7 +738,7 @@ function submitScore(opts = {}) {
         if (game.game121) {
             game.game121.dartsThrown += 3;
             if (darts121Gone()) {
-                handle121LegEnd(false);
+                finish121Leg(false);
                 return;
             }
         }
@@ -760,7 +771,7 @@ function submitScore(opts = {}) {
     // Win check
     if (player.score === 0) {
         if (game.game121) {
-            handle121LegEnd(true, score);
+            finish121Leg(true, score);
             return;
         }
         saveActiveGame();
@@ -772,7 +783,7 @@ function submitScore(opts = {}) {
 
     // 121 game: check if darts ran out
     if (game.game121 && darts121Gone()) {
-        handle121LegEnd(false);
+        finish121Leg(false);
         return;
     }
 
@@ -1035,7 +1046,7 @@ function updateX01Display() {
         finishIndicator.style.color = bites >= 4 ? 'var(--color-danger)' : 'var(--color-primary-light)';
     } else if (game.game121) {
         const dartsLeft = darts121Left();
-        finishIndicator.textContent = `${dartsLeft} dart${dartsLeft !== 1 ? 's' : ''} left | Start: ${game.game121.startingScore}`;
+        finishIndicator.textContent = `${label121(game.game121)} · ${dartsLeft} dart${dartsLeft !== 1 ? 's' : ''} left | Start: ${start121For(game.game121, game.currentPlayer)}`;
         finishIndicator.style.color = dartsLeft <= 3 ? 'var(--color-undo)' : 'var(--color-primary-light)';
     } else if (finishType === 'double-in-out' && currentPlayer.history.length === 0) {
         finishIndicator.textContent = 'DOUBLE IN REQUIRED';

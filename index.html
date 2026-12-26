@@ -264,7 +264,7 @@
                     <option value="hammer">Hammer Cricket</option>
                     <option value="teamhammer">Team Hammer</option>
                     <option value="chicago">Chicago (Best of 3)</option>
-                    <option value="121">121 Game</option>
+                    <option value="121">121 VS</option>
                     <option value="baseball">Baseball</option>
                     <option value="bermuda">Bermuda Triangle</option>
                     <option value="golf">Golf</option>
@@ -283,6 +283,9 @@
                 <div class="setup-section-label">Game Options</div>
 
             <div class="form-group hidden" id="game121Options">
+                <label for="game121Mode">121 format</label>
+                <select id="game121Mode"><option value="vs" selected>121 VS</option><option value="split">121 Split</option><option value="highscore">121 HighScore</option></select>
+                <p id="game121ModeHint" class="form-hint">VS: shared next-leg starting score.</p>
                 <label>Darts Per Player, Each Leg</label>
                 <select id="dartsPerLeg">
                     <option value="9">9 Darts</option>
@@ -307,7 +310,7 @@
                     <option value="3">-3 points</option>
                     <option value="5">-5 points</option>
                 </select>
-                <div class="form-hint">Points subtracted from the next leg's starting score when you lose a leg. Floor is always 121.</div>
+                <div class="form-hint">Points subtracted from the next leg's starting score when you lose a leg. VS and Split have a 121 floor. HighScore uses +7 / −4.</div>
             </div>
 
             <!-- Baseball options -->
@@ -923,14 +926,16 @@
         <div class="modal-content" style="max-width:400px;">
             <h2 id="chicagoGameTitle">Choose Game</h2>
             <p id="chicagoPlayerPicking" style="color:var(--color-text-muted);margin-bottom:var(--space-xl);"></p>
+            <button type="button" id="chicagoCorkBtn" class="btn btn--lg btn--block blake-cork-button">🎯 Cork for starter</button>
+            <p id="chicagoCorkResult" role="status"></p>
             <div id="chicagoStarterField" hidden style="margin-bottom:var(--space-lg);">
                 <label for="chicagoStarter">Who throws first?</label>
                 <select id="chicagoStarter" style="width:100%;min-height:44px;"></select>
             </div>
             <div style="display:flex;flex-direction:column;gap:var(--space-lg);">
                 <button class="btn btn--lg btn--primary btn--block" id="chicagoCricketBtn" data-chicago="cricket">Cricket</button>
-                <button class="btn btn--lg btn--primary btn--block" id="chicago301Btn" data-chicago="301">301</button>
-                <button class="btn btn--lg btn--primary btn--block" id="chicago501Btn" data-chicago="501">501</button>
+                <div class="chicago-game-option" id="chicagoGame301"><button class="btn btn--lg btn--primary btn--block" id="chicago301Btn" data-chicago="301">301</button><label for="chicagoFinish301">301 rules<select id="chicagoFinish301"><option value="double-in-out">Double in / out</option><option value="double-out">Double out</option><option value="open">Open out</option></select></label></div>
+                <div class="chicago-game-option" id="chicagoGame501"><button class="btn btn--lg btn--primary btn--block" id="chicago501Btn" data-chicago="501">501</button><label for="chicagoFinish501">501 rules<select id="chicagoFinish501"><option value="double-in-out">Double in / out</option><option value="double-out">Double out</option><option value="open">Open out</option></select></label></div>
             </div>
         </div>
     </div>

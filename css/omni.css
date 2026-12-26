@@ -139,3 +139,62 @@ body:has(#omniChoices:not([hidden])) #omniToast { bottom: auto; top: 30vh; }
 #gameScreen .center-logo > .blake-account-chip { order:4; box-sizing:border-box; max-width:min(124px,calc(100% - 50px)); min-width:0; min-height:30px; padding-inline:4px; gap:3px; }
 #setupScreen .setup-header-text > .blake-account-chip { margin-top:4px; max-width:100%; }
 @media(max-width:600px) { #gameScreen .center-logo > .blake-account-chip { max-width:calc(100% - 42px); font-size:10px; min-height:28px; padding-inline:3px; gap:2px; } #gameScreen .center-logo > .blake-account-chip svg {width:12px;height:12px;} }
+
+/* Cork-off: readable from the throw line without changing the live score layout. */
+.blake-cork-button { min-height: 48px; margin-block: 3px; }
+#chicagoCorkResult:empty { display: none; }
+#corkDialog {
+    box-sizing: border-box; width: min(94vw, 900px); max-width: 900px;
+    max-height: 94dvh; overflow: auto; margin: auto; padding: clamp(12px, 2.4vw, 28px);
+    background: #151c20; color: #f7faf9; border: 1px solid #64736e; border-radius: 16px;
+    box-shadow: 0 20px 80px #000a; font-family: system-ui,sans-serif; line-height: 1.3;
+}
+#corkDialog::backdrop { background:#000c; }
+#corkDialog [hidden] { display:none!important; }
+#corkDialog header { display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px; }
+#corkDialog header small { font-size:.76rem;letter-spacing:.12em;color:#cde76d;font-weight:800; }
+#corkDialog h2 { margin:0;font-size:clamp(1.9rem,5vw,3.1rem);font-weight:900;line-height:1; }
+#corkDialog h3 { margin:8px 0;font-size:clamp(1.35rem,3.4vw,2.5rem);font-weight:900;color:#e8f89e;overflow-wrap:anywhere; }
+#corkDialog p { margin:4px 0;color:#c8d4d1;font-size:clamp(.9rem,1.9vw,1.05rem); }
+#corkDialog button {
+    box-sizing:border-box; min-height:44px; border:1px solid #73857e;
+    background:#273431; color:#fff; border-radius:7px; padding:8px 12px;
+    font:700 1rem/1.15 system-ui,sans-serif;
+}
+#corkDialog button:disabled { opacity:.45; }
+#corkDialog button.cork-primary { background:#cde76d;color:#18200a;border-color:#cde76d; }
+#corkDialog .cork-layout { display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:18px;margin-top:10px; }
+#corkDialog .cork-board-wrap { min-width:0;display:grid;justify-items:center; }
+#corkBoard { display:block;width:min(100%,450px);height:auto;max-height:46dvh; }
+#corkBoard.armed { cursor:crosshair;touch-action:manipulation; }
+#corkDialog .cork-manual { text-align:center;font-size:.78rem; }
+#corkList { display:grid;gap:7px;min-width:0; }
+#corkDialog .cork-row { display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 7px;border:1px solid #4c5a55;border-radius:8px;background:#1d2827; }
+#corkDialog .cork-row.active,#corkDialog .cork-row.leader { border:2px solid #cde76d;padding:9px 6px;background:#293327; }
+#corkDialog .cork-badge { display:grid;place-items:center;width:29px;height:29px;border-radius:50%;color:#111;font-size:1.05rem; }
+#corkDialog .cork-row strong { display:block;overflow-wrap:anywhere;font-size:clamp(1rem,2.6vw,1.55rem); }
+#corkDialog .cork-row small { display:block;font-size:.72rem;color:#c8d4d1; }
+#corkDialog .cork-distance { white-space:nowrap;font-weight:900;font-size:clamp(1.2rem,3.4vw,2.25rem);font-variant-numeric:tabular-nums; }
+#corkDialog .cork-status { display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0; color:#c8d4d1;font-size:.84rem; }
+#corkDialog .cork-status button { flex:none; }
+#corkDialog .cork-actions { display:flex;gap:9px; }
+#corkDialog .cork-actions button { flex:1;min-height:49px; }
+@media(max-width:700px) {
+    #corkDialog .cork-layout { grid-template-columns:minmax(0,1fr);gap:7px;margin-top:4px; }
+    #corkBoard { width:min(100%,380px);max-height:40dvh; }
+    #corkDialog .cork-row { padding:7px 8px; }
+    #corkDialog .cork-row.active,#corkDialog .cork-row.leader { padding:6px 7px; }
+}
+@media(max-width:430px) {
+    #corkDialog { max-height:96dvh;width:96vw;padding:10px; }
+    #corkBoard { max-height:36dvh; }
+    #corkDialog .cork-status { margin:5px 0; }
+    #corkDialog .cork-actions button { padding:5px;font-size:.91rem; }
+}
+
+/* Chicago rules belong to the particular numeric game, not to the series. */
+.chicago-game-option[hidden] { display:none!important; }
+.chicago-game-option { display:grid;grid-template-columns:minmax(76px, .7fr) minmax(0,1.3fr);gap:8px;align-items:end; }
+.chicago-game-option button { min-width:0;min-height:44px;width:100%; }
+.chicago-game-option label { display:grid;gap:3px;min-width:0;font-size:.85rem;text-align:left; }
+.chicago-game-option select { min-width:0;max-width:100%;width:100%;min-height:44px;font-size:clamp(.9rem,2vw,1rem); }

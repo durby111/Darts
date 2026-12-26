@@ -1,3 +1,4 @@
+import { openCork } from './omni/omni-cork.js';
 /* ============================================
    Chicago Mode
    Best of 3 legs, alternating game picker
@@ -8,11 +9,38 @@ import { showModal, hideModal, showWinner, updateUndoRedoButtons } from './ui.js
 import { resetX01Input } from './x01.js';
 import { beginScoringLeg } from './scoring-records.js';
 
+const CHICAGO_FINISH = { '301': 'double-in-out', '501': 'double-out' };
+const FINISH_OPTIONS = ['open', 'double-out', 'double-in-out'];
+function legFinish(mode, value) {
+    return FINISH_OPTIONS.includes(value) ? value : CHICAGO_FINISH[mode];
+}
 export function initChicagoControls() {
+    for (const mode of ['301', '501']) {
+        document.getElementById('chicagoFinish' + mode).addEventListener('change', event => {
+            if (!game.chicago || game.chicago.currentGameType) return;
+            game.chicago.finishByGame ||= {};
+            game.chicago.finishByGame[mode] = legFinish(mode, event.target.value);
+            saveActiveGame();
+        });
+    }
     // Chicago game selection buttons
     document.querySelectorAll('[data-chicago]').forEach(btn => {
         btn.addEventListener('click', () => {
             selectChicagoGame(btn.dataset.chicago);
+        });
+    });
+
+    document.getElementById('chicagoCorkBtn').addEventListener('click', () => {
+        if (!game.chicago || game.chicago.currentGameType) return;
+        const leg = game.chicago.currentLeg;
+        openCork(game.players, winner => {
+            if (!game.chicago || game.chicago.currentGameType || game.chicago.currentLeg !== leg) return;
+            game.chicago.cork = { leg, winner };
+            const field = document.getElementById('chicagoStarterField');
+            field.hidden = false;
+            document.getElementById('chicagoStarter').value = String(winner);
+            document.getElementById('chicagoCorkResult').textContent = game.players[winner].name + ' won the cork.';
+            saveActiveGame();
         });
     });
 
@@ -34,13 +62,19 @@ export function showChicagoGameSelection() {
     document.getElementById('chicagoPlayerPicking').textContent = `${playerName}'s pick`;
     const starter = document.getElementById('chicagoStarter');
     if (starter) {
-        document.getElementById('chicagoStarterField').hidden = game.chicago.currentLeg === 1;
+        const cork = game.chicago.cork?.leg === game.chicago.currentLeg ? game.chicago.cork.winner : null;
+        document.getElementById('chicagoStarterField').hidden = game.chicago.currentLeg === 1 && cork == null;
         starter.replaceChildren(...game.players.map((player, index) => new Option(player.name, index)));
+        if (cork != null) starter.value = String(cork);
+        document.getElementById('chicagoCorkResult').textContent = cork != null ? game.players[cork].name + ' won the cork.' : '';
     }
 
     document.getElementById('chicagoCricketBtn').style.display = remaining.includes('cricket') ? 'block' : 'none';
-    document.getElementById('chicago301Btn').style.display = remaining.includes('301') ? 'block' : 'none';
-    document.getElementById('chicago501Btn').style.display = remaining.includes('501') ? 'block' : 'none';
+    for (const mode of ['301', '501']) {
+        document.getElementById('chicagoGame' + mode).hidden = !remaining.includes(mode);
+        const select = document.getElementById('chicagoFinish' + mode);
+        select.value = legFinish(mode, game.chicago.finishByGame?.[mode]);
+    }
 
     showModal('chicagoGameModal');
 }
@@ -66,8 +100,13 @@ function selectChicagoGame(selectedGame) {
     game.chicago.currentGameType = selectedGame;
 
     const starter = Number(document.getElementById('chicagoStarter')?.value);
-    game.chicago.starter = game.chicago.currentLeg > 1 && Number.isInteger(starter)
+    game.chicago.starter = (game.chicago.currentLeg > 1 || game.chicago.cork?.leg === game.chicago.currentLeg) && Number.isInteger(starter)
         && starter >= 0 && starter < game.players.length ? starter : 0;
+    if (selectedGame in CHICAGO_FINISH) {
+        game.chicago.finishByGame ||= {};
+        game.finishType = game.chicago.finishByGame[selectedGame] = legFinish(selectedGame,
+            document.getElementById('chicagoFinish' + selectedGame).value);
+    }
     initChicagoLeg(selectedGame);
 }
 

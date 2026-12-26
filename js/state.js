@@ -604,6 +604,9 @@ export function getCurrentConfig() {
         spanishBulls: document.getElementById('spanishBulls').checked,
         brisketStart: Number(document.getElementById('brisketStart')?.value || 1),
         brisketBulls: document.getElementById('brisketBulls')?.checked !== false,
+        game121Mode: document.getElementById('game121Mode').value,
+        game121Solo: document.getElementById('game121SoloMode').checked,
+        game121Penalty: document.getElementById('legLossPenalty121').value,
         dartsPerLeg: document.getElementById('dartsPerLeg').value,
         totalLegs121: document.getElementById('totalLegs121').value,
         baseballVariant: document.getElementById('baseballVariant')?.value,
@@ -632,6 +635,10 @@ export function applyConfig(config) {
     if (brisketStart) brisketStart.value = String(Number.isInteger(Number(config.brisketStart)) && Number(config.brisketStart) >= 1 && Number(config.brisketStart) <= 15 ? Number(config.brisketStart) : 1);
     const brisketBulls = document.getElementById('brisketBulls');
     if (brisketBulls) brisketBulls.checked = config.brisketBulls !== false;
+    document.getElementById('game121Mode').value = ['vs','split','highscore'].includes(config.game121Mode) ? config.game121Mode : 'vs';
+    document.getElementById('game121SoloMode').checked = !!config.game121Solo;
+    document.getElementById('legLossPenalty121').value = config.game121Penalty || '1';
+    document.dispatchEvent(new CustomEvent('blakeout121ConfigRestored'));
     if (config.dartsPerLeg) document.getElementById('dartsPerLeg').value = config.dartsPerLeg;
     if (config.totalLegs121) document.getElementById('totalLegs121').value = config.totalLegs121;
     const variantMap = {

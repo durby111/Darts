@@ -34,13 +34,13 @@ async def exercise(browser, path, width):
         await expect(page.locator(selector)).to_be_visible()
     if v3:
         await click('[data-do="setup:chicago"]')
-        await page.select_option('[data-field="finish"]', 'open')
         await click('[data-do="start"]')
     else:
         await page.select_option('#gameType','chicago')
-        await page.select_option('#finishType','open')
         await click('#startGameBtn')
     await expect(page.locator(selector)).to_be_hidden()
+    for mode in ('301','501'):
+        await page.select_option(f'[data-field="chicagoFinish.{mode}"]' if v3 else f'#chicagoFinish{mode}', 'open')
     await choose('301')
     s=await state()
     assert s['currentPlayer']==0
