@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blakeout-public-v2-20261225-account';
+const CACHE_NAME = 'blakeout-public-v2-20261225-checkout';
 const APP_SCOPE_PATH = new URL('./', self.location.href).pathname;
 const IS_DEV_SCOPE = APP_SCOPE_PATH.endsWith('/dev/');
 const NESTED_DEV_PATH = new URL('./dev/', self.location.href).pathname;

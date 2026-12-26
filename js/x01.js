@@ -1,4 +1,4 @@
-import { recordPracticeTurn } from './botblake-engine.js';
+import { activeBot, recordPracticeTurn } from './botblake-engine.js';
 /* ============================================
     X01 Games + round-based total-score entry (Count Up)
    Checkout chart, calculator mode, score history
@@ -198,6 +198,7 @@ const TURN_COMMIT_COOLDOWN_MS = 700;
 const MISS_REPEAT_COOLDOWN_MS = 1500;
 
 function syncTurnCommitControls() {
+    syncCheckoutControls();
     ['x01MissBtn', 'x01BustBtn', 'x01EnterBtn'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.disabled = turnCommitLocked || (id === 'x01MissBtn' && missCommitLocked);
@@ -369,6 +370,7 @@ function updateInputDisplay(persist = true) {
 }
 
 function updateMissEnterVisibility() {
+    syncCheckoutControls();
     // MISS collapses once digits are typed (ENTER takes its slot), but
     // BUST stays available in every state — busting is player-declared
     // and must never require the MISS button.
@@ -624,13 +626,15 @@ function submitScore(opts = {}) {
     // Block repeated MISS before touching input. MISS is hidden while
     // a number is being entered, so a stale event must not clear that entry.
     if (turnCommitLocked || (opts.miss && (missCommitLocked || expressionStr))) return;
-    const actualDarts = requireActualDarts();
+    const actualDarts = opts.checkoutDarts ?? requireActualDarts();
     if (actualDarts === null) return;
     lockTurnCommit(!!opts.miss);
 
     // Calculate total from expression or direct input; MISS explicitly scores 0.
     let score;
-    if (opts.miss) {
+    if (opts.checkoutScore !== undefined) {
+        score = opts.checkoutScore;
+    } else if (opts.miss) {
         score = 0;
     } else if (expressionStr) {
         score = evaluateExpression(expressionStr);
@@ -893,49 +897,83 @@ function renderX01ScoreHistory() {
 
 // --- Checkout Suggestion ---
 
-function updateCheckoutSuggestion() {
-    const suggestionEl = document.getElementById('checkoutSuggestion');
-    if (isAdditiveScoreGame()) {
-        suggestionEl.style.display = 'none';
-        return;
-    }
-    const player = game.players[game.currentPlayer];
-    const score = player.score;
-    const finishType = game.finishType || 'open';
-
-    // Double-out: show chart entry for scores 2-170
-    if ((finishType === 'double-out' || finishType === 'double-in-out') && score >= 2 && score <= 170) {
-        const checkout = checkoutChart[score];
-        if (checkout) {
-            suggestionEl.textContent = `Checkout: ${checkout}`;
-            suggestionEl.style.display = 'block';
-            return;
-        }
-    }
-
-    // Open finish — any single segment 1-20 or 25/50 is a legal last dart.
-    if (finishType === 'open' && score <= 180 && score > 0) {
-        if (score <= 20) {
-            suggestionEl.textContent = `Finish: ${score}`;
-        } else if (score === 25 || score === 50) {
-            suggestionEl.textContent = score === 50 ? 'Finish: Bull' : 'Finish: 25';
-        } else if (score <= 60) {
-            suggestionEl.textContent = `Finish: T${Math.ceil(score / 3)} or similar`;
-        } else if (score <= 80) {
-            suggestionEl.textContent = `T20 + ${score - 60}`;
-        } else if (score <= 120) {
-            const remainder = score - 60;
-            suggestionEl.textContent = remainder <= 60
-                ? `T20 + T${Math.ceil(remainder / 3)} (or similar)`
-                : `Score ${score} to win`;
+// A checkout count must be possible with real board segments. Misses may
+// precede the final dart; a double-out must end on a double (including bull).
+const checkoutSegments = [
+    ...Array.from({length:20},(_,i)=>({v:3*(20-i),label:'T'+(20-i),double:false})),
+    {v:50,label:'Bull',double:true},
+    ...Array.from({length:20},(_,i)=>({v:2*(20-i),label:'D'+(20-i),double:true})),
+    {v:25,label:'25',double:false},
+    ...Array.from({length:20},(_,i)=>({v:20-i,label:'S'+(20-i),double:false})),
+    {v:0,label:'Miss',double:false}
+];
+function checkoutOptions(score, openOut) {
+    if (!Number.isInteger(score) || score < 1 || score > (openOut ? 180 : 170)) return [];
+    const memo=new Map();
+    function route(left, count) {
+        if (left < 1 || left > 60*count) return null;
+        const key=left+'/'+count;
+        if (memo.has(key)) return memo.get(key);
+        let result=null;
+        if (count===1) {
+            const hit=checkoutSegments.find(d=>d.v===left&&(openOut||d.double));
+            result=hit ? [hit.label] : null;
         } else {
-            suggestionEl.textContent = `Score ${score} to win`;
+            for (const hit of checkoutSegments) {
+                if (hit.v>=left) continue;
+                const rest=route(left-hit.v,count-1);
+                if (rest) {result=[hit.label,...rest];break;}
+            }
         }
-        suggestionEl.style.display = 'block';
-        return;
+        memo.set(key,result); return result;
     }
-
-    suggestionEl.style.display = 'none';
+    return [1,2,3].map(count=>({count,route:route(score,count)})).filter(out=>out.route);
+}
+function quickCheckoutOptions() {
+    const player=game.players[game.currentPlayer];
+    if (!player || isAdditiveScoreGame() || activeBot(game) || omniRules().needsDoubleIn ||
+        game.players.some(p=>p.score===0)) return [];
+    return checkoutOptions(player.score, game.finishType === 'open' || !game.finishType)
+        .filter(out=>!game.game121 || out.count<=darts121Left());
+}
+function quickCheckoutBlocked() {
+    return tournamentScoringLocked() || turnCommitLocked || !!expressionStr || !!omniDarts.length;
+}
+function syncCheckoutControls() {
+    document.querySelectorAll('[data-quick-checkout]').forEach(btn=>{btn.disabled=quickCheckoutBlocked();});
+}
+function quickCheckout(score, player, count) {
+    if (game.players[game.currentPlayer]!==player || player.score!==score || quickCheckoutBlocked() ||
+        !quickCheckoutOptions().some(out=>out.count===count)) return;
+    // The player confirms actual darts, not a simulated route. Submit through
+    // the existing scoring/undo/recording/leg-win path, without a fake draft.
+    submitScore({checkoutScore:score,checkoutDarts:count});
+}
+function updateCheckoutSuggestion() {
+    const el=document.getElementById('checkoutSuggestion');
+    if (!el) return;
+    el.replaceChildren();
+    const options=quickCheckoutOptions();
+    if (!options.length) {el.style.display='none';return;}
+    const player=game.players[game.currentPlayer],score=player.score;
+    const hint=document.createElement('span');
+    hint.textContent='Checkout '+score+': '+options[0].route.join(' ');
+    const row=document.createElement('div');
+    row.className='checkout-quick-row';
+    row.setAttribute('aria-label','Record an actual checkout');
+    for (const out of options) {
+        const btn=document.createElement('button');
+        btn.type='button';
+        btn.className='checkout-quick-btn';
+        btn.dataset.quickCheckout=String(out.count);
+        btn.textContent='Out · '+out.count+' dart'+(out.count===1?'':'s');
+        btn.title='Record checkout after hitting the finish in '+out.count+' dart(s)';
+        btn.addEventListener('click',()=>quickCheckout(score,player,out.count));
+        row.append(btn);
+    }
+    el.append(hint,row);
+    el.style.display='';
+    syncCheckoutControls();
 }
 
 // --- Master Display Update ---
