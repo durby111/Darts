@@ -5,9 +5,12 @@ import argparse, hashlib, html, json, re
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = ROOT / 'scripts/version-registry.json'
-VERSIONS = json.loads(REGISTRY.read_text())['versions']
+configuration = json.loads(REGISTRY.read_text())
+VERSIONS = configuration['versions']
+DEFAULT = configuration['default']
 ACTIVE = [v for v in VERSIONS if v['status'] == 'active']
 RETIRED = [v for v in VERSIONS if v['status'] == 'retired']
+assert any(v['id']==DEFAULT for v in ACTIVE)
 assert ACTIVE and len({v['id'] for v in VERSIONS}) == len(VERSIONS)
 assert len({v['path'] for v in VERSIONS}) == len(VERSIONS)
 for v in VERSIONS:
@@ -37,7 +40,10 @@ notes=(', '.join(v['id'] for v in RETIRED)+' retired to the source repository.')
 landing=(ROOT/'scripts/version-landing.html').read_text().replace('<!-- ACTIVE_VERSIONS -->',cards).replace('<!-- RETIRED_NOTE -->',notes)
 for v in RETIRED:
     target=ROOT/v['path'].strip('/')
-    put(target/'index.html',landing)
+    default = next(x['path'] for x in ACTIVE if x['id']==DEFAULT)
+    # ES5: the recovery landing must work even if the modern scorer cannot.
+    redirect = (f'<script>(function(){{if((location.pathname!=="/"&&location.pathname!=="/index.html")||/(?:^|[?&])choose=1(?:&|$)/.test(location.search))return;var root=document.documentElement,opened=false,scope=location.protocol+"//"+location.host+"/";root.setAttribute("data-default-opening","true");function open(){{if(opened)return;opened=true;try{{location.replace({json.dumps(default)})}}catch(e){{root.removeAttribute("data-default-opening")}}}}setTimeout(function(){{root.removeAttribute("data-default-opening")}},2000);try{{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){{setTimeout(open,500);navigator.serviceWorker.getRegistrations().then(function(regs){{for(var i=0;i<regs.length;i++)if(regs[i].scope===scope)return regs[i].unregister();return null}}).then(open,open)}}else open()}}catch(e){{open()}}}})();</script><style>html[data-default-opening] main{{visibility:hidden}}</style>' if v['path']=='/' else '')
+    put(target/'index.html',landing.replace('<!-- DEFAULT_ROOT_REDIRECT -->',redirect))
     if (target/'sw.js').exists():put(target/'sw.js',(ROOT/'scripts/retired-worker.js').read_text())
 public=[]
 for v in VERSIONS:
@@ -78,6 +84,6 @@ for v in VERSIONS:
     put(directory/'release-check.js',checker)
     if sw:put(worker,sw.replace('release-BUILD','release-'+build).replace('release-check.js?v=BUILD','release-check.js?v='+build).replace(main_script+'?v=BUILD',main_script+'?v='+build))
     public.append(dict(v,build=build))
-put(ROOT/'release-registry.json',json.dumps({'schema':1,'versions':public},indent=2)+'\n')
+put(ROOT/'release-registry.json',json.dumps({'schema':1,'default':DEFAULT,'versions':public},indent=2)+'\n')
 if stale:raise SystemExit('Stale release metadata: '+', '.join(stale))
 print('Release registry validated' if args.check else 'Release registry generated')

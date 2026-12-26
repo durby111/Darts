@@ -1,0 +1,24 @@
+.blake-fullscreen-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;padding:5px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;cursor:pointer;touch-action:manipulation;line-height:1}
+.blake-fullscreen-btn svg{width:20px;height:20px;pointer-events:none}
+.blake-fullscreen-btn[aria-pressed="true"]{background:rgba(125,125,125,.22)}
+.blake-fullscreen-btn:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#blakeFullscreenStatus:not(:empty){position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:12px 16px;box-sizing:border-box;border:1px solid #7e9ea9;border-radius:10px;background:#15232f;color:#fff;box-shadow:0 6px 22px #0008;z-index:2147483646;font:600 14px/1.45 system-ui,sans-serif;pointer-events:none}
+.game-line .game-menu-actions{display:flex;align-items:center;gap:4px;min-width:0}
+.game-line .game-menu-actions .btn{margin:0}
+@media(max-width:490px){.game-line .game-menu-actions{gap:2px}.game-line .game-menu-actions #menuBtn{padding-inline:6px;font-size:12px}}
+
+/* Keep 121's title and account in one landscape header; its middle pane
+   scrolls independently on short phones while both score cards stay visible. */
+@media(min-width:640px) and (orientation:landscape){
+ #gameScreen[data-121-layout] .game-line:has(> .blake-account-chip:not([hidden])){grid-template-columns:auto minmax(0,1fr) auto auto}
+ #gameScreen[data-121-layout] .game-line:has(> .omni-chip):not(:has(> .blake-account-chip:not([hidden]))){grid-template-columns:auto minmax(0,1fr) auto}
+ #gameScreen[data-121-layout] .play-area{overflow-y:auto;touch-action:pan-y}
+ #gameScreen[data-121-layout] .game-main{min-height:34px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #gameScreen #cricketGrid{grid-auto-rows:minmax(44px,1fr);touch-action:pan-y}
+ #gameScreen #cricketGrid button{touch-action:pan-y}
+ #gameScreen[data-121-layout] #x01Controls .x01-num-btn,#gameScreen[data-121-layout] #x01Controls .x01-quick-btn{touch-action:pan-y}
+ #gameScreen[data-121-layout] .game-line{min-height:44px}
+ #gameScreen[data-121-layout] .g121-counter{padding:3px 4px}
+}

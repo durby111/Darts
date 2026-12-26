@@ -27,12 +27,13 @@ async def run(base):
   }""")
   await tab.wait_for_function("""async()=> (await navigator.serviceWorker.getRegistrations()).filter(r=>r.active).length===2""")
   await tab.goto(base+'/')
-  await expect(tab.get_by_role('heading',name='Choose your scorer')).to_be_visible()
+  await tab.wait_for_url(base+'/v3/');await expect(tab.locator('#startupNotice')).to_be_hidden(timeout=15000)
   await tab.wait_for_function("""async()=> (await navigator.serviceWorker.getRegistrations()).every(r=>r.scope!==location.origin+'/')""")
   assert await tab.evaluate("""async()=> (await navigator.serviceWorker.getRegistrations()).some(r=>r.scope===location.origin+'/v2/dev/')""")
   assert await tab.evaluate("localStorage.getItem('blakeout_active_game')")=='synthetic V1 saved game'
   assert await tab.evaluate("localStorage.getItem('blake_public_v2_dev_active_game')")=='synthetic V2 saved game'
   assert set(await tab.evaluate('caches.keys()'))=={'blakeout-v84-synthetic','blakeout-public-v2-synthetic'}
+  await tab.goto(base+'/?choose=1');await expect(tab.get_by_role('heading',name='Choose your scorer')).to_be_visible()
   for href in ['/v2/dev/','/v3/','/v4/']:
    assert await tab.locator(f'a.card[href="{href}"]').count()==1
   print('PASS: retired root worker removed; sibling worker, both caches and old saves preserved')

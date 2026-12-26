@@ -24,7 +24,7 @@
     let label = 'Check for updates';
     const pending = pendingByButton.get(button);
     try {
-      if (pending?.status === 'retired') { location.assign('/'); return; }
+      if (pending?.status === 'retired') { location.assign('/?choose=1'); return; }
       if (pending) {
         report(button, 'Loading the latest release… Your saved games are kept.');
         if ('serviceWorker' in navigator) {
