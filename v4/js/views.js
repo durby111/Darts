@@ -75,7 +75,7 @@ function initPlayerCount() {
     const fire = control => control.dispatchEvent(new Event('change', { bubbles: true }));
     row.addEventListener('click', event => {
         const value = event.target.closest('[data-count]')?.dataset.count;
-        if (!value) return;
+        if (!value || (el('gameType').value === '121' && el('game121Mode').value === 'coop')) return;
         if (value === 'teams') { if (!teams.checked) { teams.checked = true; fire(teams); } }
         else {
             if (teams.checked) { teams.checked = false; fire(teams); }
@@ -87,12 +87,13 @@ function initPlayerCount() {
 
 function syncSummary() {
     const teams = el('teamMode').checked, count = el('numPlayers').value;
+    const coop = el('gameType').value === '121' && el('game121Mode').value === 'coop';
     document.querySelectorAll('#playerCount [data-count]').forEach(button => {
         const on = teams ? button.dataset.count === 'teams' : button.dataset.count === count;
         button.classList.toggle('on', on);
         button.setAttribute('aria-pressed', String(on));
         // Some games fix the number of sides or are teams only.
-        button.disabled = button.dataset.count !== 'teams' &&
+        button.disabled = coop || button.dataset.count !== 'teams' &&
             (el('teamMode').disabled || !![...el('numPlayers').options].find(o => o.value === button.dataset.count)?.disabled);
     });
     el('teamNote').hidden = !teams;
@@ -100,7 +101,7 @@ function syncSummary() {
     const label = meta?.label || id;
     const start = el('startGameBtn');
     start.textContent = teams ? 'Pick the teams' : id === 'chicago' ? 'Start Chicago' : `Start ${label}`;
-    const parts = [teams ? 'Teams' : count === '1' ? 'Solo' : `${count} players`];
+    const parts = [coop ? '2 players, 1 shared team' : teams ? 'Teams' : count === '1' ? 'Solo' : `${count} players`];
     if (!el('finishTypeOptions').classList.contains('hidden')) parts.push(el('finishType').selectedOptions[0]?.textContent || '');
     if (!el('cricketOptions').classList.contains('hidden') && !el('cricketPoints').checked) parts.push('No points');
     el('startSummary').textContent = parts.filter(Boolean).join(', ');

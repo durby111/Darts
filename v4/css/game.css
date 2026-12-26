@@ -385,3 +385,42 @@
 #targetGameControls .say:has(.hammer-readout) .turn-total { white-space: nowrap; font-size: .9rem; }
 #targetGameControls .say:has(.hammer-readout) .turn-total b { font-size: clamp(1.6rem,4.8vw,3rem); }
 @media(max-width:480px) { #targetGameControls .say:has(.hammer-readout) .turn-total { font-size: 0; } }
+
+/* 121 throw-line display: a separate live dart count and actual leg targets.
+   Keep the original controls usable even on short/portrait viewports. */
+#game121Readout[hidden] { display:none !important; }
+#game121Readout.g121-readout { box-sizing:border-box; display:grid; grid-template-columns:minmax(86px, .8fr) minmax(0, 2fr); gap:6px; align-items:stretch; grid-column:1/-1; width:100%; max-width:none; margin:0; padding:4px; flex:none; color:inherit; border:1px solid currentColor; border-radius:8px; }
+.g121-left { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3px 6px; line-height:1; text-align:center; font-variant-numeric:tabular-nums; background:rgba(127,127,127,.12); border-radius:5px; }
+.g121-left strong { font-size:clamp(42px,8vw,76px); line-height:.95; font-weight:850; }
+.g121-left span,.g121-values small { font-size:clamp(.75rem,2vw,1rem); font-weight:700; line-height:1.15; margin-top:3px; }
+.g121-left.is-low { outline:2px solid currentColor; outline-offset:-2px; font-weight:900; }
+.g121-targets { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)); gap:3px; align-content:center; min-width:0; }
+.g121-side { min-width:0; padding:3px 5px; border:1px solid transparent; border-radius:5px; }
+.g121-side.is-active { border-color:currentColor; background:rgba(127,127,127,.08); }
+.g121-name { display:block; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:clamp(.75rem,2vw,1rem); }
+.g121-values { display:flex; justify-content:space-evenly; gap:3px; text-align:center; font-variant-numeric:tabular-nums; }
+.g121-values>span { display:flex; flex-direction:column; align-items:center; min-width:0; }
+.g121-values strong { font-size:clamp(24px,4vw,40px); line-height:1; font-weight:800; }
+.g121-results { width:100%; text-align:left; }
+.g121-results h3 { font-size:1.08rem; margin:14px 0 6px; }
+.g121-results table { width:100%; border-collapse:collapse; table-layout:auto; font-variant-numeric:tabular-nums; }
+.g121-results :is(td,th) { padding:8px 4px; border-bottom:1px solid currentColor; text-align:right; overflow-wrap:anywhere; font-size:.9rem; }
+.g121-results :is(td,th):first-child { text-align:left; }
+.g121-note { font-size:.82rem; margin:7px 0; line-height:1.35; }
+.g121-legs { list-style:none; padding:0; margin:0; }
+.g121-legs li { padding:7px 4px; border-bottom:1px solid currentColor; }
+.g121-legs li>div { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+.g121-legs li strong { text-align:right; overflow-wrap:anywhere; }
+.g121-legs li small { display:block; font-size:.82rem; margin-top:3px; }
+@media (max-width:520px) {
+ #game121Readout.g121-readout { grid-template-columns:minmax(70px,.7fr) minmax(0,2fr); gap:4px; padding:3px; }
+ .g121-targets { grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr)); }
+ .g121-side { padding:3px; }
+ .g121-values small { font-size:.69rem; }
+ .g121-values strong { font-size:clamp(20px,5vw,30px); }
+}
+@media (max-height:540px) and (orientation:landscape) {
+ .g121-left strong { font-size:38px; }
+ .g121-values strong { font-size:24px; }
+ .g121-left span,.g121-values small { font-size:.72rem; }
+}

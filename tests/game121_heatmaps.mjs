@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+for (const path of ['../v2/dev/js/game121-heatmap.mjs','../v3/game121-heatmap.mjs','../v4/js/game121-heatmap.mjs']) {
+    const {read121Dart,record121HeatVisit,render121Heatmaps}=await import(path);
+    const one={n:20,m:1};
+    assert.deepEqual(read121Dart({coordinate_rho:null,coordinate_theta:0},one),{miss:false,unlocated:true});
+    assert.deepEqual(read121Dart({coordinate_rho:' ',coordinate_theta:0},one),{miss:false,unlocated:true});
+    assert.deepEqual(read121Dart({coordinate_rho:Infinity,coordinate_theta:0},one),{miss:false,unlocated:true});
+    assert.deepEqual(read121Dart({coordinate_rho:10,coordinate_theta:0,has_exception:true},one),{miss:false,unlocated:true});
+    assert.deepEqual(read121Dart({coordinate_rho:0,coordinate_theta:0},{n:0,m:0}),{miss:true,unlocated:true});
+    assert.equal(read121Dart({coordinate_rho:0,coordinate_theta:0},{n:25,m:2}).x,0);
+    assert.deepEqual(read121Dart({coordinate_rho:50,coordinate_theta:0,isBounceout:true},{n:0,m:0}),{miss:true,bounce:true});
+    const game={teamMode:true,teams:[{rotationIndex:0,members:[{id:'a',name:'Same'},{id:'b',name:'Same'}]}],players:[{name:'One team'}],currentPlayer:0,game121:{}};
+    const initial=render121Heatmaps(game);
+    assert.equal((initial.match(/No position readings yet/g)||[]).length,2);
+    record121HeatVisit(game,[{...one,heat:read121Dart({coordinate_rho:72,coordinate_theta:Math.PI/2},one)}]);
+    game.teams[0].rotationIndex=1;
+    record121HeatVisit(game,[{...one,heat:read121Dart({coordinate_rho:71,coordinate_theta:0},one)}, {...one,heat:read121Dart({},one)}]);
+    assert.deepEqual(game.game121.heatmap['0:0'].cells,{'0,-7':1});
+    assert.deepEqual(game.game121.heatmap['0:1'].cells,{'7,0':1});
+    assert.equal(game.game121.heatmap['0:1'].unknown,1);
+    record121HeatVisit(game,null,2);
+    assert.equal(game.game121.heatmap['0:1'].manualVisits,1);
+    assert.equal(game.game121.heatmap['0:1'].manualDarts,2);
+    const restored=JSON.parse(JSON.stringify(game));
+    const summary=render121Heatmaps(restored);
+    assert.ok(summary.includes('data-heat121-slot="0:0"')&&summary.includes('data-heat121-slot="0:1"'));
+    assert.ok(summary.includes('Team One team · Thrower 1')&&summary.includes('Team One team · Thrower 2'));
+    assert.equal((summary.match(/class="heat121-cell"/g)||[]).length,2);
+    console.log('PASS',path,'same-name cooperative slots, invalid/missing/bounce coords, center bull, manual and unknown not plotted, serialized heatmap');
+}

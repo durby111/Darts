@@ -1,3 +1,4 @@
+import { read121Dart } from '../game121-heatmap.mjs';
 /* Omni -> BlakeOut V3, every game. Darts go in through each game's own input. */
 import { io } from './socket.io.esm.min.js';
 import { createVisits } from './omni-visits.js';
@@ -44,8 +45,8 @@ for (const type of ['pointerup', 'click', 'keydown']) {
 const visits = createVisits({
     blocked,
     pendingCount: () => engine()?.count() ?? 0,
-    applyDart: dart => {
-        const result = engine().dart(dart);
+    applyDart: (dart, raw) => {
+        const result = engine().dart(game().game121 ? { ...dart, heat: read121Dart(raw, dart) } : dart);
         if (result !== 'over' && result !== 'refused') sounds.play(result === 'bust' || lastDartMissed(dart) ? 'miss' : 'hit');
         return typeof result === 'string' && result !== 'added' ? result : undefined;
     },

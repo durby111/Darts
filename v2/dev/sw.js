@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blakeout-public-v2-release-ce89dbf5b34b36e3';
+const CACHE_NAME = 'blakeout-public-v2-release-cd80373eead16f52';
 const APP_SCOPE_PATH = new URL('./', self.location.href).pathname;
 const IS_DEV_SCOPE = APP_SCOPE_PATH.endsWith('/dev/');
 const NESTED_DEV_PATH = new URL('./dev/', self.location.href).pathname;
@@ -13,8 +13,8 @@ function isOwnPath(url) {
 }
 
 const ASSETS = [
-    './js/app.js?v=ce89dbf5b34b36e3',
-    './release-check.js?v=ce89dbf5b34b36e3',
+    './js/app.js?v=cd80373eead16f52',
+    './release-check.js?v=cd80373eead16f52',
     './js/backend-context.js',
     './js/omni/omni-access.js',
     './js/omni/omni-board.js',
@@ -123,6 +123,7 @@ const ASSETS = [
     './js/chicago.js',
     './js/game121.js',
     './js/game121-modes.mjs',
+    './js/game121-heatmap.mjs',
     './js/baseball.js',
     './js/bermuda.js',
     './js/golf.js',

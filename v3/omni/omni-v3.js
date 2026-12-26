@@ -38,7 +38,7 @@ function x01Turn() {
 
 const x01 = {
     count: () => x01Turn() ? currentGame().omniDarts.length : currentGame().input.split('+').filter(Boolean).length,
-    dart({ n, m }) {
+    dart({ n, m, heat }) {
         if (currentGame().remaining) return 'refused';
         const turn = x01Turn();
         if (turn?.over) return 'over';
@@ -46,7 +46,7 @@ const x01 = {
             scorer.dart(g => { delete g.omniDarts; g.input = g.input.replace(/[+*]+$/, '') + '+' + n * m; });
             return 'added';
         }
-        const darts = [...(turn ? currentGame().omniDarts : []), { n, m }];
+        const darts = [...(turn ? currentGame().omniDarts : []), { n, m, ...(heat ? { heat } : {}) }];
         const next = playX01Darts(darts, x01Rules());
         // V3 averages use the darts really thrown when a turn ends early.
         scorer.dart(g => { g.omniDarts = darts; g.input = next.values.join('+'); g.count = next.won || next.bust ? darts.length : 3; });
