@@ -77,8 +77,8 @@
     </script>
 <link rel="stylesheet" href="blakeout-version-picker.css?v=4">
 <meta name="blakeout-version" content="V2">
-<meta name="blakeout-build" content="cd80373eead16f52">
-<script defer src="release-check.js?v=cd80373eead16f52"></script>
+<meta name="blakeout-build" content="a67ad252344fc2d8">
+<script defer src="release-check.js?v=a67ad252344fc2d8"></script>
 </head>
 <body class="dev-build">
     <!-- This startup guard is intentionally inline and ES5. It also works when modules fail. -->
@@ -254,7 +254,7 @@
                     <option value="hammer">Hammer Cricket</option>
                     <option value="teamhammer">Team Hammer</option>
                     <option value="chicago">Chicago (Best of 3)</option>
-                    <option value="121">121 VS</option>
+                    <option value="121">121 Duel</option>
                     <option value="baseball">Baseball</option>
                     <option value="bermuda">Bermuda Triangle</option>
                     <option value="golf">Golf</option>
@@ -272,10 +272,15 @@
             <section class="setup-section setup-panel setup-options-panel" id="gameOptionsSection">
                 <div class="setup-section-label">Game Options</div>
 
+            <div class="form-group hidden" id="ticTacToeOptions">
+                <label for="ticTacToeVariant">Tic Tac Toe targets</label>
+                <select id="ticTacToeVariant"><option value="standard" selected>All dartboard numbers</option><option value="cricket">Cricket numbers</option><option value="minnesota">Minnesota Tic Tac Toe</option></select>
+                <p class="form-hint">Cricket numbers: 15–20 and Bull, with two repeated targets. Omni credits one eligible square, prioritizing the one closest to four marks; ties go left-to-right, top-to-bottom. Undo and tap a square to correct. Minnesota adds Doubles, Triples and a center Bed; each special counts one mark, and Bed consumes a full three-dart visit.</p>
+            </div>
             <div class="form-group hidden" id="game121Options">
                 <label for="game121Mode">121 format</label>
-                <select id="game121Mode"><option value="vs" selected>121 VS</option><option value="split">121 Split</option><option value="highscore">121 HighScore</option><option value="coop">121 Co-op · 2 people, 1 team</option></select>
-                <p id="game121ModeHint" class="form-hint">VS: shared next-leg starting score.</p>
+                <select id="game121Mode"><option value="vs" selected>121 Duel</option><option value="split">121 Split</option><option value="highscore">121 HighScore</option><option value="coop">121 Co-op · 2 people, 1 team</option></select>
+                <p id="game121ModeHint" class="form-hint">Duel: shared next-leg starting score.</p>
                 <label for="dartsPerLeg">Darts Per Player, Each Leg</label>
                 <select id="dartsPerLeg">
                     <option value="9">9 Darts</option>
@@ -293,6 +298,8 @@
                     <input type="checkbox" id="game121SoloMode">
                     <span>Solo / Co-op (1 team, beat your last score)</span>
                 </label>
+                <label for="legWinIncrement121">Points added after checkout</label>
+                <select id="legWinIncrement121"><option value="default" selected>Default (+5)</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5">+5</option><option value="6">+6</option><option value="7">+7</option><option value="8">+8</option><option value="9">+9</option><option value="10">+10</option><option value="12">+12</option><option value="15">+15</option><option value="20">+20</option></select>
                 <label for="legLossPenalty121" style="margin-top:10px;">Leg-Loss Penalty</label>
                 <select id="legLossPenalty121">
                     <option value="1" selected>-1 point</option>
@@ -300,7 +307,7 @@
                     <option value="3">-3 points</option>
                     <option value="5">-5 points</option>
                 </select>
-                <div class="form-hint">Points subtracted from the next leg's starting score when you lose a leg. VS and Split have a 121 floor. HighScore uses +7 / −4.</div>
+                <div class="form-hint">Points subtracted from the next leg's starting score when you lose a leg. Duel and Split have a 121 floor. HighScore always deducts 4 points on a loss.</div>
             </div>
 
             <!-- Baseball options -->
@@ -678,7 +685,7 @@
         <!-- Tic Tac Toe Darts -->
         <div class="tic-tac-toe-main hidden" id="ticTacToeMain">
             <div class="tic-game-hint">Four marks claims a square. Connect three in a row.</div>
-            <div class="tic-grid" id="ticTacToeGrid"></div>
+            <div id="ticMinnesotaControls" class="hidden"><label>Omni target preference <select id="ticPriority"><option value="number">Number first</option><option value="special">Doubles / Triples first</option></select></label><button type="button" class="btn btn--primary hidden" id="ticCountBed">Count Bed instead (all 3 darts)</button><button type="button" class="btn hidden" id="ticKeepBedDarts">Keep the darts</button></div><div class="tic-grid" id="ticTacToeGrid"></div>
         </div>
 
         <!-- Double Down Cricket -->
@@ -1025,7 +1032,7 @@
         </div>
     </div>
 
-    <script type="module" src="js/app.js?v=cd80373eead16f52"></script>
+    <script type="module" src="js/app.js?v=a67ad252344fc2d8"></script>
     <script type="module" src="js/omni/omni-board.js"></script>
 </body>
 </html>

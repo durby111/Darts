@@ -26,7 +26,30 @@ const WIN_LINES = [
 let selectedMultiplier = 1;
 let controlsInitialized = false;
 
-function randomTargets() {
+function randomTargets(variant) {
+    if (variant === 'minnesota') {
+        const nums = ['15','16','17','18','19','20'];
+        const shuffle = a => { for (let i=a.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]; } return a; };
+        const outside = shuffle([...shuffle(nums).slice(0,5),'Bull','Doubles','Triples']);
+        outside.splice(4,0,'Bed');
+        return outside;
+    }
+
+    if (variant === 'cricket') {
+        const numbers = ['15', '16', '17', '18', '19', '20', 'Bull'];
+        const repeats = [...numbers];
+        // Pick two distinct repeat values, then shuffle all nine cells.
+        for (let i = repeats.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [repeats[i], repeats[j]] = [repeats[j], repeats[i]];
+        }
+        const targets = [...numbers, ...repeats.slice(0, 2)];
+        for (let i = targets.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [targets[i], targets[j]] = [targets[j], targets[i]];
+        }
+        return targets;
+    }
     const numbers = Array.from({ length: 20 }, (_, index) => index + 1);
     for (let i = numbers.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -37,9 +60,11 @@ function randomTargets() {
     return picked;
 }
 
-export function initTicTacToeState() {
-    const targets = randomTargets();
+export function initTicTacToeState(variant = 'standard') {
+    const targets = randomTargets(variant);
     return {
+        variant: ['cricket','minnesota'].includes(variant) ? variant : 'standard',
+        priority:'number',
         targets,
         cells: targets.map(target => ({ target, marks: [0, 0], owner: null }))
     };
@@ -57,13 +82,67 @@ function displayMarks(cell, cellIndex, playerIndex) {
     return Math.min(4, cell.marks[playerIndex] + pendingMarksFor(cellIndex, playerIndex));
 }
 
+function eligibleCell(cell, index) {
+    return !!cell && cell.owner == null && (!['cricket','minnesota'].includes(game.ticTacToe.variant) ||
+        displayMarks(cell, index, game.currentPlayer) < 4);
+}
+function omniCellIndex(target) {
+    const candidates = game.ticTacToe.cells.map((cell, index) => ({ cell, index }))
+        .filter(({ cell, index }) => cell.target === target && eligibleCell(cell, index));
+    if (game.ticTacToe.variant === 'cricket') candidates.sort((a, b) =>
+        displayMarks(b.cell, b.index, game.currentPlayer) -
+        displayMarks(a.cell, a.index, game.currentPlayer) || a.index - b.index);
+    return candidates[0]?.index ?? -1;
+}
+
+function minnesotaMode() { return game.ticTacToe.variant === 'minnesota'; }
+function cricketHit(n,m) { return (n>=15 && n<=20 || n===25) && [1,2,3].includes(m) && !(n===25&&m===3); }
+function manualCellEligible(cell,index,m) {
+    if (!eligibleCell(cell,index)) return false;
+    if (cell.target === 'Bull' && m === 3) return false;
+    if (minnesotaMode() && cell.target === 'Bed') return game.pendingDarts.length === 0;
+    if (minnesotaMode() && cell.target === 'Doubles') return m === 2;
+    if (minnesotaMode() && cell.target === 'Triples') return m === 3;
+    return true;
+}
+function minnesotaOmniEntry(n,m) {
+    const playerIndex=game.currentPlayer, omni={n,m};
+    const number=cricketHit(n,m)?omniCellIndex(n===25?'Bull':String(n)):-1;
+    const special=cricketHit(n,m)?omniCellIndex(m===3?'Triples':m===2?'Doubles':''):-1;
+    const cellIndex=special>=0&&(number<0||game.ticTacToe.priority==='special')?special:number;
+    if (cellIndex<0) return {miss:true,playerIndex,omni,label:'Miss'};
+    const target=game.ticTacToe.cells[cellIndex].target, multiplier=cellIndex===special?1:m;
+    return {cellIndex,multiplier,playerIndex,omni,label:target==='Triples'||target==='Doubles'?target+' +1':m+'×'+target};
+}
+export function canCountBed() {
+    if (!minnesotaMode() || game.pendingDarts.length!==3 || game.pendingDarts.some(d=>d.bedPart||d.bedDeclined)) return false;
+    const first=game.pendingDarts[0].omni;
+    return !!first && cricketHit(first.n,first.m) && game.pendingDarts.every(d=>d.omni?.n===first.n&&d.omni?.m===first.m) && omniCellIndex('Bed')>=0;
+}
+function bedDarts(cellIndex) {
+    return Array.from({length:3},(_,i)=>({
+        ...(i===2?{cellIndex,multiplier:1,label:'Bed +1'}:{miss:true,label:'Bed dart'}),
+        playerIndex:game.currentPlayer, bedPart:true,
+        ...(game.pendingDarts[i]?.omni?{omni:game.pendingDarts[i].omni}:{})
+    }));
+}
+function keepBedDarts() {
+    if (!canCountBed()) return false;
+    game.pendingDarts[0].bedDeclined=true;
+    return true;
+}
+function chooseBed() {
+    if (!canCountBed()) return false;
+    game.pendingDarts=bedDarts(omniCellIndex('Bed'));
+    return true;
+}
 function cellHtml(cell, index) {
     const ownerClass = cell.owner == null ? '' : ` owner-${cell.owner}`;
     const targetLabel = cell.target === 'Bull' ? 'BULL' : cell.target;
     const ownerMark = cell.owner === 0 ? '✕' : cell.owner === 1 ? '○' : '';
     return `
         <button type="button" class="tic-cell${ownerClass}" data-tic-cell="${index}"
-                ${cell.owner != null ? 'disabled' : ''} aria-label="${targetLabel} square">
+                ${!manualCellEligible(cell,index,selectedMultiplier) ? 'disabled' : ''} aria-label="${targetLabel} square">
             <span class="tic-owner">${ownerMark}</span>
             <span class="tic-target">${targetLabel}</span>
             <span class="tic-marks">
@@ -82,7 +161,10 @@ function updatePendingText(message = '') {
     }
     const used = game.pendingDarts.length;
     const names = game.pendingDarts.map(dart => {
+        if (dart.bedPart) return dart.miss ? 'BED DART' : 'BED +1';
         if (dart.miss) return 'MISS';
+        const target=game.ticTacToe.cells[dart.cellIndex].target;
+        if(minnesotaMode()&&['Doubles','Triples'].includes(target)) return target+' +1';
         const prefix = dart.multiplier === 3 ? 'T' : dart.multiplier === 2 ? 'D' : 'S';
         return prefix + game.ticTacToe.cells[dart.cellIndex].target;
     });
@@ -109,9 +191,14 @@ export function updateTicTacToeDisplay() {
     document.querySelectorAll('[data-tic-mult]').forEach(button => {
         button.classList.toggle('active', Number(button.dataset.ticMult) === selectedMultiplier);
     });
+    const panel=document.getElementById('ticMinnesotaControls');
+    if(panel) panel.classList.toggle('hidden',!minnesotaMode());
+    document.getElementById('ticPriority').value=game.ticTacToe.priority||'number';
+    document.getElementById('ticCountBed').classList.toggle('hidden',!canCountBed());
+    document.getElementById('ticKeepBedDarts').classList.toggle('hidden',!canCountBed());
     const noDartsLeft = game.pendingDarts.length >= 3;
     document.querySelectorAll('[data-tic-mult], [data-tic-cell], #ticMissBtn').forEach(control => {
-        if (control.matches('[data-tic-cell]') && game.ticTacToe.cells[Number(control.dataset.ticCell)].owner != null) return;
+        if (control.matches('[data-tic-cell]') && !manualCellEligible(game.ticTacToe.cells[Number(control.dataset.ticCell)],Number(control.dataset.ticCell),selectedMultiplier)) return;
         control.disabled = noDartsLeft;
     });
     const undo = document.getElementById('ticUndoBtn');
@@ -125,22 +212,32 @@ export function updateTicTacToeDisplay() {
 function recordDart(cellIndex, miss = false) {
     if (game.pendingDarts.length >= 3) return;
     const cell = miss ? null : game.ticTacToe.cells[cellIndex];
-    if (!miss && (!cell || cell.owner != null)) return;
+    if (!miss && (!cell || !eligibleCell(cell, cellIndex))) return;
     if (!miss && cell.target === 'Bull' && selectedMultiplier === 3) {
         updatePendingText('Bull has no triple — choose Single or Double.');
         return;
     }
+    if (!miss && !manualCellEligible(cell,cellIndex,selectedMultiplier)) return;
     saveGameState();
-    game.pendingDarts.push(miss
+    if (!miss && minnesotaMode() && cell.target==='Bed') game.pendingDarts=bedDarts(cellIndex);
+    else game.pendingDarts.push(miss
         ? { miss: true, playerIndex: game.currentPlayer }
-        : { cellIndex, multiplier: selectedMultiplier, playerIndex: game.currentPlayer });
+        : { cellIndex, multiplier: minnesotaMode() && ['Doubles','Triples'].includes(cell.target)?1:selectedMultiplier, playerIndex: game.currentPlayer });
+    saveActiveGame();
     updateTicTacToeDisplay();
 }
 
 export function omniTicTacToeDart({ n, m }) {
+    if (minnesotaMode()) {
+        if(game.pendingDarts.length>=3) return;
+        saveGameState();
+        game.pendingDarts.push(minnesotaOmniEntry(n,m));
+        if(canCountBed()&&game.pendingDarts.every(d=>d.miss)) chooseBed();
+        saveActiveGame();updateTicTacToeDisplay();return;
+    }
     const target = n === 25 ? 'Bull' : String(n);
-    const index = game.ticTacToe.cells.findIndex(cell => cell.target === target);
-    if (index < 0 || game.ticTacToe.cells[index].owner != null) return recordDart(null, true);
+    const index = omniCellIndex(target);
+    if (index < 0 || ![1,2,3].includes(m) || (n === 25 && m === 3)) return recordDart(null, true);
     selectedMultiplier = m;
     recordDart(index);
     selectedMultiplier = 1;
@@ -221,6 +318,18 @@ export function initTicTacToeControls() {
     if (controlsInitialized) return;
     controlsInitialized = true;
 
+    document.getElementById('ticPriority').addEventListener('change',e=>{
+        if(!minnesotaMode())return;
+        saveGameState();game.ticTacToe.priority=e.target.value==='special'?'special':'number';saveActiveGame();
+    });
+    document.getElementById('ticCountBed').addEventListener('click',()=>{
+        if(!canCountBed())return;
+        saveGameState();chooseBed();saveActiveGame();updateTicTacToeDisplay();document.dispatchEvent(new CustomEvent('blakeoutTicBedChoice'));
+    });
+    document.getElementById('ticKeepBedDarts').addEventListener('click',()=>{
+        if(!canCountBed())return;
+        saveGameState();keepBedDarts();saveActiveGame();updateTicTacToeDisplay();document.dispatchEvent(new CustomEvent('blakeoutTicBedChoice'));
+    });
     const grid = document.getElementById('ticTacToeGrid');
     grid?.addEventListener('pointerdown', event => {
         const cell = event.target.closest('[data-tic-cell]');

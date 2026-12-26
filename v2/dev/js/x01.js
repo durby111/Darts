@@ -1,5 +1,5 @@
 import { record121HeatVisit } from './game121-heatmap.mjs';
-import { render121Readout } from './game121-modes.mjs';
+import { render121Readout, cooperative121Members, display121ActiveSide } from './game121-modes.mjs';
 import { celebrateTurn } from './score-celebrations.mjs';
 import { activeBot, recordPracticeTurn } from './botblake-engine.js';
 /* ============================================
@@ -291,13 +291,29 @@ function update121Readout() {
         readout.id = 'game121Readout';
         readout.className = 'g121-readout';
         readout.setAttribute('aria-live', 'polite');
-        controls.prepend(readout);
+        document.getElementById('scoreHeader').after(readout);
     }
     readout.hidden = false;
     readout.innerHTML = render121Readout(game, omniTurn() ? omniDarts.length : 0);
 }
 
 function updateLivePreview() {
+    updateLivePreviewInternal();
+    // One real score and budget; the second visual copy is just a mirror.
+    if (cooperative121Members(game)) {
+        const home=document.getElementById('homeScore'), away=document.getElementById('awayScore');
+        away.textContent=home.textContent;
+        for(const token of ['score-preview','score-preview-bust']) away.classList.toggle(token,home.classList.contains(token));
+        if (display121ActiveSide(game)===1) {
+            const hd=document.getElementById('homeDelta'), ad=document.getElementById('awayDelta');
+            ad.textContent=hd.textContent;
+            ad.classList.toggle('bust',hd.classList.contains('bust'));
+            hd.textContent='';
+            hd.classList.remove('bust');
+        }
+    }
+}
+function updateLivePreviewInternal() {
     update121Readout();
     // Always start from a clean slate so a cleared/undone entry can never
     // leave a projected number sitting in the header.
@@ -470,6 +486,8 @@ function finish121Leg(won, score = 0) {
     // Clear the completed visit before changing either side's start.
     clearInput();
     handle121LegEnd(won, score);
+    update121Readout();
+    updatePlayerHeaders();
     saveActiveGame();
     updateUndoRedoButtons();
 }
@@ -844,6 +862,30 @@ function renderX01ScoreHistory() {
     const p3Col = document.getElementById('p3HistoryCol');
     const p4Col = document.getElementById('p4HistoryCol');
 
+    // In Co-op there is one score ledger but two visible thrower columns.
+    // Place each committed visit under its actual named member, never invent
+    // an owner for an ambiguous old history entry.
+    const members=cooperative121Members(game);
+    if(members){
+        const active=display121ActiveSide(game), player=game.players[0], history=player.history||[];
+        const owners=history.map(e=>{const matches=members.map((m,i)=>m.name===e?.thrower?i:-1).filter(i=>i>=0);return matches.length===1?matches[0]:-1;});
+        let remaining=player.score;const left=[];
+        for(let i=history.length-1;i>=0;i--){const e=history[i];left[i]=remaining;remaining+=typeof e==='object'?(e.bust?0:e.score):e;}
+        p2Col.style.display=p4Col.style.display='none';p1Col.style.display=p3Col.style.display='flex';
+        roundCol.innerHTML=Array.from({length:history.length+1},(_,i)=>`<div class="round-number${i===history.length?' current':''}">${i+1}</div>`).join('');
+        [p1Col,p3Col].forEach((col,side)=>{
+            col.dataset.side=side;col.classList.toggle('active',side===active);
+            col.innerHTML=Array.from({length:history.length+1},(_,i)=>{
+                if(i===history.length)return `<div class="score-history-entry${side===active?' current':''}">${side===active?'<b aria-label="Throwing now">…</b>':''}</div>`;
+                if(owners[i]!==side)return '<div class="score-history-entry"></div>';
+                const e=history[i],bust=!!e?.bust,miss=!!e?.miss,score=typeof e==='object'?e.score:e;
+                return `<div class="score-history-entry${bust?' bust':miss?' miss':''}"><b>${bust?'BUST':miss?'MISS':score}</b><span>${left[i]}</span></div>`;
+            }).join('');
+        });
+        setTimeout(()=>{[p1Col,p3Col,roundCol,x01Main].forEach(c=>c.scrollTop=c.scrollHeight);},10);
+        return;
+    }
+
     // Column visibility based on player count
     // Layout: 1 | Round | 2  (2-player)
     //          1 | 2 | Round | 3  (3-player)
@@ -1142,7 +1184,7 @@ function initX01Controls() {
             const controls = document.getElementById('x01Controls');
             if (!controls || controls.classList.contains('hidden')) return;
             if (isAdditiveScoreGame()) return;
-            if (idx !== game.currentPlayer) return;
+            if (idx !== display121ActiveSide(game)) return;
             e.preventDefault();
             if (omniTurn()) return; // detected darts are what was thrown, not what is left
             if (expressionStr.length > 0) {

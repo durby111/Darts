@@ -55,6 +55,16 @@ import {
     commitTurn as robinCommit
 } from './robinhood.js';
 
+function hammerDartTile(hit, i, count, hammer) {
+    const weight = (hammer.round === 8 || hammer.tiebreaker ? [1, 3, 5] : [1, 2, 3])[i];
+    const miss = hit?.kind === 'miss';
+    const label = miss ? 'MISS' : `×${weight}`;
+    const face = Number(hit?.points || 0) / ({single:1,double:2,triple:3}[hit?.kind] || 1);
+    const detail = !hit ? '' : miss ? '0 pts' : `${face===25?(hit.kind==='double'?'Bull 50':'Bull 25'):hit.kind[0].toUpperCase()+face} · ${hit.points * weight} pts`;
+    const cls = hit ? (miss ? 'used miss' : 'used') : (i === count ? 'empty next' : 'empty');
+    return {label, detail, cls, aria:`Dart ${i+1}: ${label}${detail ? ', '+detail : i === count ? ', next to throw' : ', waiting'}`};
+}
+
 const DARTS_PER_TURN = 3;
 
 let onChange = null;
@@ -343,11 +353,13 @@ function setLabel(id, text, enabled) {
 function refresh() {
     const target = currentTarget();
     const buttons = describeButtons();
-    setText('targetStage', target ? target.label.split(' ')[0] : '—');
+    document.getElementById('targetGameMain')?.classList.toggle('hammer-target', isHammer());
+    setText('targetStage', isHammer() ? (game.hammer.tiebreaker ? 'Tiebreak' : `Round ${game.hammer.round}`) : (target ? target.label.split(' ')[0] : '—'));
     setText('targetValue', target ? String(target.value).replace(/^BULL$/, 'Bull') : '—');
 
     const hint = document.getElementById('targetHint');
     if (hint) {
+        hint.hidden = isHammer();
         const dartsLeft = DARTS_PER_TURN - dartsUsed();
         const dartsLine = `${dartsLeft} dart${dartsLeft === 1 ? '' : 's'} left this turn.`;
         if (isBaseball()) {
@@ -377,10 +389,7 @@ function refresh() {
             const n = target ? target.value : '—';
             hint.textContent = `Hit ${n}. Score = face × multiplier. Single + Double + Triple in one turn = SHANGHAI, instant win! ${dartsLine}`;
         } else if (isHammer()) {
-            const targetValue = target ? target.value : '—';
-            const finalRound = game.hammer && (game.hammer.round === 8 || game.hammer.tiebreaker);
-            const weights = finalRound ? '×1 / ×3 / ×5' : '×1 / ×2 / ×3';
-            hint.textContent = `Aim for ${targetValue}. Dart positions score ${weights}. Tap Miss Dart to preserve the position; miss all three and subtract triple the target. ${dartsLine}`;
+            hint.textContent = '';
         } else if (isRobinHood()) {
             hint.textContent = `Bulls only: Outer Bull = 100, Inner Bull = 200. Highest total after round 10 wins. ${dartsLine}`;
         }
@@ -409,13 +418,21 @@ function refresh() {
         if (hammer) {
             readout.replaceChildren(...Array.from({ length: DARTS_PER_TURN }, (_, i) => {
                 const hit = turnHits[i], tile = document.createElement('b');
-                tile.className = hit ? 'used' : 'empty';
-                tile.textContent = !hit ? '–' : hit.kind === 'miss' ? 'MISS' :
-                    target?.value === 'Bull' ? (hit.kind === 'double' ? '50' : '25') :
-                    hit.kind[0].toUpperCase() + target?.value;
+                const display = hammerDartTile(hit, i, turnHits.length, game.hammer);
+                tile.className = display.cls;
+                tile.setAttribute('aria-label', display.aria);
+                const label = document.createElement('span');
+                label.className = 'hammer-primary';
+                label.textContent = display.label;
+                tile.append(label);
+                if (display.detail) {
+                    const detail = document.createElement('small');
+                    detail.textContent = display.detail;
+                    tile.append(detail);
+                }
                 return tile;
             }));
-            readout.setAttribute('aria-label', `${turnHits.length} of 3 darts: ${Array.from(readout.children).map(tile => tile.textContent).join(', ')}`);
+            readout.setAttribute('aria-label', `${turnHits.length} of 3 darts: ${Array.from(readout.children).map(tile => tile.getAttribute('aria-label')).join('; ')}`);
         }
     }
     setText('targetTurnScore', String(turnTotal()));

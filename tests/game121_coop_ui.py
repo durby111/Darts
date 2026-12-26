@@ -40,6 +40,16 @@ async def run(b,base,path):
   assert len(s['teams'])==1 and [m['name'] for m in s['teams'][0]['members']]==['Alice','Bob'] and s['teams'][0]['rotationIndex']==rot,(path,s['teams'])
   assert s['game121']['currentLeg']==leg and s['game121']['dartsThrown']==darts,(path,s['game121'])
   if not v3:await expect(p.locator('#homeThrower')).to_contain_text(['Alice','Bob'][rot])
+  cards=p.locator('[data-121-player]:visible')
+  await expect(cards).to_have_count(2)
+  active=cards.locator('.g121-turn-state').filter(has_text='Throwing')
+  await expect(active).to_have_count(1)
+  await expect(cards.nth(rot).locator('.g121-turn-state')).to_contain_text('Throwing')
+  draft=s.get('input') if v3 else (s.get('x01Input') or {}).get('expressionStr')
+  projected=score-sum(int(n) for n in draft.split('+')) if draft and all(n.isdigit() for n in draft.split('+')) else score
+  if v3:await expect(p.locator('.scoreboard .score>strong')).to_have_text([str(projected)]*2)
+  else:
+   await expect(p.locator('#homeScore')).to_have_text(str(projected));await expect(p.locator('#awayScore')).to_have_text(str(projected))
   return s
  s=await check(121,0,1,0); ids=[m['id'] for m in s['teams'][0]['members']];assert all(ids) and len(set(ids))==2
  await visit([(20,3),(0,1),(0,1)]);await check(61,1,1,3)
@@ -65,6 +75,7 @@ async def run(b,base,path):
  results=p.locator('.g121-results')
  await expect(results.locator('[data-121-wins]')).to_have_text('1')
  await expect(results.locator('[data-121-losses]')).to_have_text('1')
+ await expect(results.locator('[data-121-member-checkouts]')).to_have_text(['0','1'])
  await expect(results.locator('[data-121-leg="1"]')).to_contain_text('Checked out by Bob')
  await expect(results.locator('[data-121-leg="2"]')).to_contain_text('No checkout')
  await expect(p.locator('.heat121-summary article')).to_have_count(2)

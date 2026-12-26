@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for (const path of ['../v2/dev/js/game121-modes.mjs','../v3/game121-modes.mjs','../v4/js/game121-modes.mjs']) {
  const s=readFileSync(new URL(path,import.meta.url),'utf8');
- const {actual121StartFor:actual,reached121StartFor:high,display121DartsLeft:left,render121LegResults:results,challenge121Title:title,apply121Outcome:next}=await import('data:text/javascript;base64,'+Buffer.from(s).toString('base64'));
+ const {actual121StartFor:actual,reached121StartFor:high,display121DartsLeft:left,display121LegsLeft:legs,checkout121ByMember:byMember,render121LegResults:results,challenge121Title:title,apply121Outcome:next}=await import('data:text/javascript;base64,'+Buffer.from(s).toString('base64'));
  const players=[{name:'A <&"X>',history:[0,120]},{name:'B',history:[0]}];
  for (const mode of ['vs','split','highscore']) {
   const x={mode,currentLeg:1,dartsPerLeg:12,dartsThrown:0,startingScore:121,highestStart:121,legResults:[]};
@@ -30,5 +30,12 @@ for (const path of ['../v2/dev/js/game121-modes.mjs','../v3/game121-modes.mjs','
  assert.match(results(coop,[{name:'Alice & Bob'}]),/Checked out by Alice &lt;&amp;&gt;/);
  assert.match(results(coop,[{name:'Alice & Bob'}]),/outcomes belong to the shared team/);
  assert.match(title(coop,[{name:'Alice & Bob'}]),/1 team win/);
+ assert.equal(legs({totalLegs:25,currentLeg:25,legResults:[]}),1);
+ assert.equal(legs({totalLegs:25,currentLeg:25,legResults:Array(25).fill(null)}),0);
+ assert.equal(legs({totalLegs:'infinite',currentLeg:100}),Infinity);
+ const members=[{id:'a',name:'Alice'},{id:'b',name:'Bob'}];
+ const attribution={legResults:[{winner:0,checkoutThrowerId:'b',checkoutThrower:'Alice'},{winner:0,checkoutThrower:' ALICE '},{winner:0,checkoutThrowerId:'unknown',checkoutThrower:'Bob'},{winner:-1},{winner:0,checkoutThrower:'Missing'}]};
+ assert.deepEqual(byMember(attribution,members),{counts:[1,1],unattributed:2});
+ assert.deepEqual(byMember({legResults:[{winner:0,checkoutThrower:'Same'}]},[{name:'Same'},{name:'same'}]),{counts:[0,0],unattributed:1});
  console.log('PASS',path,'actual final start, peak, escaped names, committed + pending side count, no winner, co-op checkout');
 }

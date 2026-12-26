@@ -310,19 +310,6 @@ body[data-page=Match] .scoreboard .score.on {
 
 /* 121 throw-line display: a separate live dart count and actual leg targets.
    Keep the original controls usable even on short/portrait viewports. */
-#game121Readout[hidden] { display:none !important; }
-#game121Readout.g121-readout { box-sizing:border-box; display:grid; grid-template-columns:minmax(86px, .8fr) minmax(0, 2fr); gap:6px; align-items:stretch; grid-column:1/-1; width:100%; max-width:none; margin:0; padding:4px; flex:none; color:inherit; border:1px solid currentColor; border-radius:8px; }
-.g121-left { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3px 6px; line-height:1; text-align:center; font-variant-numeric:tabular-nums; background:rgba(127,127,127,.12); border-radius:5px; }
-.g121-left strong { font-size:clamp(42px,8vw,76px); line-height:.95; font-weight:850; }
-.g121-left span,.g121-values small { font-size:clamp(.75rem,2vw,1rem); font-weight:700; line-height:1.15; margin-top:3px; }
-.g121-left.is-low { outline:2px solid currentColor; outline-offset:-2px; font-weight:900; }
-.g121-targets { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)); gap:3px; align-content:center; min-width:0; }
-.g121-side { min-width:0; padding:3px 5px; border:1px solid transparent; border-radius:5px; }
-.g121-side.is-active { border-color:currentColor; background:rgba(127,127,127,.08); }
-.g121-name { display:block; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:clamp(.75rem,2vw,1rem); }
-.g121-values { display:flex; justify-content:space-evenly; gap:3px; text-align:center; font-variant-numeric:tabular-nums; }
-.g121-values>span { display:flex; flex-direction:column; align-items:center; min-width:0; }
-.g121-values strong { font-size:clamp(24px,4vw,40px); line-height:1; font-weight:800; }
 .g121-results { width:100%; text-align:left; }
 .g121-results h3 { font-size:1.08rem; margin:14px 0 6px; }
 .g121-results table { width:100%; border-collapse:collapse; table-layout:auto; font-variant-numeric:tabular-nums; }
@@ -334,15 +321,103 @@ body[data-page=Match] .scoreboard .score.on {
 .g121-legs li>div { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
 .g121-legs li strong { text-align:right; overflow-wrap:anywhere; }
 .g121-legs li small { display:block; font-size:.82rem; margin-top:3px; }
-@media (max-width:520px) {
- #game121Readout.g121-readout { grid-template-columns:minmax(70px,.7fr) minmax(0,2fr); gap:4px; padding:3px; }
- .g121-targets { grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr)); }
- .g121-side { padding:3px; }
- .g121-values small { font-size:.69rem; }
- .g121-values strong { font-size:clamp(20px,5vw,30px); }
+
+
+/* 121 scorer: one cohesive header, with the underlying score engine untouched.
+   Side tints identify the players; text always uses the theme's readable ink. */
+.g121-scoreboard, #gameScreen[data-121-layout] {
+ --g121-surface:var(--surface,var(--panel,var(--color-surface,#20252a)));
+ --g121-raised:var(--raised,var(--soft,var(--color-surface-elevated,#2a3036)));
+ --g121-ink:var(--ink,var(--color-text,#f4f6fa));
+ --g121-line:color-mix(in srgb,var(--g121-ink) 18%,var(--g121-surface));
+ --g121-accent-0:#4d9efa; --g121-accent-1:#f0a144; --g121-accent-2:#31c6a3; --g121-accent-3:#b58af2;
 }
-@media (max-height:540px) and (orientation:landscape) {
- .g121-left strong { font-size:38px; }
- .g121-values strong { font-size:24px; }
- .g121-left span,.g121-values small { font-size:.72rem; }
+#gameScreen[data-121-layout] [data-121-player="0"],.g121-scoreboard [data-121-player="0"],.g121-darts[data-121-active-side="0"]{--g121-side:var(--side,var(--g121-accent-0,#4d9efa))}
+#gameScreen[data-121-layout] [data-121-player="1"],.g121-scoreboard [data-121-player="1"],.g121-darts[data-121-active-side="1"]{--g121-side:var(--side,var(--g121-accent-1,#f0a144))}
+#gameScreen[data-121-layout] [data-121-player="2"],.g121-scoreboard [data-121-player="2"],.g121-darts[data-121-active-side="2"]{--g121-side:var(--side,var(--g121-accent-2,#31c6a3))}
+#gameScreen[data-121-layout] [data-121-player="3"],.g121-scoreboard [data-121-player="3"],.g121-darts[data-121-active-side="3"]{--g121-side:var(--side,var(--g121-accent-3,#b58af2))}
+.g121-side-meta { width:100%; min-width:0; color:inherit; }
+.g121-side-values { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:4px; }
+.g121-side-values>span { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; padding:4px 2px; background:color-mix(in srgb,currentColor 8%,transparent); border-radius:5px; }
+.g121-side-values small { display:block; color:inherit; text-transform:none; letter-spacing:0; font:700 clamp(.68rem,1.6vw,.96rem)/1.2 system-ui,sans-serif; text-align:center; white-space:nowrap; }
+.g121-side-values b { display:block; color:inherit; font:800 clamp(22px,3.6vw,38px)/1.03 system-ui,sans-serif; font-variant-numeric:tabular-nums; letter-spacing:-.035em; }
+.g121-turn-state { display:flex; align-items:center; justify-content:space-between; gap:4px; font:700 clamp(.66rem,1.65vw,.92rem)/1.3 system-ui,sans-serif; padding:2px 3px 4px; }
+.g121-turn-state span { opacity:.9; white-space:nowrap; }
+#game121Readout[hidden] {display:none !important;}
+#game121Readout.g121-readout {
+ --g121-surface:var(--surface,var(--panel,var(--color-surface,#20252a)));
+ --g121-raised:var(--raised,var(--soft,var(--color-surface-elevated,#2a3036)));
+ --g121-ink:var(--ink,var(--color-text,#f4f6fa));
+ --g121-line:color-mix(in srgb,var(--g121-ink) 18%,var(--g121-surface));
+ box-sizing:border-box; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; align-items:stretch; width:100%; max-width:none; flex:none; color:var(--g121-ink); margin:0; padding:4px 0; grid-column:1/-1;
+}
+.g121-counter { border:1px solid var(--g121-line); border-radius:9px; background:var(--g121-surface); color:var(--g121-ink); display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; padding:5px 6px 4px; line-height:1; text-align:center; font-variant-numeric:tabular-nums; }
+.g121-darts { border-top:4px solid var(--g121-side); }
+.g121-legs-count { border-top:4px solid color-mix(in srgb,var(--g121-ink) 52%,var(--g121-surface)); }
+.g121-counter strong { font:850 clamp(42px,7.8vw,70px)/.98 system-ui,sans-serif; letter-spacing:-.07em; }
+.g121-counter>span { font:800 clamp(.8rem,2.1vw,1.22rem)/1.1 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.055em; }
+.g121-counter small { display:block; color:inherit; font:600 clamp(.69rem,1.6vw,.86rem)/1.15 system-ui,sans-serif; text-transform:none; letter-spacing:0; padding-top:2px; }
+.g121-counter.is-low,.g121-counter.is-last { box-shadow:inset 0 0 0 2px var(--g121-side,var(--g121-ink)); }
+@media(max-width:520px) {
+ .g121-side-values small {font-size:.66rem;}
+ .g121-side-values b {font-size:clamp(21px,5.4vw,29px);}
+ .g121-counter strong {font-size:42px;}
+ .g121-counter {padding:3px 5px;}
+}
+@media(max-height:540px) and (orientation:landscape) {
+ .g121-counter strong {font-size:36px;}
+ .g121-side-values b {font-size:20px;}
+}
+
+.g121-scoreboard {gap:7px;}
+body .g121-scoreboard .score[data-121-player] {
+ display:flex; flex-direction:column; align-items:center; min-width:0; padding:7px 8px 6px; gap:3px; background:var(--g121-surface); color:var(--g121-ink); border:1px solid var(--g121-line); border-top:5px solid var(--g121-side); border-radius:9px; text-align:center;
+}
+body .g121-scoreboard .score[data-121-player].on {background:color-mix(in srgb,var(--g121-side) 13%,var(--g121-surface)); color:var(--g121-ink);outline:2px solid var(--g121-side);outline-offset:-3px;}
+body .g121-scoreboard .score[data-121-player]>strong {font:850 clamp(34px,10vw,86px)/.98 system-ui,sans-serif; letter-spacing:-.065em; color:inherit;}
+body .g121-scoreboard .score[data-121-player]>b {max-width:100%; color:inherit; }
+body .g121-scoreboard.n3 .score[data-121-player]>strong,body .g121-scoreboard.n4 .score[data-121-player]>strong {font-size:clamp(30px,7vw,64px);}
+@media(max-width:520px) {
+ body .g121-scoreboard:is(.n3,.n4){grid-template-columns:repeat(2,minmax(0,1fr));}
+ body .g121-scoreboard .score[data-121-player]{padding:4px 5px;gap:2px;}
+}
+
+/* The scorer has Menu/Back controls of its own. Avoid wasting throw-line
+   viewport on the general navigation bar while playing 121 on a phone. */
+@media(max-width:900px) {
+ body[data-121-layout] nav {display:none;}
+ body[data-121-layout] main {padding-bottom:12px;}
+ body[data-121-layout] .playgrid {gap:5px;}
+ body[data-121-layout] .playgrid .side {gap:5px;}
+ body[data-121-layout] .playgrid .controls {padding:8px;}
+ body[data-121-layout] .pad.stack {gap:4px;}
+ body[data-121-layout] .pad .keys {gap:4px;}
+ body[data-121-layout] .pad .keys:not(.quickkeys)>button {min-height:44px;padding:5px 3px;}
+ body[data-121-layout] .pad .quickkeys>button {min-height:37px;padding:4px 3px;}
+ body[data-121-layout] .pad .entry {padding:6px 10px;}
+ body[data-121-layout] .pad .mini {min-height:34px;padding:4px 7px;}
+}
+@media(max-width:520px) {
+ body[data-121-layout] .g121-scoreboard:is(.n3,.n4) .score[data-121-player] {padding:3px 5px;gap:0;}
+ body[data-121-layout] .g121-scoreboard:is(.n3,.n4) .score[data-121-player]>b {font-size:.82rem;line-height:1.1;}
+ body[data-121-layout] .g121-scoreboard:is(.n3,.n4) .score[data-121-player]>strong {font-size:28px;}
+ body[data-121-layout] .g121-scoreboard:is(.n3,.n4) .g121-side-values>span {padding:1px 2px;}
+ body[data-121-layout] .g121-scoreboard:is(.n3,.n4) .g121-turn-state {font-size:.64rem;padding:1px 2px 2px;}
+ body[data-121-layout] .pad .entry {padding:3px 8px;}
+}
+
+/* Hammer: dart-position multipliers and hit results. */
+.turn .hammer-readout > b {display:grid;align-content:center;justify-items:center;gap:2px;grid-template-rows:auto auto;min-height:clamp(50px,7vh,88px);}
+.turn .hammer-readout > b .hammer-primary {font-size:inherit;line-height:1;font-weight:900;white-space:nowrap;}
+.turn .hammer-readout > b small {display:block;font-size:clamp(.65rem,1.8vw,1rem);line-height:1.1;font-weight:700;white-space:nowrap;color:inherit;}
+.turn .hammer-readout > b.next {color:#fff8d2;background:#263319;border-color:#dded78;box-shadow:inset 0 0 0 2px #dded78;}
+.turn .hammer-readout > b.miss {color:#ffbd9d;background:#341f20;border-color:#f09a75;}
+
+.focus.hammer-target small{font-size:clamp(1.25rem,4vw,2.25rem);font-weight:800}.focus.hammer-target strong{font-size:clamp(5rem,22vw,12rem);line-height:1}@media(max-height:600px){.focus.hammer-target strong{font-size:clamp(3rem,16vh,7rem)}}
+/* Keep the full 121 keypad inside compact 3/4-player phone screens. */
+@media(max-width:520px) {
+ body[data-121-layout] .g121-scoreboard:is(.n3,.n4){gap:3px;}
+ body[data-121-layout] .g121-scoreboard:is(.n3,.n4) .score[data-121-player]{padding:1px 4px;}
+ body[data-121-layout] .playgrid .side{gap:3px;}
+ body[data-121-layout] .pad .quickkeys>button{min-height:34px;}
 }

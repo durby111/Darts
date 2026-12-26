@@ -4,6 +4,7 @@
    ============================================ */
 
 import { BUILD_STORAGE } from './build-context.js';
+import { win121ConfigValue } from './game121-modes.mjs';
 
 // Singleton game state
 export let game = {
@@ -448,8 +449,8 @@ export function saveActiveGame() {
         x01Input: game.x01Input ? deepClone(game.x01Input) : null,
         minnesotaPlaces: game.minnesotaPlaces ? deepClone(game.minnesotaPlaces) : null,
         minnesotaInput: game.minnesotaInput ? deepClone(game.minnesotaInput) : null,
-        undoHistory: (recordingSession() || game.minnesotaPlaces || (game.players.some(p => p.bot) || game.teams?.some(t => t.members.some(m => m.bot)))) ? game.undoHistory : [],
-        redoHistory: (recordingSession() || game.minnesotaPlaces || (game.players.some(p => p.bot) || game.teams?.some(t => t.members.some(m => m.bot)))) ? game.redoHistory : [],
+        undoHistory: (recordingSession() || game.minnesotaPlaces || (game.players.some(p => p.bot) || game.teams?.some(t => t.members.some(m => m.bot)))) ? game.undoHistory : ['cricket','minnesota'].includes(game.ticTacToe?.variant) ? game.undoHistory.slice(-20) : [],
+        redoHistory: (recordingSession() || game.minnesotaPlaces || (game.players.some(p => p.bot) || game.teams?.some(t => t.members.some(m => m.bot)))) ? game.redoHistory : ['cricket','minnesota'].includes(game.ticTacToe?.variant) ? game.redoHistory.slice(-20) : [],
         timestamp: Date.now()
     };
     try {
@@ -604,9 +605,11 @@ export function getCurrentConfig() {
         spanishBulls: document.getElementById('spanishBulls').checked,
         brisketStart: Number(document.getElementById('brisketStart')?.value || 1),
         brisketBulls: document.getElementById('brisketBulls')?.checked !== false,
+        ticTacToeVariant: document.getElementById('ticTacToeVariant').value,
         game121Mode: document.getElementById('game121Mode').value,
         game121Solo: document.getElementById('game121SoloMode').checked,
         game121Penalty: document.getElementById('legLossPenalty121').value,
+        game121WinIncrement: win121ConfigValue(document.getElementById('legWinIncrement121').value),
         dartsPerLeg: document.getElementById('dartsPerLeg').value,
         totalLegs121: document.getElementById('totalLegs121').value,
         baseballVariant: document.getElementById('baseballVariant')?.value,
@@ -635,9 +638,11 @@ export function applyConfig(config) {
     if (brisketStart) brisketStart.value = String(Number.isInteger(Number(config.brisketStart)) && Number(config.brisketStart) >= 1 && Number(config.brisketStart) <= 15 ? Number(config.brisketStart) : 1);
     const brisketBulls = document.getElementById('brisketBulls');
     if (brisketBulls) brisketBulls.checked = config.brisketBulls !== false;
+    document.getElementById('ticTacToeVariant').value = ['cricket','minnesota'].includes(config.ticTacToeVariant) ? config.ticTacToeVariant : 'standard';
     document.getElementById('game121Mode').value = ['vs','split','highscore','coop'].includes(config.game121Mode) ? config.game121Mode : 'vs';
     document.getElementById('game121SoloMode').checked = !!config.game121Solo;
     document.getElementById('legLossPenalty121').value = config.game121Penalty || '1';
+    document.getElementById('legWinIncrement121').value = win121ConfigValue(config.game121WinIncrement);
     document.dispatchEvent(new CustomEvent('blakeout121ConfigRestored'));
     if (config.dartsPerLeg) document.getElementById('dartsPerLeg').value = config.dartsPerLeg;
     if (config.totalLegs121) document.getElementById('totalLegs121').value = config.totalLegs121;

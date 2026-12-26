@@ -38,11 +38,11 @@ async def run(b,base,path,mode,width):
   read=p.locator('#game121Readout')
   await expect(read).to_be_visible()
   await expect(read.locator('[data-121-darts-left]')).to_have_text(str(left))
-  await expect(read.locator('[data-121-start]')).to_have_text([str(n) for n in starts])
-  await expect(read.locator('[data-121-high]')).to_have_text([str(n) for n in highs])
+  await expect(p.locator('[data-121-start]:visible')).to_have_text([str(n) for n in starts])
+  await expect(p.locator('[data-121-high]:visible')).to_have_text([str(n) for n in highs])
   geometry=await read.evaluate("""el=>{const r=el.getBoundingClientRect(),n=el.querySelector('[data-121-darts-left]');return {x:r.x,y:r.y,w:r.width,h:r.height,scroll:el.scrollWidth,client:el.clientWidth,font:parseFloat(getComputedStyle(n).fontSize),inView:r.bottom<=innerHeight+2}}""")
   assert geometry['scroll']<=geometry['client']+2 and geometry['font']>=40 and geometry['inView'],(path,width,mode,geometry)
- def shown(values):return values[:1] if mode=='vs' else values
+ def shown(values):return values
  await expect_scores([121,121])
  await expect_readout(12,shown([121,121]),shown([121,121]))
  s=await state();assert s['game121']['mode']==mode

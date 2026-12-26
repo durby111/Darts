@@ -173,11 +173,11 @@ export const GAME_REGISTRY = [
         rules: 'A match of three legs: Cricket, 301 and 501. The loser of each leg picks the next game. First to win 2 legs takes the match.'
     },
     {
-        id: '121', label: '121 VS', sub: 'VS / Split / HighScore', icon: '⏱',
+        id: '121', label: '121 Duel', sub: 'Duel / Split / HighScore / Co-op', icon: '⏱',
         engine: 'special', category: 'x01',
         tags: ['x01', 'checkout', 'practice', 'legs', 'solo'],
         desc: 'Check out from 121 in a fixed number of darts. Win legs to raise the bar.',
-        rules: 'Check out from 121 (double out) within your dart allotment. Every player gets the full number of darts: 12 darts is 4 rounds each. Win the leg and your next start goes up; run out of darts and it drops by the penalty. Most legs won takes the match.'
+        rules: 'Check out from 121 by double-out before the dart limit. Duel: either winner raises the shared next-leg start; without a checkout it drops by the selected penalty. Split: each player tracks their own starting target; the winner rises and the others fall. HighScore: independent targets with a four-point loss penalty and a minimum of 2. Co-op: two throwers alternate visits on one remaining score and shared dart allowance; a checkout raises the next start without a loss deduction. The checkout increase is adjustable. Most legs won decides competitive play; Co-op records shared team wins and individual checkouts.'
     },
     {
         id: 'baseball', label: 'Baseball', sub: '9 innings', icon: '⚾',
@@ -236,7 +236,7 @@ export const GAME_REGISTRY = [
         minPlayers: 2, maxPlayers: 2,
         tags: ['tic tac toe', 'tic tac darts', 'x and o', 'random numbers', 'party', 'new'],
         desc: 'Claim dartboard squares with four marks and connect three in a row.',
-        rules: 'Bull is the center of a 3×3 board; eight random numbers fill the other squares. Single = 1 mark, Double = 2, Triple = 3 (Bull = 1/2). Four marks claims a square. First to claim 3 in a row wins; a full Cats board goes to the player with more squares.'
+        rules: 'In the default mode, Bull is the center of a 3×3 board; eight random numbers fill the other squares. Cricket numbers uses 15–20 and Bull, plus two distinct repeats, in random positions. Minnesota mode places Bed in the center and Bull, Doubles, Triples and five cricket numbers around it. A double or triple on a cricket number credits the normal target or one special mark, never both. Three matching cricket darts can count one Bed mark instead. Single = 1 mark, Double = 2, Triple = 3 (Bull = 1/2). Four marks claims a square. First to claim 3 in a row wins; a full Cats board goes to the player with more squares.'
     },
     {
         id: 'robinhood', label: 'Robin Hood', sub: 'Bulls worth 100/200', icon: '🏹',

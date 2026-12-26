@@ -6,6 +6,8 @@ import { CATEGORIES, getGame, listGames } from './registry.js';
 import { boardIcon } from './board.js';
 import { showRules } from './picker.js';
 import { loadLeaderboard } from './game121.js';
+import { game } from './state.js';
+import { label121 } from './game121-modes.mjs';
 
 const el = id => document.getElementById(id);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -14,7 +16,7 @@ const VIEWS = ['play', 'players', 'rules'];
 export function syncGameLine(type) {
     const title = el('gameTitle');
     if (!title) return;
-    title.textContent = getGame(type)?.label || type;
+    title.textContent = game.game121 && type==='121' ? label121(game.game121) : getGame(type)?.label || type;
 }
 
 export function showView(view) {

@@ -23,7 +23,7 @@ export function toDart(raw) {
  * already was) or 'refused'. needsChoice is true while the player still has
  * to say where a dart counts; pulling the darts then waits for the answer.
  */
-export function createVisits({ blocked, pendingCount, applyDart, commitTurn, needsChoice = () => false, holdPlace = () => false, send, notify }) {
+export function createVisits({ blocked, pendingCount, applyDart, commitTurn, needsChoice = () => false, strictChoice = () => false, holdPlace = () => false, send, notify }) {
     let seen = [];          // darts detected this visit: { index, signature }
     let committed = false;  // turn already ended in BlakeOut, darts not yet pulled
     let pulled = false;     // darts pulled, turn waiting for the player's choice
@@ -66,6 +66,7 @@ export function createVisits({ blocked, pendingCount, applyDart, commitTurn, nee
             }
             reset();
         } else if (pulled) {
+            if(strictChoice()) { notify('Choose Count Bed or Keep the darts before the next throw.');return 'waiting'; }
             // Next player is throwing: enter the last turn as it is shown.
             if (pendingCount() > 0) {
                 commit();

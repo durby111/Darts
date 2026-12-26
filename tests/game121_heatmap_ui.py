@@ -71,7 +71,8 @@ async def run(b,base,path,width):
  await expect(slots.nth(0)).to_contain_text('4 mapped')
  await expect(slots.nth(1)).to_contain_text('1 mapped')
  await expect(slots.nth(1)).to_contain_text('1 manual/unmapped visits')
- assert await slots.nth(0).locator('.heat121-cell').count()==2,(path,await slots.nth(0).locator('.heat121-cell').count())
+ assert await slots.nth(0).locator('.heat121-density path').count()>0
+ assert float(await slots.nth(0).locator('[data-heat121-board]').get_attribute('data-heat121-peak')) > float(await slots.nth(1).locator('[data-heat121-board]').get_attribute('data-heat121-peak'))
  s=await state();assert s['game121']['heatmap']['1:solo']['manualVisits']==1 and s['game121']['heatmap']['1:solo']['mapped']==1
  assert await p.evaluate("()=>document.documentElement.scrollWidth<=window.innerWidth+1"),path
  assert not errors,(path,errors)
