@@ -1,0 +1,40 @@
+.blake-fullscreen-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;padding:5px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;cursor:pointer;touch-action:manipulation;line-height:1}
+.blake-fullscreen-btn svg{width:20px;height:20px;pointer-events:none}
+.blake-fullscreen-btn[aria-pressed="true"]{background:rgba(125,125,125,.22)}
+.blake-fullscreen-btn:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#blakeFullscreenStatus:not(:empty){position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:12px 16px;box-sizing:border-box;border:1px solid #7e9ea9;border-radius:10px;background:#15232f;color:#fff;box-shadow:0 6px 22px #0008;z-index:2147483646;font:600 14px/1.45 system-ui,sans-serif;pointer-events:none}
+/* Reuse the round/info line rather than overlaying a scoring target. */
+#gameScreen .center-logo>.blake-fullscreen-btn{order:3}
+#gameScreen[data-121-layout] .center-logo>.blake-fullscreen-btn{order:1}
+
+/* Landscape: the 121 readout and keypad share the width instead of forcing
+   an oversized portrait stack. Existing history stays in the left pane. */
+@media(min-width:640px) and (orientation:landscape){
+ :root #gameScreen[data-121-layout][data-121-layout][style*="display: flex"]{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto auto minmax(25px,1fr);gap:5px;align-content:start}
+ :root #gameScreen[data-121-layout][data-121-layout] #scoreHeader{grid-column:1;grid-row:1;align-self:start;min-width:0}
+ :root #gameScreen[data-121-layout][data-121-layout] #game121Readout{grid-column:1;grid-row:2;align-self:start}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Main{grid-column:1;grid-row:3;min-height:25px;overflow-y:auto}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls{grid-column:2;grid-row:1/4;min-width:0;min-height:0;overflow-y:auto;align-self:stretch}
+ :root #gameScreen[data-121-layout][data-121-layout] .center-logo::after{content:none}
+ :root #gameScreen[data-121-layout][data-121-layout] .player-header[data-121-player] .score-big{font-size:clamp(34px,min(8dvh,27cqi),76px)}
+ :root #gameScreen[data-121-layout][data-121-layout] .center-logo>.blake-account-chip{margin-left:auto;max-width:90px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ /* Ten Minnesota targets cannot each fit a 44px hit area in a 390px
+    phone screen. Let the board scroll independently, never overlap. */
+ #gameScreen .cricket-main{overflow-y:auto;touch-action:pan-y}
+ #gameScreen .cricket-main #cricketGrid{flex:1 0 auto;min-height:100%;height:auto}
+ #gameScreen .cricket-main #cricketGrid .cricket-row{flex:1 0 46px;min-height:46px}
+ #gameScreen .cricket-main .cricket-row .cricket-buttons button{min-height:44px;height:44px;padding-block:2px;touch-action:pan-y}
+ :root #gameScreen[data-121-layout][data-121-layout] .player-header[data-121-player]{padding:3px 4px;gap:1px}
+ :root #gameScreen[data-121-layout][data-121-layout] .player-header[data-121-player] .player-name{font-size:16px}
+ :root #gameScreen[data-121-layout][data-121-layout] .g121-side-values small{font-size:11px}
+ :root #gameScreen[data-121-layout][data-121-layout] .g121-turn-state{font-size:11px}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls{padding:4px;gap:4px;touch-action:pan-y}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .x01-input-row{margin:0}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .number-pad{flex:none;min-height:0;gap:4px}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .x01-num-btn{min-height:40px;padding:4px;touch-action:pan-y}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .x01-quick-btn{min-height:34px;padding:3px;touch-action:pan-y}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .x01-bottom-row{margin:0}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .x01-bottom-row .btn{min-height:44px;padding:4px}
+}

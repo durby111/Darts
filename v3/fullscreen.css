@@ -1,0 +1,40 @@
+.blake-fullscreen-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;padding:5px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;cursor:pointer;touch-action:manipulation;line-height:1}
+.blake-fullscreen-btn svg{width:20px;height:20px;pointer-events:none}
+.blake-fullscreen-btn[aria-pressed="true"]{background:rgba(125,125,125,.22)}
+.blake-fullscreen-btn:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#blakeFullscreenStatus:not(:empty){position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:12px 16px;box-sizing:border-box;border:1px solid #7e9ea9;border-radius:10px;background:#15232f;color:#fff;box-shadow:0 6px 22px #0008;z-index:2147483646;font:600 14px/1.45 system-ui,sans-serif;pointer-events:none}
+.matchtop .row .blake-fullscreen-btn{padding:5px;flex:0 0 44px}
+@media(max-width:490px){.matchtop{flex-wrap:wrap;gap:4px}.matchtop .row{flex:none;max-width:100%;flex-wrap:wrap}}
+/* Keep the extra control in the existing single row on compact phones.
+   Long match titles may wrap naturally, rather than clip any control. */
+@media(max-width:490px){
+ .matchtop .row{gap:3px}
+ .matchtop .row>button:not(.blake-fullscreen-btn){min-width:44px;min-height:44px;padding-inline:5px;font-size:12px}
+ .matchtop .row>.omni-chip{gap:4px}
+}
+
+/* During landscape play the existing in-match Menu provides Home/Resume.
+   Remove the fixed general navigation from the throw controls' hit area. */
+@media(max-height:850px) and (orientation:landscape){
+ body[data-page=Match]>header{display:none}
+ body[data-page=Match] main,body[data-page=Match] main:has(.duel){padding:8px 0 12px}
+ body[data-page=Match]:has(main .duel){height:auto;min-height:100dvh}
+ body[data-page=Match] main:has(.duel){min-height:0}
+ .duel .turn{position:static}
+}
+@media(min-width:640px) and (orientation:landscape){
+ body[data-121-layout] .playgrid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start;gap:12px}
+ body[data-121-layout] .playgrid .side{position:static}
+ body[data-121-layout] .g121-scoreboard .score[data-121-player]>strong{font-size:clamp(34px,min(8dvh,9vw),76px)}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .duel .score{padding:4px;min-height:0}
+ .duel .score strong{font-size:clamp(2rem,8dvh,3.2rem)}
+ .duel .duelInfo{gap:2px}
+ body[data-121-layout] .playgrid .side{gap:4px}
+ body[data-121-layout] .g121-side-values small{font-size:11px}
+ body[data-121-layout] .g121-turn-state{font-size:11px}
+ body[data-121-layout] .pad .keys:not(.quickkeys)>button{min-height:40px;padding:3px}
+ body[data-121-layout] .pad .quickkeys>button{min-height:34px;padding:3px}
+ body[data-121-layout] .pad .entry{padding:4px 8px}
+}

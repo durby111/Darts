@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "default": "V3",
   "versions": [
     {
       "id": "V1",
@@ -13,21 +14,21 @@
       "path": "/v2/dev/",
       "status": "active",
       "title": "Classic",
-      "build": "f6b713bcc883e017"
+      "build": "a2ca1313ef30f039"
     },
     {
       "id": "V3",
       "path": "/v3/",
       "status": "active",
       "title": "Astra",
-      "build": "175aca7cabfeee27"
+      "build": "a227cda59aea2967"
     },
     {
       "id": "V4",
       "path": "/v4/",
       "status": "active",
       "title": "Next",
-      "build": "d9bec0b3a9c20aa9"
+      "build": "8ba771d17a7fd3a0"
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { fullButton,fullLabel,toggleFull } from './fullscreen.mjs?v=fullscreen1';
 import {isEscalatingShark,renderSharkTank} from './shark-tank.mjs';
 import { nextDashTarget, addDashDart, renderDash } from './dash.mjs';
 import { render121Heatmaps } from './game121-heatmap.mjs?v=20261226-shark-dash';
@@ -340,18 +341,6 @@ function result(){
 function menuButton(){
  return btn('pause','<svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>Menu','mini','title="Pause and open match menu"')
 }
-// Browser chrome belongs to the browser. Only request fullscreen on a deliberate tap.
-const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)
-const fullLabel=()=>isFull()?'Exit full screen':'Full screen'
-const syncFull=()=>document.querySelectorAll('[data-do="toggleFull"]').forEach(b=>b.textContent=fullLabel())
-document.addEventListener('fullscreenchange',syncFull)
-document.addEventListener('webkitfullscreenchange',syncFull)
-async function toggleFull(){
- const el=document.documentElement, active=isFull()
- const fn=active?(document.exitFullscreen||document.webkitExitFullscreen):(el.requestFullscreen||el.webkitRequestFullscreen)
- if(!fn)return toast('This browser controls its own title bar. Full screen is unavailable here.',5000)
- try{await fn.call(active?document:el);syncFull()}catch{toast('This browser did not allow full screen. Your game is unchanged.',5000)}
-}
 function matchMenu(){
  return modal('Match paused',`${btn('close','Resume','primary')}
  ${btn('toggleFull',fullLabel())}
@@ -417,7 +406,7 @@ function match(){
  let last=g.log.at(-1)
  const x01=R.engine()==='x01'&&!g.game121
  const detected=g.game121&&g.omniDarts?.length&&!g.remaining&&playX01Darts(g.omniDarts,{mode:'x01',score:player().score,doubleOut:true,needsDoubleIn:false}).values.join('+')===g.input?g.omniDarts.length:0
- const top=`<div class="split matchtop"><h2>${g.chicago?'Chicago / ':''}${esc(g.game121?label121(g.game121):def(g.type).label)}</h2><div class="row">${btn('rules','Rules','mini')}${btn('log','Turns','mini')}${menuButton()}</div></div>`
+ const top=`<div class="split matchtop"><h2>${g.chicago?'Chicago / ':''}${esc(g.game121?label121(g.game121):def(g.type).label)}</h2><div class="row">${btn('rules','Rules','mini')}${btn('log','Turns','mini')}${fullButton()}${menuButton()}</div></div>`
  if(g.teamCricket||R.engine()==='cricket'){
   const middle=`<div class="duelInfo"><b>${esc(round())}</b><span class="muted">${g.cfg.cut?'Cutthroat':g.cfg.best>1?'Best of '+g.cfg.best:'Cricket'}</span><div class="row">${btn('undo','Undo','mini',dis(!session.past.length))}${btn('redo','Redo','mini',dis(!session.future.length))}</div><span class="muted">${last?esc(last.text):'First turn'}</span></div>`
   return `<div class="duel${g.players.length>2?' cricketMulti':''}" data-board-size="${cricketBoardSize()}" style="--right-count:${Math.max(1,g.players.length-1)}">${top}${scoreBoard(middle,true)}<div class="box controls">${inputArea()}</div><div class="desktoplog"><small>Recent turns</small>${historyLines(g.log,4,!!g.game121?.cooperativeTeam)}</div></div>`

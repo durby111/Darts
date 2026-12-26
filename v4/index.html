@@ -52,9 +52,10 @@
     <link rel="stylesheet" href="css/app.css">
     <link rel="stylesheet" href="css/game.css">
     <link rel="stylesheet" href="css/omni.css">
+<link rel="stylesheet" href="css/fullscreen.css?v=fullscreen1">
 <meta name="blakeout-version" content="V4">
-<meta name="blakeout-build" content="d9bec0b3a9c20aa9">
-<script defer src="release-check.js?v=d9bec0b3a9c20aa9"></script>
+<meta name="blakeout-build" content="8ba771d17a7fd3a0">
+<script defer src="release-check.js?v=8ba771d17a7fd3a0"></script>
 </head>
 <body>
     <!-- This startup guard is intentionally inline and ES5. It also works when modules fail. -->
@@ -470,7 +471,7 @@
 
     <div class="game-screen" id="gameScreen" data-turn="0" data-players="2">
         <div class="game-line">
-            <button type="button" class="btn btn--quiet" id="menuBtn"><span id="menuButtonText">Menu</span></button>
+            <div class="game-menu-actions"><button type="button" class="btn btn--quiet" id="menuBtn"><span id="menuButtonText">Menu</span></button><button type="button" class="blake-fullscreen-btn" data-blake-fullscreen aria-pressed="false" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button></div>
             <h1 id="gameTitle">501</h1>
             <span class="round-badge" id="roundBadge">Round 1</span>
         </div>
@@ -710,7 +711,8 @@
         </div>
     </div>
 
-    <script type="module" src="js/app.js?v=d9bec0b3a9c20aa9"></script>
+    <script type="module" src="js/app.js?v=8ba771d17a7fd3a0"></script>
     <script type="module" src="js/omni/omni-board.js"></script>
+<script type="module" src="js/fullscreen.mjs?v=fullscreen1"></script>
 </body>
 </html>
