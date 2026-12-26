@@ -401,6 +401,23 @@ function refresh() {
     }
     if (hitGrid) hitGrid.classList.toggle('has-miss', showMiss);
 
+    const readout = document.getElementById('hammerDarts');
+    if (readout) {
+        const hammer = isHammer();
+        readout.hidden = !hammer;
+        readout.closest('.target-turn-display').classList.toggle('hammer-turn', hammer);
+        if (hammer) {
+            readout.replaceChildren(...Array.from({ length: DARTS_PER_TURN }, (_, i) => {
+                const hit = turnHits[i], tile = document.createElement('b');
+                tile.className = hit ? 'used' : 'empty';
+                tile.textContent = !hit ? '–' : hit.kind === 'miss' ? 'MISS' :
+                    target?.value === 'Bull' ? (hit.kind === 'double' ? '50' : '25') :
+                    hit.kind[0].toUpperCase() + target?.value;
+                return tile;
+            }));
+            readout.setAttribute('aria-label', `${turnHits.length} of 3 darts: ${Array.from(readout.children).map(tile => tile.textContent).join(', ')}`);
+        }
+    }
     setText('targetTurnScore', String(turnTotal()));
 
     const undoBtn = document.getElementById('targetUndoBtn');

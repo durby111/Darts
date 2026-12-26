@@ -293,7 +293,7 @@ function specials(){
 function inputArea(){
  if(Bot.activeBot(g))return `<div class="focus"><small>Practice · ${esc(Bot.activeBot(g).skill)}</small><h2>${esc(R.currentThrower().name)}</h2>${btn('bot','Throw with BotBlake','primary')}</div>`
  if(numMode())return keypad()
- return `<div class="stack">${g.teamCricket||R.engine()==='cricket'?cricket():specials()}<div class="turn"><div class="row">${g.pendingDarts.map(d=>`<b>${esc(d.label)}</b>`).join('')||'<span class="muted">No darts yet</span>'}<small>${darts()} / 3</small></div><div class="row">${btn('dartmiss','Miss dart','grow',dis(darts()>=3))}${btn('enter','End turn','primary grow',dis(!darts()))}</div></div></div>`
+ return `<div class="stack">${g.teamCricket||R.engine()==='cricket'?cricket():specials()}<div class="turn">${g.hammer?`<div class="hammer-readout" role="status" aria-label="${darts()} of 3 darts">${Array.from({length:3},(_,i)=>{const d=g.pendingDarts[i],label=!d?'–':d.kind==='miss'?'MISS':R.target().currentTarget().value==='Bull'?(d.kind==='double'?'50':'25'):d.label;return `<b class="${d?'used':'empty'}">${esc(label)}</b>`}).join('')}</div>`:`<div class="row">${g.pendingDarts.map(d=>`<b>${esc(d.label)}</b>`).join('')||'<span class="muted">No darts yet</span>'}<small>${darts()} / 3</small></div>`}<div class="row">${btn('dartmiss','Miss dart','grow',dis(darts()>=3))}${btn('enter','End turn','primary grow',dis(!darts()))}</div></div></div>`
 }
 function result(){
  let r=g.result,x=g.game121

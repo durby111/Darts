@@ -2206,3 +2206,23 @@
     display: inline-block;
     cursor: pointer;
 }
+
+
+/* Throw-line-readable Hammer feedback, restricted to Hammer and Team Hammer. */
+.hammer-readout[hidden] { display: none; }
+.hammer-turn { align-items: center; gap: 8px; }
+.hammer-turn .target-turn-label { font-size: clamp(.75rem, 2vw, 1rem); white-space: nowrap; }
+.hammer-turn .target-turn-score { font-size: clamp(1.6rem, 4.8vw, 3rem); white-space: nowrap; }
+.hammer-readout {
+    display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px;
+    flex: 1 1 0; min-width: 0; align-items: center;
+}
+.hammer-readout > b {
+    display: grid; place-items: center; min-width: 0; padding: 5px 3px;
+    min-height: clamp(42px, 6.2vh, 76px); border-radius: 6px;
+    font-size: clamp(1.45rem, 5.6vw, 3.25rem); font-weight: 900;
+    line-height: 1; text-align: center; font-variant-numeric: tabular-nums;
+    background: #101a1b; color: #fff; border: 1px solid #829693;
+}
+.hammer-readout > b.empty { color: #a5b3b1; background: transparent; }
+@media(max-width:480px) { .hammer-turn .target-turn-label { display:none; } }
