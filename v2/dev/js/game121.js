@@ -1,4 +1,5 @@
-import { mode121, label121, start121For, highest121For, apply121Outcome } from './game121-modes.mjs';
+import { render121Heatmaps } from './game121-heatmap.mjs';
+import { mode121, label121, start121For, highest121For, reached121StartFor, render121LegResults, apply121Outcome } from './game121-modes.mjs';
 import { celebrateTurn, celebrateWinner } from './score-celebrations.mjs';
 /* ============================================
    121 Game Mode
@@ -23,6 +24,7 @@ import { celebrateTurn, celebrateWinner } from './score-celebrations.mjs';
    ============================================ */
 
 import { game, darts121PerPlayer } from './state.js';
+import { currentThrower, advanceRotation } from './teams.js';
 import { showModal, hideModal, showWinner, updateUndoRedoButtons } from './ui.js';
 
 const LEADERBOARD_KEY = 'blake_public_v2_121_leaderboard';
@@ -55,6 +57,7 @@ export function handle121LegEnd(won, checkoutScore = 0) {
     const starts = game.players.map((_, i) => start121For(g121, i));
     g121.legResults.push({
         winner: won ? playerIndex : -1,
+        ...(won && g121.cooperativeTeam ? { checkoutThrowerId: currentThrower(playerIndex)?.id, checkoutThrower: currentThrower(playerIndex)?.name } : {}),
         checkout: checkoutScore,
         startingScore: starts[playerIndex],
         dartsUsed: darts121PerPlayer(),
@@ -71,6 +74,7 @@ export function handle121LegEnd(won, checkoutScore = 0) {
     }
 
     if (won) celebrateTurn(checkoutScore, { checkout: true, numeric: true });
+    if (g121.cooperativeTeam) advanceRotation(playerIndex);
     g121.currentLeg++;
     g121.dartsThrown = 0;
     game.players.forEach((p, i) => {
@@ -96,7 +100,7 @@ function show121MatchSummary() {
         return;
     }
 
-    body.innerHTML = renderSummaryHtml();
+    body.innerHTML = renderSummaryHtml() + render121Heatmaps(game);
     // Record into the leaderboard, mark any new records, then render the board
     const records = updateLeaderboard();
     appendLeaderboardSection(body, records);
@@ -112,11 +116,6 @@ function renderSummaryHtml() {
     // Per-player rows
     const playerHeaderCells = game.players.map(p => `<th>${escapeHtml(p.name)}</th>`).join('');
     const totalLegs = g121.totalLegs === 'infinite' ? '∞' : g121.totalLegs;
-    const legsWonCells = game.players.map((p, i) =>
-        `<td class="num">${g121.legsWon[i] || 0}</td>`
-    ).join('');
-
-    const highRow = mode121(g121) !== 'vs' ? '<tr><td>Highest start</td>' + game.players.map((_,i)=>'<td class="num">'+highest121For(g121,i)+'</td>').join('') + '</tr>' : '';
     const bucketRows = ROUND_BUCKETS.map(bucket => {
         const cells = game.players.map((p, i) => {
             const counts = (g121.roundsByPlayer || {})[i] || {};
@@ -129,17 +128,15 @@ function renderSummaryHtml() {
         return `<tr><td>${label}</td>${cells}</tr>`;
     }).join('');
 
-    const teamTotalLegs = (g121.legsWon || []).reduce((s, n) => s + (n || 0), 0);
-    const highestStart = g121.highestStart || g121.startingScore;
-    const mode = g121.soloMode ? '121 VS · Solo / co-op' : label121(g121);
+    const mode = g121.cooperativeTeam ? '121 Co-op · Shared team' : g121.soloMode ? '121 VS · Solo / co-op' : label121(g121);
 
     return `
         <div class="summary-section-label">Match (${mode})</div>
+        ${render121LegResults(g121, game.players)}
+        <div class="summary-section-label">Scoring totals</div>
         <table class="summary-table">
             <thead><tr><th>Stat</th>${playerHeaderCells}</tr></thead>
             <tbody>
-                <tr><td>Legs won</td>${legsWonCells}</tr>
-                ${highRow}
                 ${bucketRows}
             </tbody>
         </table>
@@ -147,14 +144,6 @@ function renderSummaryHtml() {
         <div style="display:flex;justify-content:space-between;color:var(--color-text);padding:var(--space-xs) var(--space-md);">
             <span>Legs played</span>
             <span>${g121.legResults.length} / ${totalLegs}</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;color:var(--color-text);padding:var(--space-xs) var(--space-md);">
-            <span>Team legs won</span>
-            <span>${teamTotalLegs}</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;color:var(--color-text);padding:var(--space-xs) var(--space-md);">
-            <span>Highest leg-start</span>
-            <span>${highestStart}</span>
         </div>
     `;
 }
@@ -206,8 +195,8 @@ function updateLeaderboard() {
     const rows = loadLeaderboard();
     const byKey = new Map(rows.map(r => [r.key, r]));
     game.players.forEach((p, i) => {
-        const matchHigh = highest121For(g121, i);
-        const key = (p.rosterEmail || ('name:' + (p.name || '').trim().toLowerCase())) || '';
+        const matchHigh = reached121StartFor(g121, i) ?? highest121For(g121, i);
+        const key = g121.cooperativeTeam ? 'team121:'+JSON.stringify(game.teams[0].members.map(m=>m.name.trim().toLowerCase()).sort()) : (p.rosterEmail || ('name:' + (p.name || '').trim().toLowerCase())) || '';
         if (!key) return;
         const existing = byKey.get(key);
         const myWins = g121.legsWon[i] || 0;

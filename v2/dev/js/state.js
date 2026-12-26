@@ -635,7 +635,7 @@ export function applyConfig(config) {
     if (brisketStart) brisketStart.value = String(Number.isInteger(Number(config.brisketStart)) && Number(config.brisketStart) >= 1 && Number(config.brisketStart) <= 15 ? Number(config.brisketStart) : 1);
     const brisketBulls = document.getElementById('brisketBulls');
     if (brisketBulls) brisketBulls.checked = config.brisketBulls !== false;
-    document.getElementById('game121Mode').value = ['vs','split','highscore'].includes(config.game121Mode) ? config.game121Mode : 'vs';
+    document.getElementById('game121Mode').value = ['vs','split','highscore','coop'].includes(config.game121Mode) ? config.game121Mode : 'vs';
     document.getElementById('game121SoloMode').checked = !!config.game121Solo;
     document.getElementById('legLossPenalty121').value = config.game121Penalty || '1';
     document.dispatchEvent(new CustomEvent('blakeout121ConfigRestored'));

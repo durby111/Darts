@@ -375,13 +375,35 @@ export function setGameStartCallback(callback) {
     onGameStart = callback;
 }
 
+function cooperative121Selected() {
+    return document.getElementById('gameType').value === '121' && document.getElementById('game121Mode').value === 'coop';
+}
 function sync121Format() {
     const mode = mode121(document.getElementById('game121Mode').value);
     const solo = document.getElementById('game121SoloMode');
     const penalty = document.getElementById('legLossPenalty121');
-    solo.disabled = mode !== 'vs';
-    penalty.disabled = mode === 'highscore';
-    document.getElementById('game121ModeHint').textContent = mode === 'split'
+    const coop = cooperative121Selected();
+    solo.disabled = mode !== 'vs' || coop;
+    penalty.disabled = mode === 'highscore' || coop;
+    const count = document.getElementById('numPlayers');
+    const team = document.getElementById('teamMode');
+    if (count) count.disabled = coop;
+    if (team && coop) {
+        team.checked = false;
+        team.disabled = true;
+        team.dataset.forcedByCoop = 'true';
+        team.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (team?.dataset.forcedByCoop === 'true') {
+        delete team.dataset.forcedByCoop;
+        if (team.dataset.forcedByGame !== 'true') team.disabled = false;
+    }
+    if (coop && count) {
+        count.value = '2';
+        count.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    const dartsLabel = document.querySelector('label[for="dartsPerLeg"]');
+    if (dartsLabel) dartsLabel.textContent = coop ? 'Total darts shared by both players each leg' : 'Darts per player, each leg';
+    document.getElementById('game121ModeHint').textContent = coop ? 'Two named players alternate visits on one team. Share the dart limit and score; checkout raises the next start by 5; misses do not lower it.' : mode === 'split'
         ? 'Separate targets: winner +5, other players lose the selected penalty (floor 121).'
         : mode === 'highscore' ? 'Separate targets: winner +7, losers −4 (minimum 2).'
         : 'VS: shared next-leg starting score.';
@@ -499,6 +521,7 @@ export function initSetupControls() {
                 teamModeCb.dispatchEvent(new Event('change'));
             }
         }
+        sync121Format();
         updateGameOptionsSection();
     });
     updateGameOptionsSection();
@@ -824,6 +847,7 @@ async function startGame() {
     url.searchParams.delete('tournamentMatch');
     history.replaceState(null, '', url);
 
+    sync121Format();
     // Auto-save config so it survives the team-builder detour too.
     const configs = getConfigs();
     configs.lastConfig = getCurrentConfig();
@@ -844,6 +868,20 @@ async function startGame() {
         players.push(skill === 'off' ? { name, rosterEmail: rosterMatch ? rosterMatch.email : null } : { id: crypto.randomUUID(), name: `BotBlake ${i}`, bot: { skill } });
     }
     rememberNames(players.filter(player => !player.bot).map(player => player.name));
+    if (cooperative121Selected()) {
+        if (players.length !== 2 || players.some(p => p.bot)) {
+            alert('Co-op 121 needs two human players.');
+            return;
+        }
+        const members = players.map(p => ({ ...p, name: p.name.trim(), id: crypto.randomUUID() }));
+        if (members.some(p => !p.name) || members[0].name.toLowerCase() === members[1].name.toLowerCase()) {
+            alert('Enter two distinct player names for Co-op 121.');
+            return;
+        }
+        const team = { id: crypto.randomUUID(), name: members.map(p => p.name).join(' & '), members, rotationIndex: 0 };
+        await beginOptionalMatch([{ id: team.id, name: team.name, rosterEmail: null }], [team]);
+        return;
+    }
     await beginOptionalMatch(players, null);
 }
 
@@ -934,7 +972,8 @@ function beginMatch(playerSeeds, teams, tournament = null, scoringRecords = null
             const rawLegs = document.getElementById('totalLegs121').value;
             const totalLegs = rawLegs === 'infinite' ? 'infinite' : parseInt(rawLegs);
             const mode = mode121(document.getElementById('game121Mode').value);
-            const solo = mode === 'vs' && document.getElementById('game121SoloMode').checked;
+            const cooperativeTeam = !!(teams?.length === 1 && teams[0].members.length === 2);
+            const solo = cooperativeTeam || (mode === 'vs' && document.getElementById('game121SoloMode').checked);
             return {
                 mode,
                 currentLeg: 1,
@@ -945,6 +984,7 @@ function beginMatch(playerSeeds, teams, tournament = null, scoringRecords = null
                 highestStart: 121,
                 legLossPenalty: parseInt(document.getElementById('legLossPenalty121').value) || 1,
                 soloMode: solo,
+                cooperativeTeam,
                 legResults: [],
                 legsWon: [],
                 roundsByPlayer: {}
@@ -1140,6 +1180,7 @@ export async function playAgain() {
         select.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
+    if (game.game121?.cooperativeTeam) { document.getElementById('game121Mode').value = 'coop'; sync121Format(); }
     document.getElementById('minnesotaCutthroat').checked = game.type === 'minnesota' && game.minnesotaCutthroat === true;
     const seeds = game.players.map(p => ({ id: p.id, playerId: p.playerId, name: p.name, rosterEmail: p.rosterEmail || null, bot: p.bot }));
 

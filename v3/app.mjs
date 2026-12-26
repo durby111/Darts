@@ -1,4 +1,5 @@
-import { MODES121, mode121, label121, start121For } from './game121-modes.mjs';
+import { render121Heatmaps } from './game121-heatmap.mjs';
+import { MODES121, mode121, label121, reached121StartFor, render121Readout, render121LegResults, challenge121Title } from './game121-modes.mjs';
 import { playX01Darts } from './omni/omni-x01.js';
 import * as Impact from './impact.mjs?v=20261226-readable'
 import * as Audio from './arcade.mjs?v=20261225-cheer'
@@ -122,14 +123,14 @@ const choices=(l,k,values,v)=>`<div><small>${l}</small><div class="segments">${v
 function rulesText(x){return `<p>${esc(x.rules)}</p>`}
 function rosterList(){return `<datalist id="names">${db.roster.map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>`}
 function setup(){
- let c=cfg,x=def(c.type),type=x.id,f=x.requiresTeamMode,bot=Bot.supportsBot(type),min=c.cut||type==='cutthroat'?2:x.minPlayers||1,max=x.maxPlayers||4
+ let c=cfg,x=def(c.type),type=x.id,pair=type==='121'&&c.game121Mode==='coop',f=x.requiresTeamMode,bot=Bot.supportsBot(type),min=c.cut||type==='cutthroat'?2:x.minPlayers||1,max=x.maxPlayers||4
  function person(p,i,a='p'){
  let k=a+'.'+i
  return `<div class="row person"><span class="num">${i+1}</span>${input('name.'+k,p.name,'',`list="names" aria-description="Player ${i+1}" placeholder="Player name"`)}${bot?select('bot.'+k,p.bot?.skill||'off',[['off','Human'],...['auto','easy','medium','hard','expert'].map(x=>[x,'Bot · '+x])],''):''}${ib('swap:'+a+':'+i,'shuffle','Swap with next player','quiet')}${a!=='p'&&!f?ib('remove:'+a+':'+i,'close','Remove member','quiet'):''}</div>`
  }
  return `${heading(x.label,'Match setup',btn('nav:Play','All games'))}<div class="cols"><section class="box stack"><div class="split"><h2>Lineup</h2>${btn('shuffle',icon('shuffle')+'Shuffle','quiet')}</div>
- ${f?'<b>Two teams of two</b>':choices('Format','teams',[[0,'Individuals'],[1,'Teams']],+!!c.teams)}
- ${c.teams?c.teams.map((t,a)=>`<div class="stack">${input('team.'+a,t.name,'Team '+(a+1))}${t.members.map((p,i)=>person(p,i,a)).join('')}${!f?btn('member:'+a,'Add member'):''}</div>`).join(''):choices('Players','count',range(max-min+1,min).map(n=>[n,n]),c.players.length)+c.players.map((p,i)=>person(p,i)).join('')}
+ ${pair?'<b>One cooperative team · two throwers</b>':f?'<b>Two teams of two</b>':choices('Format','teams',[[0,'Individuals'],[1,'Teams']],+!!c.teams)}
+ ${c.teams?c.teams.map((t,a)=>`<div class="stack">${input('team.'+a,t.name,'Team '+(a+1))}${t.members.map((p,i)=>person(p,i,a)).join('')}${!f?btn('member:'+a,'Add member'):''}</div>`).join(''):(pair?'':choices('Players','count',range(max-min+1,min).map(n=>[n,n]),c.players.length))+c.players.map((p,i)=>person(p,i)).join('')}
  ${rosterList()}<div class="muted">Throw in the order listed. Choose a saved name or type a guest.${bot?' BotBlake plays locally.':''}</div></section>
  <section class="box stack"><h2>Match rules</h2>
  ${x.engine==='x01'?select('finish',c.finish,finishes,'Finish')+'<div class="muted">Verify doubles at the board. Turn totals use your call.</div>':''}
@@ -139,13 +140,17 @@ function setup(){
  ${x.engine==='cricket'&&!c.cut&&type!=='cutthroat'?check('points',c.points,'Score excess marks'):''}
  ${type==='brisket'?select('start',c.start,range(15).map(i=>[i,i+' – '+(i+5)]),'Bert’s Brisket · six targets'):''}
  ${['spanish','bullshit','brisket'].includes(type)?check('bull',c.bull,'Include Bull'):''}
- ${type==='121'?select('game121Mode',mode121(c.game121Mode),MODES121,'121 format')+select('darts',c.darts,[9,12,15],'Darts per player, each leg')+select('length',c.length,[5,10,25,['infinite','Unlimited']],'Legs')+(mode121(c.game121Mode)==='vs'?check('coop',c.coop,'Solo / co-op · no penalty'):'')+(mode121(c.game121Mode)==='highscore'?'<div class="muted">Separate targets: winner +7, losers −4 (minimum 2).</div>':mode121(c.game121Mode)==='split'?select('penalty',c.penalty,[1,2,3,5],'Loss penalty')+'<div class="muted">Separate targets: winner +5, others lose the penalty (floor 121).</div>':c.coop?'':select('penalty',c.penalty,[1,2,3,5],'Loss penalty')):''}
+ ${type==='121'?select('game121Mode',pair?'coop':mode121(c.game121Mode),[...MODES121,['coop','121 Co-op · 2 people, 1 team']],'121 format')+select('darts',c.darts,[9,12,15],pair?'Total darts shared by both players each leg':'Darts per player, each leg')+select('length',c.length,[5,10,25,['infinite','Unlimited']],'Legs')+(!pair&&mode121(c.game121Mode)==='vs'?check('coop',c.coop,'Solo / co-op · no penalty'):'')+(pair?'<div class="muted">Alternate visits on one shared score and dart budget. Checkout raises the next start by 5; misses do not lower it.</div>':mode121(c.game121Mode)==='highscore'?'<div class="muted">Separate targets: winner +7, losers −4 (minimum 2).</div>':mode121(c.game121Mode)==='split'?select('penalty',c.penalty,[1,2,3,5],'Loss penalty')+'<div class="muted">Separate targets: winner +5, others lose the penalty (floor 121).</div>':c.coop?'':select('penalty',c.penalty,[1,2,3,5],'Loss penalty')):''}
  ${variants[type]?select('variant',c.variant,variants[type],'Variant'):''}
  <details><summary>How to play</summary>${rulesText(x)}</details>
  <div class="row">${btn('savecfg','Save setup')}${btn('start',icon('start',true)+'Start match','primary grow')}</div></section></div>`
 }
 function launch(c,event){
  c=clone(c)
+ if(c.type==='121'&&c.game121Mode==='coop'){
+  if(c.players.length!==2||c.players.some(p=>p.bot))throw Error('Co-op 121 needs two human players.')
+  c.teams=null
+ }
  let names=(c.teams||c.players).map(p=>p.name.trim().toLowerCase())
  if(new Set(names).size!==names.length||!names.every(Boolean)||c.teams?.some(t=>t.members.some(p=>!p.name.trim())))throw Error('Use distinct side names and fill every player name.')
  let people=c.teams?.flatMap(t=>t.members)||c.players
@@ -192,7 +197,7 @@ function archive(){
  // Persist the bracket, history and session removal in one local write.
  db.events[index]=t=next
  }
- db.records.unshift({date:Date.now(),cfg:g.cfg,result:g.result,players:g.players.map(p=>({name:p.name,score:p.score})),log:g.log,legs:g.legs,sets:g.sets,places:g.minnesotaPlaces?.order,challenge:g.game121})
+ db.records.unshift({date:Date.now(),cfg:g.cfg,result:g.result,players:g.players.map(p=>({name:p.name,score:p.score})),log:g.log,legs:g.legs,sets:g.sets,places:g.minnesotaPlaces?.order,challenge:g.game121,...(g.game121&&g.teamMode?{teams:clone(g.teams)}:{})})
  db.sessions=db.sessions.filter(s=>s!==session);save();return true
 }
 const evalInput=()=>g.input.replace(/[+*]+$/,'').split('+').reduce((n,t)=>n+t.split('*').reduce((a,x)=>a*Number(x),1),0)
@@ -211,7 +216,7 @@ function scoreBoard(middle='',cricketLayout=false){
   const omni=g.omniDarts?.length&&!g.remaining?playX01Darts(g.omniDarts,{mode:'x01',score:p.score,doubleOut:true,needsDoubleIn:false}):null
   score=projected<0||typed>180&&!g.remaining||omni?.bust?'BUST':projected
  }
- let meta=g.sharkTank?(g.sharkTank.eliminated[i]?'Out':'Bites · '+(g.sharkTank.roundScores[i]??'–')):g.game121?g.game121.legsWon[i]+' wins · Start '+start121For(g.game121,i):hasLegs?`${g.legs[i]} legs${g.cfg.sets>1?' · '+g.sets[i]+' sets':''}`:g.ticTacToe?'Squares':g.doubleDown?'Challenges':g.minnesotaPlaces?.order.includes(i)?'Place '+(1+g.minnesotaPlaces.order.indexOf(i)):active?'Throwing':'Waiting'
+ let meta=g.sharkTank?(g.sharkTank.eliminated[i]?'Out':'Bites · '+(g.sharkTank.roundScores[i]??'–')):g.game121?g.game121.legsWon[i]+' wins':hasLegs?`${g.legs[i]} legs${g.cfg.sets>1?' · '+g.sets[i]+' sets':''}`:g.ticTacToe?'Squares':g.doubleDown?'Challenges':g.minnesotaPlaces?.order.includes(i)?'Place '+(1+g.minnesotaPlaces.order.indexOf(i)):active?'Throwing':'Waiting'
  return `<section class="score ${on(active)}"${cricketLayout?` style="--score-col:${i===0?1:i+2}"`:''}><b>${esc(p.name)}</b><strong>${esc(score)}${extra[i]?'<sup>+'+extra[i]+'</sup>':''}</strong><span>${g.result&&!hasLegs&&!g.game121?'Final':meta}</span>${g.teamMode?`<b>${esc(R.currentThrower(i).name)}</b>`:''}</section>`}).join('')}${middle}</div>`
 }
 // A checkout count must be possible with real board segments. Misses may
@@ -254,7 +259,7 @@ function quickCheckoutOptions(){
 }
 function keypad(){
  let x=g.game121,left=player().score,d=R.engine()==='score',options=quickCheckoutOptions(),route=options[0]?.route.join(' '),v=evalInput(),preview=left-v
- let hint=d?def(g.type).sub:x?`Start ${start121For(x,g.currentPlayer)} · ${R.darts121Left()} darts left`:g.finishType==='double-in-out'&&!player().history.some(h=>typeof h==='number'?h>0:!h.bust&&h.score>0)?'Double to open':route?'Out · '+route:finishes.find(a=>a[0]===g.finishType)?.[1]
+ let hint=d?def(g.type).sub:x?'Double out':g.finishType==='double-in-out'&&!player().history.some(h=>typeof h==='number'?h>0:!h.bust&&h.score>0)?'Double to open':route?'Out · '+route:finishes.find(a=>a[0]===g.finishType)?.[1]
  const checkout=options.length?`<div class="keys quickkeys checkoutQuick" aria-label="Record actual checkout">${options.map(o=>btn('checkout:'+o.count,'Out · '+o.count+' dart'+(o.count===1?'':'s'),'primary',dis(!!g.input||!!g.omniDarts?.length))).join('')}</div>`:''
  return `<div class="stack pad"><div class="split"><b>${esc(hint)}</b>${d?'':btn('remaining',g.remaining?'Left mode':'Enter remaining','mini '+on(g.remaining))}</div>
  ${checkout}<div class="entry"><div><small>${g.remaining?'Remaining':'Turn total'}</small><strong>${g.input.replaceAll('*','×')||'0'}</strong></div>${g.input?`<b>${d?v:g.remaining?preview+' scored':preview<0?'Bust':preview+' left'}</b>`:''}${ib('erase','back','Backspace','quiet')}</div>
@@ -272,13 +277,13 @@ function boardMark(n,together=false,glint=false){
 const cricketBoardSizes=[['standard','Standard'],['large','Large'],['fill','Fill screen']]
 const cricketBoardSize=()=>cricketBoardSizes.some(([key])=>key===db.pref.cricketBoardSize)?db.pref.cricketBoardSize:'standard'
 function cricket(){
- const team=g.teamCricket,targets=team?team.targets:g.cricketTargets
+ const team=g.teamCricket,targets=team?team.targets:g.cricketTargets,credits=team?[]:R.pendingCricketCredits()
  function side(i,n){if(team)return g.teams[i].members.map((m,j)=>{
  if(!n)return `<span title="${esc(m.name)}">${esc(shortName(m.name))}</span>`
  const stored=team.memberMarks[i][j][n],effective=R.teamcricket.effectiveMarks(i,j,n)
  return boardMark(effective,closedTogether(g,i,n,j),i===g.currentPlayer&&j===g.teams[i].rotationIndex%g.teams[i].members.length&&stored>0&&effective===stored)
  }).join('')
- let p=g.players[i],stored=n?p.cricketData[n].marks:0,pending=n&&i===g.currentPlayer?g.pendingDarts.reduce((a,d)=>a+(d.target===n?d.multiplier:0),0):0;return n?boardMark(stored+pending,closedTogether(g,i,n),i===g.currentPlayer&&stored>0&&!pending):`<span data-number="P${i+1}" title="${esc(p.name)}">${esc((i+1)+' · '+shortName(p.name))}</span>`}
+ let p=g.players[i],stored=n?p.cricketData[n].marks:0,pending=n&&i===g.currentPlayer?g.pendingDarts.reduce((a,d,j)=>a+(d.target===n?credits[j]:0),0):0;return n?boardMark(stored+pending,closedTogether(g,i,n),i===g.currentPlayer&&stored>0&&!pending):`<span data-number="P${i+1}" title="${esc(p.name)}">${esc((i+1)+' · '+shortName(p.name))}</span>`}
  const wing=(i,n)=>`<div class="wing ${on(i===g.currentPlayer)}" role="group" aria-label="${esc(g.players[i].name)} · ${n||'Players'}">${side(i,n)}</div>`
  function hits(n){
   if(['Bed','Triples','Doubles'].includes(n))return btn('mark:'+n+':1',n,'specialTarget',dis(n==='Bed'&&darts()||darts()>=3))
@@ -308,7 +313,8 @@ function inputArea(){
 }
 function result(){
  let r=g.result,x=g.game121
- return `<div class="finish stack">${icon('Tournaments')}<small>${r.blake?'BlakeOut · Double Bull':r.more?'Leg complete':x?'Challenge complete':'Match complete'}</small><h1>${esc(r.name)}${x?'':' wins'}</h1>${scoreBoard()}${x?`<b>Highest start ${x.highestStart} · ${x.legResults.length} legs</b>`:''}
+ return `<div class="finish stack">${icon('Tournaments')}<small>${r.blake?'BlakeOut · Double Bull':r.more?'Leg complete':x?'Challenge complete':'Match complete'}</small><h1>${esc(x?challenge121Title(x,g.players):r.name+' wins')}</h1>${scoreBoard()}${x?render121LegResults(x,g.players):''}
+ ${x?render121Heatmaps(g):''}
  ${g.minnesotaPlaces?.phase==='offered'?btn('places','Play for places'):''}${g.minnesotaPlaces?.phase==='complete'?g.minnesotaPlaces.order.map((i,n)=>`<b>${n+1}. ${esc(g.players[i].name)}</b>`).join(''):''}
  ${r.more?btn('nextleg','Next leg','primary')+btn(g.event?'backToEvent':'nav:Play',g.event?'Return to tournament':'Return to games'):btn('finish',g.event?'Record and return to bracket':'Save result','primary')+(!g.event?btn('again','Save & play again')+btn('another','Save & new match'):'')}
  ${btn('undo','Correct last turn','quiet',dis(!session.past.length))}${btn('log','View turns','quiet')}</div>`
@@ -392,22 +398,25 @@ function match(){
  }
  let last=g.log.at(-1)
  const x01=R.engine()==='x01'&&!g.game121
+ const detected=g.game121&&g.omniDarts?.length&&!g.remaining&&playX01Darts(g.omniDarts,{mode:'x01',score:player().score,doubleOut:true,needsDoubleIn:false}).values.join('+')===g.input?g.omniDarts.length:0
  const top=`<div class="split matchtop"><h2>${g.chicago?'Chicago / ':''}${esc(g.game121?label121(g.game121):def(g.type).label)}</h2><div class="row">${btn('rules','Rules','mini')}${btn('log','Turns','mini')}${menuButton()}</div></div>`
  if(g.teamCricket||R.engine()==='cricket'){
   const middle=`<div class="duelInfo"><b>${esc(round())}</b><span class="muted">${g.cfg.cut?'Cutthroat':g.cfg.best>1?'Best of '+g.cfg.best:'Cricket'}</span><div class="row">${btn('undo','Undo','mini',dis(!session.past.length))}${btn('redo','Redo','mini',dis(!session.future.length))}</div><span class="muted">${last?esc(last.text):'First turn'}</span></div>`
   return `<div class="duel${g.players.length>2?' cricketMulti':''}" data-board-size="${cricketBoardSize()}" style="--right-count:${Math.max(1,g.players.length-1)}">${top}${scoreBoard(middle,true)}<div class="box controls">${inputArea()}</div><div class="desktoplog"><small>Recent turns</small>${historyLines(g.log,4)}</div></div>`
  }
- return `${top}<div class="playgrid"><div class="stack side">${scoreBoard()}<div class="split"><b>${esc(round())}</b><span class="muted">${g.game121?'Leg '+g.game121.currentLeg:g.cfg.cut?'Cutthroat':g.event||g.cfg.best>1?'Best of '+g.cfg.best:esc(R.currentThrower().name)}</span></div>
+ return `${top}<div class="playgrid"><div class="stack side">${scoreBoard()}${g.game121?`<div id="game121Readout" class="g121-readout" aria-live="polite">${render121Readout(g,detected)}</div>`:''}<div class="split"><b>${esc(round())}</b><span class="muted">${g.game121?'Leg '+g.game121.currentLeg:g.cfg.cut?'Cutthroat':g.event||g.cfg.best>1?'Best of '+g.cfg.best:esc(R.currentThrower().name)}</span></div>
  <div class="split">${btn('undo',icon('undo')+'Undo','mini',dis(!session.past.length))}${btn('redo','Redo','mini',dis(!session.future.length))}${x01?'':`<span class="muted last">${last?`${esc(last.name)} · ${esc(last.text)} ${esc(last.note)}`:'First turn'}</span>`}</div>
  ${x01?recentX01():`<div class="desktoplog"><small>Recent turns</small>${historyLines(g.log,4)}</div>`}</div><div class="box controls">${inputArea()}</div></div>`
 }
 
+const archive121High=r=>Math.max(...r.players.map((_,i)=>reached121StartFor(r.challenge,i)??0))
 function historyView(){
- return heading('History','Local match records')+`<div class="cols"><section class="box stack"><h2>Results</h2>${db.records.map((r,i)=>`<div class="line"><div><small>${def(r.cfg.type).label} · ${new Date(r.date).toLocaleDateString()}</small><h3>${esc(r.result.name)}</h3>${scoreNames(r)}</div>${btn('record:'+i,'Details')}</div>`).join('')||'<p>Save a result after your first match to see it here.</p>'}</section><section class="box stack"><h2>Player stats</h2>${stats()}<h2>121 leaders</h2>${db.records.filter(r=>r.challenge).sort((a,b)=>b.challenge.highestStart-a.challenge.highestStart).slice(0,10).map(r=>`<div class="line">${esc(r.result.name)}<b>${r.challenge.highestStart}</b></div>`).join('')||'<p>Complete a challenge to post a score.</p>'}</section></div>`
+ return heading('History','Local match records')+`<div class="cols"><section class="box stack"><h2>Results</h2>${db.records.map((r,i)=>`<div class="line"><div><small>${def(r.cfg.type).label} · ${new Date(r.date).toLocaleDateString()}</small><h3>${esc(r.result.name)}</h3>${scoreNames(r)}</div>${btn('record:'+i,'Details')}</div>`).join('')||'<p>Save a result after your first match to see it here.</p>'}</section><section class="box stack"><h2>Player stats</h2>${stats()}<h2>121 leaders</h2>${db.records.filter(r=>r.challenge).sort((a,b)=>archive121High(b)-archive121High(a)).slice(0,10).map(r=>`<div class="line">${esc(r.result.name)}<b>${archive121High(r)}</b></div>`).join('')||'<p>Complete a challenge to post a score.</p>'}</section></div>`
 }
 function stats(){
  const map=new Map()
  for(let r of db.records){
+ if(r.challenge?.cooperativeTeam)continue
  for(let side of r.cfg.teams||r.cfg.players)for(let p of side.members||[side]){
  let x=map.get(p.name)||{wins:0,matches:0,total:0,darts:0,marks:0,visits:0}
  x.wins+=+(r.result.name===side.name);x.matches++
@@ -828,6 +837,11 @@ function field(e){
  if(k==='bot'){lineup(a)[i].bot=v==='off'?null:{skill:v};return}
  cfg[k]=['length','best','sets','start','penalty','darts'].includes(k)&&v!=='infinite'?+v:v
  if(k==='cut'&&v&&cfg.players.length===1)cfg.players.push(guest(2))
+ if(k==='game121Mode'&&v==='coop'){
+  const people=cfg.teams?.flatMap(t=>t.members)||cfg.players
+  cfg.players=[people[0]||guest(1),people[1]||guest(2)]
+  cfg.teams=null
+ }
  if(!['cut','coop','game121Mode'].includes(k))return
  }else if(page==='Settings'&&['scale','texture','accent','mark','cricketBoardSize'].includes(k)){db.pref[k]=v;if(k==='texture')delete db.pref.photo;save()}
  else if(page==='Event'&&a!==undefined){
@@ -892,7 +906,7 @@ function play(a,k,j){
  else if(a==='log')return modal('Turn history',historyLines(g.log))
  else if(a==='pause')return matchMenu()
  else if(a==='rules')return modal(def(g.type).label,rulesText(def(g.type))+(g.teamMode?g.teams.map(t=>'<p>'+esc(t.name)+' · '+t.members.map(p=>esc(p.name)).join(', ')+'</p>').join(''):'')+(g.cfg.variant?`<b>Variant · ${esc(variants[g.type]?.find(v=>v[0]===g.cfg.variant)?.[1]||g.cfg.variant)}</b>`:'')+(numMode()&&R.engine()!=='score'?'<p>Confirm the opening and finish at the board. Use Bust if the last dart was invalid. Enter the actual number of darts for accurate averages.</p>':''))
- else if(a==='end121'){dlg.close();action(()=>g.result={name:g.players.filter((p,i)=>g.game121.legsWon[i]===Math.max(...g.game121.legsWon)).map(p=>p.name).join(' & ')})}
+ else if(a==='end121'){dlg.close();action(()=>g.result={name:Math.max(...g.game121.legsWon)>0?g.players.filter((p,i)=>g.game121.legsWon[i]===Math.max(...g.game121.legsWon)).map(p=>p.name).join(' & '):'No checkouts'})}
  else if(g.result)return
  else if(a==='mult')g.mult=+k
  else if(a==='remaining'){g.remaining=!g.remaining;g.input=''}
@@ -902,7 +916,7 @@ function play(a,k,j){
  else if(a==='key'){if(g.input.length<17&&(!['*','+'].includes(k)||/\d$/.test(g.input)))g.input+=k}
  else if(a==='q'){g.input=k;g.remaining=false}
  else if(a==='bot'){
- action(()=>{if(R.engine()==='cricket'){g.pendingDarts=Bot.cricketTurn(g);confirmedDarts=g.pendingDarts.slice();R.submit()}else{let b=Bot.x01Turn(g);g.count=b.darts.length;R.submit(b)}})
+ action(()=>{if(R.engine()==='cricket'){g.pendingDarts=Bot.cricketTurn(g);confirmedDarts=g.pendingDarts.filter((_,i)=>R.pendingCricketCredits()[i]>0);R.submit()}else{let b=Bot.x01Turn(g);g.count=b.darts.length;R.submit(b)}})
  }else if(['enter','miss','bust'].includes(a)){
  if(a==='miss'){if(k!=='omni'&&(g.input||Date.now()<Math.max(missUntil,session.missUntil||0)))return;missUntil=session.missUntil=Date.now()+1500}
  if(a==='enter'&&!quick&&(numMode()?!g.input:!darts()))return
@@ -914,7 +928,7 @@ function play(a,k,j){
    score=g.remaining?player().score-evalInput():evalInput()
    if(score<0||score>180)throw Error('Enter a throw of 0–180.')
   }
-  if(a==='enter'&&!numMode())confirmedDarts=g.pendingDarts.slice()
+  if(a==='enter'&&!numMode())confirmedDarts=R.engine()==='cricket'?g.pendingDarts.filter((_,i)=>R.pendingCricketCredits()[i]>0):g.pendingDarts.slice()
   R.submit({score,bust:a==='bust',miss:a==='miss'})
   if(quick)session.quickUntil=Date.now()+700
  })
@@ -939,10 +953,10 @@ function play(a,k,j){
   const x01=R.engine()==='x01'||!!g.game121
   const checkout=g.game121?g.game121.legResults.length>legs121&&g.game121.legResults.at(-1).checkout>0:x01&&!!g.result
   effect=Impact.scoreEffect(g.log.at(-1),{x01,checkout,blake:g.result?.blake})
-  if(!hadResult&&g.result&&!g.result.more&&!effect)effect=Impact.winEffect(g.result.name)
+  if(!hadResult&&g.result&&!g.result.more&&!effect&&(!g.game121||g.game121.legsWon.some(n=>n>0)))effect=Impact.winEffect(g.result.name)
   if(!effect)effect=Impact.committedTriple(confirmedDarts)
  }
- if(!effect&&['places','end121'].includes(a)&&!hadResult&&g.result&&!g.result.more)effect=Impact.winEffect(g.result.name)
+ if(!effect&&['places','end121'].includes(a)&&!hadResult&&g.result&&!g.result.more&&(!g.game121||g.game121.legsWon.some(n=>n>0)))effect=Impact.winEffect(g.result.name)
  Impact.celebrate(effect,db.celebrations!==false,db.sounds===true)
 }
 function dispatch(cmd){
@@ -981,7 +995,7 @@ function dispatch(cmd){
  }
  if(a==='edit')return modal('Rename',input('roster',db.roster[k],'Player name')+btn('rename:'+k,'Save','primary'))
  if(a==='delete')db.roster.splice(k,1)
- if(a==='record'){let r=db.records[k];return modal(def(r.cfg.type).label+' · '+r.result.name,`<p>${scoreNames(r)}</p>${r.places?r.places.map((x,i)=>`${i+1}. ${esc(r.players[x].name)}`).join(' · '):''}${r.challenge?`<p>${r.challenge.legResults.map(l=>l.startingScore+(l.checkout?' ✓':' ×')).join(' · ')}</p>`:''}${!r.cfg.event?btn('replay:'+k,'Play again','primary'):''}${historyLines(r.log)}`)}
+ if(a==='record'){let r=db.records[k];return modal(def(r.cfg.type).label+' · '+r.result.name,`<p>${scoreNames(r)}</p>${r.places?r.places.map((x,i)=>`${i+1}. ${esc(r.players[x].name)}`).join(' · '):''}${r.challenge?render121LegResults(r.challenge,r.players)+(r.challenge.heatmap?render121Heatmaps({game121:r.challenge,players:r.players,teamMode:!!r.teams,teams:r.teams}):''):''}${!r.cfg.event?btn('replay:'+k,'Play again','primary'):''}${historyLines(r.log)}`)}
  if(a==='replay')return launch(db.records[k].cfg)
  if(a==='theme'){db.pref.theme=k;delete db.pref.accent;delete db.pref.mark}
  if(a==='nophoto')delete db.pref.photo

@@ -1,4 +1,5 @@
-import { label121, start121For } from './game121-modes.mjs';
+import { record121HeatVisit } from './game121-heatmap.mjs';
+import { render121Readout } from './game121-modes.mjs';
 import { celebrateTurn } from './score-celebrations.mjs';
 import { activeBot, recordPracticeTurn } from './botblake-engine.js';
 /* ============================================
@@ -158,7 +159,7 @@ export function omniX01Dart(dart) {
         updateInputDisplay();
         return 'added';
     }
-    omniDarts.push({ n: dart.n, m: dart.m });
+    omniDarts.push({ n: dart.n, m: dart.m, ...(dart.heat ? { heat: dart.heat } : {}) });
     const next = playX01Darts(omniDarts, omniRules());
     expressionStr = next.values.join('+');
     updateInputDisplay();
@@ -167,8 +168,12 @@ export function omniX01Dart(dart) {
 
 export function omniX01Commit() {
     const turn = omniTurn();
-    if (turn?.bust) { clearInput(); x01Bust(); return; }
-    if (turn && omniDarts.every(d => !d.n)) { clearInput(); x01Miss(); return; }
+    if (turn?.bust) { if (!game.game121) clearInput(); x01Bust(); return; }
+    if (turn && omniDarts.every(d => !d.n)) {
+        if (game.game121) submitScore({ miss: true, detectedMiss: true });
+        else { clearInput(); x01Miss(); }
+        return;
+    }
     submitScore();
 }
 
@@ -273,7 +278,27 @@ function realHeaderScore(index) {
         : game.players[index].score;
 }
 
+function update121Readout() {
+    const controls = document.getElementById('x01Controls');
+    if (!controls) return;
+    let readout = document.getElementById('game121Readout');
+    if (!game.game121 || controls.classList.contains('hidden')) {
+        if (readout) readout.hidden = true;
+        return;
+    }
+    if (!readout) {
+        readout = document.createElement('div');
+        readout.id = 'game121Readout';
+        readout.className = 'g121-readout';
+        readout.setAttribute('aria-live', 'polite');
+        controls.prepend(readout);
+    }
+    readout.hidden = false;
+    readout.innerHTML = render121Readout(game, omniTurn() ? omniDarts.length : 0);
+}
+
 function updateLivePreview() {
+    update121Readout();
     // Always start from a clean slate so a cleared/undone entry can never
     // leave a projected number sitting in the header.
     SCORE_EL_IDS.forEach((id, index) => {
@@ -461,6 +486,7 @@ function x01Bust() {
     lockTurnCommit();
     document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();
+    if (game.game121) record121HeatVisit(game, !remainingMode && omniTurn() ? omniDarts : null, actualDarts);
     recordTurn({ points: 0, darts: actualDarts, bust: true });
     const thrower = activeThrowerName();
     const player = game.players[game.currentPlayer];
@@ -644,7 +670,9 @@ function submitScore(opts = {}) {
     if (tournamentScoringLocked()) return;
     // Block repeated MISS before touching input. MISS is hidden while
     // a number is being entered, so a stale event must not clear that entry.
-    if (turnCommitLocked || (opts.miss && (missCommitLocked || expressionStr))) return;
+    const heatDraft = game.game121 && !remainingMode && omniTurn() ? omniDarts.slice() : null;
+    const detectedMiss = opts.detectedMiss === true && heatDraft?.every(d => !d.n);
+    if (turnCommitLocked || (opts.miss && (missCommitLocked || (expressionStr && !detectedMiss)))) return;
     const actualDarts = opts.checkoutDarts ?? requireActualDarts();
     if (actualDarts === null) return;
     lockTurnCommit(!!opts.miss);
@@ -697,6 +725,7 @@ function submitScore(opts = {}) {
 
     document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();
+    if (game.game121) record121HeatVisit(game, heatDraft, actualDarts);
 
     const thrower = activeThrowerName();
     const player = game.players[game.currentPlayer];
@@ -1045,9 +1074,8 @@ function updateX01Display() {
         finishIndicator.textContent = `ROUND ${game.sharkTank.round} — ${6 - bites} BITES LEFT — BULLS SCORE 0`;
         finishIndicator.style.color = bites >= 4 ? 'var(--color-danger)' : 'var(--color-primary-light)';
     } else if (game.game121) {
-        const dartsLeft = darts121Left();
-        finishIndicator.textContent = `${label121(game.game121)} · ${dartsLeft} dart${dartsLeft !== 1 ? 's' : ''} left | Start: ${start121For(game.game121, game.currentPlayer)}`;
-        finishIndicator.style.color = dartsLeft <= 3 ? 'var(--color-undo)' : 'var(--color-primary-light)';
+        // The dedicated large live readout replaces the old tiny text.
+        finishIndicator.textContent = '';
     } else if (finishType === 'double-in-out' && currentPlayer.history.length === 0) {
         finishIndicator.textContent = 'DOUBLE IN REQUIRED';
         finishIndicator.style.color = 'var(--color-warning)';

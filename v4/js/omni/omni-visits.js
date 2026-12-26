@@ -92,7 +92,7 @@ export function createVisits({ blocked, pendingCount, applyDart, commitTurn, nee
         }
         if (pendingCount() >= 3) { notify('Three darts are already entered.'); return 'full'; }
         seen.push({ index, signature });
-        const result = applyDart(dart) || 'scored';
+        const result = applyDart(dart, raw) || 'scored';
         if (result === 'finish' || result === 'bust') noMoreDarts();
         if (result === 'over') notify('Turn is already over. Pull the darts.');
         if (result === 'refused') notify('Dart not scored: finish the score you are typing.');

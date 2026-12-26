@@ -1,3 +1,4 @@
+import { record121HeatVisit } from './game121-heatmap.mjs';
 import { mode121, start121For, apply121Outcome } from './game121-modes.mjs';
 
 import {activeBot,recordPracticeTurn} from './bot.mjs'
@@ -178,6 +179,7 @@ export function handle121LegEnd(won, checkoutScore = 0) {
     const starts = game.players.map((_, i) => start121For(g121, i));
     g121.legResults.push({
         winner: won ? playerIndex : -1,
+        ...(won && g121.cooperativeTeam ? { checkoutThrowerId: currentThrower(playerIndex)?.id, checkoutThrower: currentThrower(playerIndex)?.name } : {}),
         checkout: checkoutScore,
         startingScore: starts[playerIndex],
         dartsUsed: darts121PerPlayer(),
@@ -188,9 +190,10 @@ export function handle121LegEnd(won, checkoutScore = 0) {
     const totalLegs = g121.totalLegs;
     const isInfinite = totalLegs === 'infinite' || totalLegs === Infinity;
     if (!isInfinite && g121.currentLeg >= totalLegs) {
-        showWinner(game.players.filter((p,i)=>g121.legsWon[i]===Math.max(...g121.legsWon)).map(p=>p.name).join(" & "));
+        showWinner(Math.max(...g121.legsWon)>0?game.players.filter((p,i)=>g121.legsWon[i]===Math.max(...g121.legsWon)).map(p=>p.name).join(" & "):"No checkouts");
         return;
     }
+    if (g121.cooperativeTeam) advanceRotation(playerIndex);
     g121.currentLeg++;
     g121.dartsThrown = 0;
     game.players.forEach((p,i) => {
@@ -342,10 +345,11 @@ export function cricketConfirm() {
         }
         const faceValue = target === 'Bull' ? 25 : Number(target);
         const scored = isCutThroat() ? Math.max(0, ...game.players.map((p, i) => i === game.currentPlayer ? 0 : p.score - opponentScores[i])) : Math.max(0, player.score - scoreBefore);
-        scoringMarks += Math.max(0, cricketData.marks - marksBefore) +
-            (faceValue > 0 ? scored / faceValue : (dart.specialScore > 0 && scored > 0 ? 1 : 0));
-        if (!lastTurnMarks[target]) lastTurnMarks[target] = 0;
-        lastTurnMarks[target] += dart.specialScore !== undefined ? 1 : multiplier;
+        const gained = Math.max(0, cricketData.marks - marksBefore);
+        const earned = gained + (faceValue > 0 ? scored / faceValue : (dart.specialScore > 0 && scored > 0 ? 1 : 0));
+        scoringMarks += earned;
+        const credited = dart.specialScore !== undefined ? Math.min(1, earned) : earned;
+        if (credited > 0) lastTurnMarks[target] = (lastTurnMarks[target] || 0) + credited;
         if (dart === game.pendingDarts[game.pendingDarts.length - 1]) {
             if (target === 'Bull' && multiplier === 2) {
                 isBlakeout = true;
@@ -1258,6 +1262,30 @@ function commitTurn() {
 return {initTicTacToeState,displayMarks,commitTurn}
 })();
 
+// Count only marks that actually close a target or earn points. Keep each
+// physical dart in the draft so Omni counts all three and Minnesota can still
+// recognize the Bed, even when its individual numbers are shut.
+export function pendingCricketCredits() {
+    const player = game.players[game.currentPlayer];
+    const local = Object.fromEntries(game.cricketTargets.map(t => [t, player.cricketData[t].marks]));
+    return game.pendingDarts.map(dart => {
+        const target = dart.target;
+        if (target === 'MISS' || !Object.hasOwn(local, target)) return 0;
+        const before = local[target], max = player.cricketData[target].maxMarks;
+        const special = dart.specialScore !== undefined;
+        const hits = special ? 1 : dart.multiplier;
+        const gained = Math.min(hits, Math.max(0, max - before));
+        local[target] = Math.min(max, before + hits);
+        const opponentOpen = game.players.some((p, i) => i !== game.currentPlayer && !finished(i) && !p.cricketData[target].closed);
+        if (special) {
+            const scores = dart.specialScore > 0 && (isCutThroat() ? opponentOpen : !recordingSession() || (game.cricketPoints && opponentOpen));
+            return gained || (scores ? 1 : 0);
+        }
+        const value = target === 'Bull' ? 25 : Number(target);
+        return gained + (game.cricketPoints && opponentOpen && value > 0 ? hits - gained : 0);
+    });
+}
+
 export function calculatePendingScoreDeltas() {
     const player = game.players[game.currentPlayer];
     const deltas = game.players.map(() => 0);
@@ -1317,11 +1345,13 @@ const engines={baseball,bermuda,golf,shanghai,hammer,teamhammer:hammer,robinhood
 const target=()=>engines[game.type]
 const engine=()=>def(game.type).engine
 function start(cfg,prev){
- const {type,teams,players}=cfg,sides=teams||players,zeros=sides.map(()=>0)
+ const {type,players}=cfg,cooperativeTeam=type==='121'&&cfg.game121Mode==='coop'
+ const teams=cooperativeTeam?[{id:crypto.randomUUID(),name:players.map(p=>p.name).join(' & '),rotationIndex:0,members:players.map(p=>({...p,id:p.id||crypto.randomUUID()}))}]:cfg.teams
+ const sides=teams||players,zeros=sides.map(()=>0)
  const root=use({type,cfg,teams:teams?structuredClone(prev?.teams||teams):null,teamMode:!!teams,players:sides.map(({name,bot})=>({name,bot,score:0,throws:0,history:[],totalMarks:0})),cricketPoints:cfg.points||cfg.cut||type==='cutthroat',minnesotaCutthroat:cfg.cut,finishType:type==='121'?'double-out':cfg.finish,currentPlayer:0,pendingDarts:[],completedRounds:0,leg:1,legs:[...zeros],sets:[...zeros],event:cfg.event,log:[],input:'',count:3,mult:1})
  if(prev)Object.assign(root,{leg:prev.leg+1,legs:prev.result.newSet?[...zeros]:prev.legs,sets:prev.sets,log:prev.log,currentPlayer:prev.leg%sides.length,chicago:prev.chicago})
  if(type==='chicago'){root.chicago||={picker:0,left:['cricket','301','501']};root.currentPlayer=0;return root}
- if(type==='121')root.game121={mode:mode121(cfg.game121Mode),currentLeg:1,totalLegs:cfg.length,dartsPerLeg:cfg.darts,dartsThrown:0,startingScore:121,highestStart:121,legLossPenalty:cfg.penalty,soloMode:mode121(cfg.game121Mode)==='vs'&&cfg.coop,legResults:[],legsWon:zeros,roundsByPlayer:{}}
+ if(type==='121')root.game121={mode:mode121(cfg.game121Mode),currentLeg:1,totalLegs:cfg.length,dartsPerLeg:cfg.darts,dartsThrown:0,startingScore:121,highestStart:121,legLossPenalty:cfg.penalty,soloMode:cooperativeTeam||mode121(cfg.game121Mode)==='vs'&&cfg.coop,cooperativeTeam,legResults:[],legsWon:zeros,roundsByPlayer:{}}
  if(type==='countup')root.countUp={totalRounds:8}
  if(type==='gotcha')root.gotcha={target:301}
  if(type==='sharktank')root.sharkTank={round:1,bites:zeros,eliminated:zeros.map(()=>false),roundScores:zeros.map(()=>null)}
@@ -1383,6 +1413,7 @@ function numeric(score,bust,miss){
  p.history.push(makeHistoryEntry(score,bust,name,miss))
  if(!bust)p.score-=score
  if(g.game121){
+  record121HeatVisit(g, g.omniDarts);
   g.game121.dartsThrown+=3
   if(!bust)record121Round(score)
   if(!p.score||darts121Gone())return handle121LegEnd(!p.score,p.score?0:score)

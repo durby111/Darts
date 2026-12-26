@@ -249,7 +249,7 @@ function updateThrowerLines() {
         { headerId: 'homeHeader', lineId: 'homeThrower', teamIdx: 0 },
         { headerId: 'awayHeader', lineId: 'awayThrower', teamIdx: 1 }
     ];
-    const on = game.teamMode && game.teams && game.teams.length === 2;
+    const on = game.teamMode && game.teams && (game.teams.length === 2 || game.game121?.cooperativeTeam);
     slots.forEach(({ headerId, lineId, teamIdx }) => {
         const header = document.getElementById(headerId);
         if (!header) return;

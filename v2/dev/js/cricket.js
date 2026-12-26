@@ -130,6 +130,30 @@ function clearCooldown() {
     if (missBtn) missBtn.disabled = false;
 }
 
+// Count only marks that actually close a target or earn points. Keep each
+// physical dart in the draft so Omni counts all three and Minnesota can still
+// recognize the Bed, even when its individual numbers are shut.
+function pendingCricketCredits() {
+    const player = game.players[game.currentPlayer];
+    const local = Object.fromEntries(game.cricketTargets.map(t => [t, player.cricketData[t].marks]));
+    return game.pendingDarts.map(dart => {
+        const target = dart.target;
+        if (target === 'MISS' || !Object.hasOwn(local, target)) return 0;
+        const before = local[target], max = player.cricketData[target].maxMarks;
+        const special = dart.specialScore !== undefined;
+        const hits = special ? 1 : dart.multiplier;
+        const gained = Math.min(hits, Math.max(0, max - before));
+        local[target] = Math.min(max, before + hits);
+        const opponentOpen = game.players.some((p, i) => i !== game.currentPlayer && !finished(i) && !p.cricketData[target].closed);
+        if (special) {
+            const scores = dart.specialScore > 0 && (isCutThroat() ? opponentOpen : !recordingSession() || (game.cricketPoints && opponentOpen));
+            return gained || (scores ? 1 : 0);
+        }
+        const value = target === 'Bull' ? 25 : Number(target);
+        return gained + (game.cricketPoints && opponentOpen && value > 0 ? hits - gained : 0);
+    });
+}
+
 function calculatePendingScoreDeltas() {
     const player = game.players[game.currentPlayer];
     const deltas = game.players.map(() => 0);
@@ -194,6 +218,7 @@ function updateCricketGrid() {
     const specialTargets = ['Triples', 'Doubles', 'Bed'];
 
     let html = '';
+    const credits = pendingCricketCredits();
 
     // Display Brisket numbers high-to-low, with Bull last. Saved target order
     // and target-keyed scoring data remain untouched for existing games.
@@ -240,12 +265,8 @@ function updateCricketGrid() {
 
             if (i === game.currentPlayer) {
                 // Calculate pending marks for this target
-                let pendingMarks = 0;
-                for (const dart of game.pendingDarts) {
-                    if (dart.target === target) {
-                        pendingMarks += dart.specialScore !== undefined ? 1 : dart.multiplier;
-                    }
-                }
+                const pendingMarks = game.pendingDarts.reduce((sum, dart, i) =>
+                    sum + (dart.target === target ? credits[i] : 0), 0);
                 // Show marks with pending in green using getMarkSymbol's pending feature
                 cellHtml = getMarkSymbol(marks, pendingMarks, closedInOneTurn, isCompact, target, cricketData.showBoobie, i, marksBeforeClose);
                 if (pendingMarks > 0) {
@@ -394,10 +415,8 @@ function updatePending() {
         return prefix + label;
     });
 
-    // Running total of marks being entered this turn (1f) — special-score
-    // rows count as 1 mark, normal hits count their multiplier.
-    const totalMarks = game.pendingDarts.reduce(
-        (sum, dart) => sum + (dart.specialScore !== undefined ? 1 : dart.multiplier), 0);
+    // Physical hits remain listed, but only useful marks count toward the total.
+    const totalMarks = pendingCricketCredits().reduce((sum, marks) => sum + marks, 0);
 
     if (pendingText) {
         pendingText.textContent =
@@ -599,6 +618,7 @@ export function cricketConfirm() {
     let isBlakeout = false;
     let actualDarts = 0;
     let scoringMarks = 0;
+    const usefulDarts = [];
     const pointsBefore = player.score;
     const opponentPointsBefore = game.players.reduce((sum, p, i) => sum + (i === game.currentPlayer ? 0 : p.score), 0);
     const turnPoints = () => isCutThroat() ? game.players.reduce((sum, p, i) => sum + (i === game.currentPlayer ? 0 : p.score), 0) - opponentPointsBefore : player.score - pointsBefore;
@@ -674,12 +694,16 @@ export function cricketConfirm() {
         const faceValue = target === 'Bull' ? 25 : Number(target);
         // Count a scoring dart once, even when it penalizes multiple opponents.
         const scored = isCutThroat() ? Math.max(0, ...game.players.map((p, i) => i === game.currentPlayer ? 0 : p.score - opponentScores[i])) : Math.max(0, player.score - scoreBefore);
-        scoringMarks += Math.max(0, cricketData.marks - marksBefore) +
-            (faceValue > 0 ? scored / faceValue : (dart.specialScore > 0 && scored > 0 ? 1 : 0));
+        const gained = Math.max(0, cricketData.marks - marksBefore);
+        const earned = gained + (faceValue > 0 ? scored / faceValue : (dart.specialScore > 0 && scored > 0 ? 1 : 0));
+        scoringMarks += earned;
+        const credited = dart.specialScore !== undefined ? Math.min(1, earned) : earned;
 
         // Track marks for grey indicators
-        if (!lastTurnMarks[target]) lastTurnMarks[target] = 0;
-        lastTurnMarks[target] += dart.specialScore !== undefined ? 1 : multiplier;
+        if (credited > 0) {
+            lastTurnMarks[target] = (lastTurnMarks[target] || 0) + credited;
+            usefulDarts.push(dart);
+        }
 
         // Check for BlakeOut: last dart was double Bull
         if (dart === game.pendingDarts[game.pendingDarts.length - 1]) {
@@ -735,7 +759,7 @@ export function cricketConfirm() {
         return;
     }
     recordTurn({ points: turnPoints(), darts: actualDarts, marks: scoringMarks });
-    const committedDarts = game.pendingDarts.filter(dart => dart.target !== 'MISS');
+    const committedDarts = usefulDarts;
 
     // Save lastTurnMarks for the grey indicators
     player.lastTurnMarks = lastTurnMarks;
