@@ -332,6 +332,7 @@ function matchMenu(){
  ${btn('nav:Play','Back to Home <span class="muted">Game kept</span>')}
  ${g.event?btn('event:'+g.event.id,'Tournament matches')+btn('showMap:'+g.event.id,'Bracket view'):''}
  <p>Resume from Home on this browser to continue at the same turn.</p>
+ <button type="button" id="gameMenuUpdateBtn">Check for updates</button><p id="gameMenuUpdateStatus" role="status" aria-live="polite"></p>
  <details><summary>${g.game121?'Finish or discard challenge':'Discard options'}</summary>
  <div class="stack">${g.game121?btn('end121','Finish challenge'):''}${btn('drop:'+session.id,'Discard match','danger')}</div></details>`)
 }
@@ -352,12 +353,28 @@ function recentX01(){
  ${rows.length?`<ol class="x01-recent-list">${rows.map((entry,index)=>`<li><span class="x01-turn-player">${esc(entry.name)}</span><strong>${entry.bust?'Bust':entry.text==='Miss'?'Miss':esc(entry.points??entry.text)}</strong><span class="x01-turn-left">${Number.isFinite(entry.score)?esc(entry.score)+' left':''}</span>${index===0?'<span class="x01-last-flag" aria-label="Latest turn">Last</span>':''}</li>`).join('')}</ol>`:'<p>No turns yet. Your first score will show here.</p>'}
  </section>`
 }
+function canEditChicagoSides(){
+ return g?.type==='chicago'&&g.leg===1&&!g.event&&!g.teamMode&&g.chicago.left.length===3&&g.players.length===2&&g.players.every(p=>!p.bot&&!p.id&&!p.playerId&&!p.rosterEmail)
+}
+function editChicagoSides(){
+ if(!canEditChicagoSides())return
+ return `<div class="chicago-sides"><div class="chicago-side-fields">${input('chicagoHome',g.players[0].name,'Home')}${input('chicagoAway',g.players[1].name,'Away')}</div><div class="chicago-side-actions">${btn('chicagoNames','Apply names')}${btn('chicagoSwap','⇄ Swap Home/Away')}</div></div>`
+}
+function applyChicagoNames(){
+ if(!canEditChicagoSides())return
+ const names=[val('chicagoHome'),val('chicagoAway')]
+ if(!names.every(Boolean)||names[0].toLowerCase()===names[1].toLowerCase())throw Error('Enter two different player names.')
+ if(names.every((n,i)=>n===g.players[i].name))return
+ const hadCork=g.chicago.cork?.leg===g.leg
+ action(()=>{g.players.forEach((p,i)=>p.name=g.cfg.players[i].name=names[i]);delete g.chicago.cork},true)
+ if(hadCork)toast('Names changed. Cork cleared; throw again to decide the starter.')
+}
 function match(){
  R.use(g)
  if(g.result)return result()
  if(g.type==='chicago'){
   const cork=g.chicago.cork?.leg===g.leg?g.chicago.cork.winner:null
-  return `<div class="finish stack">${heading('Choose a leg','Chicago · '+g.leg,menuButton())}${scoreBoard()}<b>${esc(g.players[g.chicago.picker].name)} picks</b>${btn('cork','🎯 Cork for starter','primary blake-cork-button')}${cork!=null?`<strong class="cork-winner">${esc(g.players[cork].name)} won the cork.</strong>`:''}${g.leg>1||cork!=null?select('chicagoStarter',cork??0,g.players.map((p,i)=>[i,p.name]),'Who throws first?'):''}${g.chicago.left.map(k=>['301','501'].includes(k)?`<div class="chicago-game-option">${btn('choose:'+k,def(k).label)}${select('chicagoFinish.'+k,R.chicagoFinish(k,g.chicago.finishByGame?.[k]),finishes,k+' rules')}</div>`:btn('choose:'+k,def(k).label)).join('')}</div>`
+  return `<div class="finish stack">${heading('Choose a leg','Chicago · '+g.leg,menuButton())}${scoreBoard()}<b>${esc(g.players[g.chicago.picker].name)} picks</b>${editChicagoSides()||''}${btn('cork','🎯 Cork for starter','primary blake-cork-button')}${cork!=null?`<strong class="cork-winner">${esc(g.players[cork].name)} won the cork.</strong>`:''}${g.leg>1||cork!=null?select('chicagoStarter',cork??0,g.players.map((p,i)=>[i,p.name]),'Who throws first?'):''}${g.chicago.left.map(k=>['301','501'].includes(k)?`<div class="chicago-game-option">${btn('choose:'+k,def(k).label)}${select('chicagoFinish.'+k,R.chicagoFinish(k,g.chicago.finishByGame?.[k]),finishes,k+' rules')}</div>`:btn('choose:'+k,def(k).label)).join('')}</div>`
  }
  let last=g.log.at(-1)
  const x01=R.engine()==='x01'&&!g.game121
@@ -404,7 +421,7 @@ function settings(){
  ${select('texture',p.texture||'',[['','Solid'],['grid','Grid'],['dots','Dots']],'Backdrop')}
  <label>Wallpaper photo<input type="file" accept="image/png,image/jpeg,image/webp" id="photo"></label>${p.photo?btn('nophoto','Remove photo'):''}
  </section><section class="box stack"><h2>My presets</h2><div class="row">${input('look','','Preset name')}${btn('savelook','Save','primary')}</div>${db.looks.map((x,i)=>`<div class="line">${btn('look:'+i,esc(x.name),'grow')}${ib('delLook:'+i,'trash','Remove preset')}</div>`).join('')}
- <h2>Temporary Dev Lab</h2><p>Matches, rosters and preferences stay in this browser. No cloud sync or payments. Only the optional Omni board uses an account. Clearing site data removes these local records.</p>${btn('sessions','Paused matches · '+db.sessions.length,'',dis(!db.sessions.length))}</section></div>`
+ <h2>App updates</h2><button type="button" id="updateAppBtn">Check for updates</button><p id="updateStatus" role="status" aria-live="polite"></p><h2>This device</h2><p>Matches, rosters and preferences stay in this browser. No cloud sync or payments. Only the optional Omni board uses an account. Clearing site data removes these local records.</p>${btn('sessions','Paused matches · '+db.sessions.length,'',dis(!db.sessions.length))}</section></div>`
 }
 const eventGames=['301','501','cricket','spanish','minnesota','chicago'].map(k=>[k,def(k).label]).concat([['cut','Minnesota Cutthroat']])
 function format(x={}){
@@ -839,11 +856,19 @@ function play(a,k,j){
  return nav('Event')
  }else if(a==='nextleg'&&g.result?.more)action(()=>g=R.start(g.cfg,g))
  else if(a==='places')action(()=>R.places(),true)
+ else if(a==='chicagoNames'&&canEditChicagoSides()){applyChicagoNames();render();return}
+ else if(a==='chicagoSwap'&&canEditChicagoSides()){
+  applyChicagoNames()
+  action(()=>{g.players.reverse();g.cfg.players.reverse();g.legs.reverse();g.sets.reverse();if(g.chicago.cork?.leg===g.leg)g.chicago.cork.winner=1-g.chicago.cork.winner},true)
+  toast('Home and Away swapped.');render();return
+ }
  else if(a==='cork'&&g.type==='chicago'){
+  applyChicagoNames()
+  render()
   const leg=g.leg
   return openCork(g.players,winner=>{if(g?.type==='chicago'&&g.leg===leg){action(()=>{g.chicago.cork={leg,winner}});save();render()}})
  }
- else if(a==='choose'&&g.type==='chicago')action(()=>R.begin(k,g.leg>1||g.chicago.cork?.leg===g.leg?+val('chicagoStarter'):0,['301','501'].includes(k)?val('chicagoFinish.'+k):undefined))
+ else if(a==='choose'&&g.type==='chicago'){applyChicagoNames();action(()=>R.begin(k,g.leg>1||g.chicago.cork?.leg===g.leg?+val('chicagoStarter'):0,['301','501'].includes(k)?val('chicagoFinish.'+k):undefined))}
  else if(a==='log')return modal('Turn history',historyLines(g.log))
  else if(a==='pause')return matchMenu()
  else if(a==='rules')return modal(def(g.type).label,rulesText(def(g.type))+(g.teamMode?g.teams.map(t=>'<p>'+esc(t.name)+' · '+t.members.map(p=>esc(p.name)).join(', ')+'</p>').join(''):'')+(g.cfg.variant?`<b>Variant · ${esc(variants[g.type]?.find(v=>v[0]===g.cfg.variant)?.[1]||g.cfg.variant)}</b>`:'')+(numMode()&&R.engine()!=='score'?'<p>Confirm the opening and finish at the board. Use Bust if the last dart was invalid. Enter the actual number of darts for accurate averages.</p>':''))

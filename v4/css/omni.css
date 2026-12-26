@@ -200,9 +200,48 @@ body:has(#omniChoices:not([hidden])) #omniToast { bottom: auto; top: 30vh; }
     #corkDialog .cork-actions button { padding:5px;font-size:.91rem; }
 }
 
+
+/* Portrait cork stations: prioritise distance readouts and keep the board
+   and touch controls on the same screen. */
+#corkDialog .cork-distance-panel { min-width:0; }
+#corkDialog .cork-distance-panel h4 { margin:0 0 6px; color:#e8f89e; text-transform:uppercase; text-align:center; font-size:clamp(.75rem,1.8vw,1rem); letter-spacing:.09em; }
+#corkDialog .cork-distance { color:#fff; }
+@media (orientation:portrait) {
+    #corkDialog { width:min(96vw,860px);max-height:96dvh;padding:clamp(10px,2vw,20px); }
+    #corkDialog .cork-layout { grid-template-columns:minmax(0,1fr);gap:clamp(7px,1.4vh,16px);margin-top:8px; }
+    #corkDialog .cork-distance-panel { grid-row:1; }
+    #corkList { grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(7px,1.4vw,14px); }
+    #corkDialog .cork-row { grid-template-columns:auto minmax(0,1fr);gap:3px 7px;padding:clamp(7px,1.3vw,13px); }
+    #corkDialog .cork-row.active,#corkDialog .cork-row.leader { padding:clamp(6px,calc(1.3vw - 1px),12px); }
+    #corkDialog .cork-row strong { font-size:clamp(1rem,3vw,1.65rem);line-height:1.12; }
+    #corkDialog .cork-distance { grid-column:1/-1; text-align:center; font-size:clamp(1.7rem,6.8vw,4rem);line-height:1.05;letter-spacing:-.035em; }
+    #corkDialog .cork-row.leader .cork-distance { color:#e8f89e; }
+    #corkBoard { width:min(100%,43dvh,540px);max-height:43dvh; }
+    #corkDialog[data-players="3"] #corkBoard,#corkDialog[data-players="4"] #corkBoard { width:min(100%,39dvh,460px);max-height:39dvh; }
+    #corkDialog .cork-actions button { min-height:clamp(49px,6dvh,65px); }
+}
+@media (orientation:portrait) and (max-width:430px) {
+    #corkDialog .cork-distance { font-size:clamp(1.7rem,7.9vw,2.45rem); }
+    #corkDialog .cork-row strong { font-size:clamp(.93rem,3.6vw,1.1rem); }
+    #corkBoard { width:min(100%,33dvh,320px);max-height:33dvh; }
+    #corkDialog[data-players="3"] #corkBoard,#corkDialog[data-players="4"] #corkBoard { width:min(100%,27dvh,275px);max-height:27dvh; }
+    #corkDialog .cork-actions button { min-height:49px; }
+}
+
 /* Chicago rules belong to the particular numeric game, not to the series. */
 .chicago-game-option[hidden] { display:none!important; }
 .chicago-game-option { display:grid;grid-template-columns:minmax(76px, .7fr) minmax(0,1.3fr);gap:8px;align-items:end; }
 .chicago-game-option button { min-width:0;min-height:44px;width:100%; }
 .chicago-game-option label { display:grid;gap:3px;min-width:0;font-size:.85rem;text-align:left; }
 .chicago-game-option select { min-width:0;max-width:100%;width:100%;min-height:44px;font-size:clamp(.9rem,2vw,1rem); }
+
+/* Guest side assignments are available only before Chicago's first leg. */
+.chicago-sides[hidden] { display:none!important; }
+.chicago-sides { border:1px solid #697f75;border-radius:9px;padding:8px;margin:4px 0; }
+.chicago-side-fields { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+.chicago-side-fields label { display:grid;gap:3px;text-align:left;font-size:.85rem; }
+.chicago-side-fields input { width:100%;min-width:0;min-height:44px;box-sizing:border-box;font-size:1rem; }
+.chicago-side-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px; }
+.chicago-side-actions button { min-width:0;min-height:44px;padding:6px!important;font-size:.86rem!important; }
+#chicagoSideStatus { font-size:.8rem;margin:4px 0; }
+#chicagoSideStatus:empty { display:none; }

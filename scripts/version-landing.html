@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101719"><title>BlakeOut Darts · Choose your scorer</title><meta name="description" content="Choose your BlakeOut darts scorer and play."><link rel="icon" href="/assets/icon-192.png"><style>
+:root{color-scheme:dark;background:#101719;color:#f5f7f6;font-family:system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% 0%,#243b36,transparent 68%),#101719}main{max-width:760px;margin:auto;padding:clamp(22px,6vw,60px) 20px 40px}.brand{display:flex;align-items:center;gap:13px;font-weight:900;font-style:italic;letter-spacing:.02em;font-size:1.65rem}.brand svg{width:42px;fill:#c9f653}.eyebrow{margin:40px 0 6px;color:#c9f653;font-size:.75rem;font-weight:750;letter-spacing:.19em;text-transform:uppercase}h1{font-size:clamp(2.2rem,6vw,3.5rem);line-height:1.08;margin:0 0 12px;letter-spacing:-.04em}p{color:#bdc9c6;line-height:1.6}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:24px 0}.card{display:flex;flex-direction:column;gap:8px;padding:20px;min-height:136px;color:#fff;text-decoration:none;background:#1d2928;border:1px solid #3d5350;border-radius:15px}.card:hover,.card:focus-visible{border-color:#c9f653;outline:2px solid #c9f653;outline-offset:2px}.card strong{font-size:1.8rem;color:#c9f653}.card span{font-weight:650}.card small{margin-top:auto;color:#b9ccc4}.note{font-size:.89rem;border-top:1px solid #3d5350;padding-top:16px}.links{color:#c9f653}
+</style></head><body><main><div class="brand"><svg viewBox="0 0 44 32" aria-hidden="true"><path d="M0 30 18 2h10L10 30Zm14 0L32 2h11L25 30Zm16 0 8-13 4 13Z"/></svg>BLAKEOUT DARTS</div>
+<p class="eyebrow">Ready to play</p><h1>Choose your scorer</h1><p>Pick your preferred version. Each keeps its own saved matches.</p>
+<div class="grid"><!-- ACTIVE_VERSIONS --></div>
+<p class="note"><!-- RETIRED_NOTE --> Existing browser saves are not erased or moved automatically. <a class="links" href="/guides/">Game guides</a></p></main>
+<script>
+// Remove only a worker whose scorer entry was retired. Never clear saved data or caches.
+if ('serviceWorker' in navigator) {
+  const ownScope = new URL('./', location.href).href;
+  navigator.serviceWorker.getRegistrations().then(regs => {
+    const own = regs.find(reg => reg.scope === ownScope);
+    if (own) return own.unregister();
+  }).catch(() => {});
+}
+</script></body></html>

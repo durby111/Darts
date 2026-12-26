@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "versions": [
+    {
+      "id": "V1",
+      "path": "/",
+      "status": "retired",
+      "title": "Original",
+      "archive": "archive/v1-20261225"
+    },
+    {
+      "id": "V2",
+      "path": "/v2/dev/",
+      "status": "active",
+      "title": "Classic",
+      "build": "70eeb866f18b8c9a"
+    },
+    {
+      "id": "V3",
+      "path": "/v3/",
+      "status": "active",
+      "title": "Astra",
+      "build": "0431d58e73e4dd86"
+    },
+    {
+      "id": "V4",
+      "path": "/v4/",
+      "status": "active",
+      "title": "Next",
+      "build": "80462e9f23c01831"
+    }
+  ]
+}

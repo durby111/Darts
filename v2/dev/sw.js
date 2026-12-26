@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blakeout-public-v2-20261225-cork-121';
+const CACHE_NAME = 'blakeout-public-v2-release-70eeb866f18b8c9a';
 const APP_SCOPE_PATH = new URL('./', self.location.href).pathname;
 const IS_DEV_SCOPE = APP_SCOPE_PATH.endsWith('/dev/');
 const NESTED_DEV_PATH = new URL('./dev/', self.location.href).pathname;
@@ -13,6 +13,9 @@ function isOwnPath(url) {
 }
 
 const ASSETS = [
+    './js/app.js?v=70eeb866f18b8c9a',
+    './release-check.js?v=70eeb866f18b8c9a',
+    './js/backend-context.js',
     './js/omni/omni-access.js',
     './js/omni/omni-board.js',
     './js/omni/omni-boards.js',

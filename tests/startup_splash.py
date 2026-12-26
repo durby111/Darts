@@ -7,6 +7,7 @@ browser context and blocks non-local requests; no real board or account traffic.
 import asyncio
 import functools
 import http.server
+import json
 import os
 from pathlib import Path
 import threading
@@ -14,12 +15,16 @@ from urllib.parse import urlparse
 
 from playwright.async_api import async_playwright
 
+REGISTRY = Path(__file__).resolve().parents[1] / 'release-registry.json'
 VERSIONS = {
     "v1": ("/", "/js/app.js", "#setupScreen"),
     "v2": ("/v2/dev/", "/v2/dev/js/app.js", "#setupScreen"),
     "v3": ("/v3/", "/v3/app.mjs", "main"),
     "v4": ("/v4/", "/v4/js/app.js", "#setupScreen"),
 }
+if REGISTRY.exists():
+    active = {v['id'].lower() for v in json.loads(REGISTRY.read_text())['versions'] if v['status']=='active'}
+    VERSIONS = {k:v for k,v in VERSIONS.items() if k in active}
 OUTPUT = os.environ.get("BLAKEOUT_QA_OUTPUT")
 
 
@@ -123,8 +128,8 @@ async def main(base):
                 await asyncio.gather(*(exercise(browser, base, v, w, h, motion=motion) for v in VERSIONS))
             await asyncio.gather(*(exercise(browser, base, v, 844, 390, mode="failure") for v in VERSIONS))
             await asyncio.gather(
-                exercise(browser, base, "v1", 390, 844, mode="slow"),
-                exercise(browser, base, "v4", 390, 844, mode="nojs"),
+                exercise(browser, base, next(iter(VERSIONS)), 390, 844, mode="slow"),
+                exercise(browser, base, list(VERSIONS)[-1], 390, 844, mode="nojs"),
             )
         finally:
             await browser.close()

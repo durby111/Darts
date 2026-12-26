@@ -57,9 +57,10 @@ async def run(b,base,path,mode,override=False):
   await expect(p.locator('#corkConnection')).to_contain_text('Omni connected')
   await p.evaluate("""()=>window.__boardEvent({responseType:'throw',dartIndex:0,fieldHit:18,multiplier:1,coordinate_rho:20,coordinate_theta:.5})""")
   await expect(p.locator('.cork-distance').first).to_have_text('20.0 mm')
-  assert 'AllThrown' in await p.evaluate('window.__commands')
-  await p.evaluate("()=>window.__boardEvent({responseType:'playerchange'})")
-  await p.evaluate("""()=>window.__boardEvent({responseType:'throw',dartIndex:0,fieldHit:18,multiplier:1,coordinate_rho:10,coordinate_theta:.8})""")
+  assert (await p.evaluate("window.__commands.filter(x=>x==='AllThrown').length"))==0
+  await p.evaluate("""()=>window.__boardEvent({responseType:'throw',dartIndex:1,fieldHit:18,multiplier:1,coordinate_rho:10,coordinate_theta:.8})""")
+  assert (await p.evaluate("window.__commands.filter(x=>x==='AllThrown').length"))==1
+  await expect(p.locator('#corkAccept')).to_be_hidden()
   await p.evaluate("()=>window.__boardEvent({responseType:'playerchange'})")
   await p.locator('#corkAccept').click()
   assert 'Interrupt' in await p.evaluate('window.__commands')

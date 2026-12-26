@@ -2,13 +2,15 @@
 import asyncio
 import functools
 import http.server
+import json
 import os
 from pathlib import Path
 import threading
 from urllib.parse import urlparse
 from playwright.async_api import async_playwright, expect
 
-PATHS = ['/','/v2/dev/','/v3/','/v4/']
+REGISTRY = Path(__file__).resolve().parents[1] / 'release-registry.json'
+PATHS = [v['path'] for v in json.loads(REGISTRY.read_text())['versions'] if v['status']=='active'] if REGISTRY.exists() else ['/','/v2/dev/','/v3/','/v4/']
 APP = """
 const apps=[];
 export const getApps=()=>apps;

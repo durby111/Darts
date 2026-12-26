@@ -1,0 +1,8 @@
+{
+  "versions": [
+    {"id":"V1","path":"/","status":"retired","title":"Original","archive":"archive/v1-20261225"},
+    {"id":"V2","path":"/v2/dev/","status":"active","title":"Classic"},
+    {"id":"V3","path":"/v3/","status":"active","title":"Astra"},
+    {"id":"V4","path":"/v4/","status":"active","title":"Next"}
+  ]
+}

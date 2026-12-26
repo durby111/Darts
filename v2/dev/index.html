@@ -76,6 +76,9 @@
     }());
     </script>
 <link rel="stylesheet" href="blakeout-version-picker.css?v=4">
+<meta name="blakeout-version" content="V2">
+<meta name="blakeout-build" content="70eeb866f18b8c9a">
+<script defer src="release-check.js?v=70eeb866f18b8c9a"></script>
 </head>
 <body class="dev-build">
     <!-- This startup guard is intentionally inline and ES5. It also works when modules fail. -->
@@ -213,7 +216,7 @@
                     <div class="setup-subtitle">DARTS SCORER</div>
                 </div>
                 <div class="setup-header-side">
-                    <div class="blake-version-picker" role="navigation" aria-label="BlakeOut version"><div class="blake-versions"><a class="blake-version" href="/" aria-label="Version 1, public BlakeOut" aria-describedby="blakeVersionHint" title="Open default public BlakeOut">V1</a><span class="blake-version" aria-current="page" aria-label="Version 2, familiar BlakeOut">V2</span><a class="blake-version" href="/v3/" aria-label="Version 3, Astra" aria-describedby="blakeVersionHint" title="Switch build · saves are separate">V3</a><a class="blake-version" href="/v4/" aria-label="Version 4" aria-describedby="blakeVersionHint" title="Switch build · saves are separate">V4</a></div><span class="blake-version-hint" id="blakeVersionHint">The versions keep separate saves.</span></div>
+                    <div class="blake-version-picker" role="navigation" aria-label="BlakeOut version"><div class="blake-versions"><span class="blake-version" aria-current="page" aria-label="Version 2">V2</span><a class="blake-version" href="/v3/" aria-label="Version 3, Astra" aria-describedby="blakeVersionHint" title="Switch build · saves are separate">V3</a><a class="blake-version" href="/v4/" aria-label="Version 4, Next" aria-describedby="blakeVersionHint" title="Switch build · saves are separate">V4</a></div><span class="blake-version-hint" id="blakeVersionHint">The versions keep separate saves.</span></div>
                     <button type="button" class="btn btn--md btn--neutral settings-gear" id="settingsBtnSetup" aria-label="Customize" title="Themes, wallpaper and scoreboard style">⚙ Customize</button>
                 </div>
             </header>
@@ -493,8 +496,8 @@
 
             <section class="setup-section setup-panel setup-maintenance-panel" id="maintenanceSection">
                 <div class="setup-section-label">App Maintenance</div>
-                <button class="btn btn--md btn--neutral btn--block" id="updateAppBtn">Check for Updates</button>
-                <div id="updateStatus" style="text-align:center;font-size:var(--font-sm);color:var(--color-text-muted);margin-top:var(--space-xs);"></div>
+                <button class="btn btn--md btn--neutral btn--block" id="updateAppBtn">Check for updates</button>
+                <div id="updateStatus" role="status" aria-live="polite" style="text-align:center;font-size:var(--font-sm);color:var(--color-text-muted);margin-top:var(--space-xs);"></div>
                 <button type="button" class="btn btn--md btn--neutral btn--block setup-forget-names" id="clearRecentNamesBtn">Clear recent player names</button>
                 <div class="setup-forget-names-status" id="clearRecentNamesStatus" aria-live="polite"></div>
             </section>
@@ -861,7 +864,7 @@
                 <button class="btn btn--lg btn--neutral btn--block" id="gameMenuSettingsBtn">Game Setup</button>
                 <button class="btn btn--lg btn--danger btn--block" id="gameMenuExitBtn">Cancel Game</button>
                 <hr style="border-color:var(--color-border);margin:var(--space-xs) 0;">
-                <button class="btn btn--md btn--neutral btn--block" id="gameMenuUpdateBtn">Download Latest Version</button>
+                <button class="btn btn--md btn--neutral btn--block" id="gameMenuUpdateBtn">Check for updates</button><div id="gameMenuUpdateStatus" role="status" aria-live="polite"></div>
             </div>
         </div>
     </div>
@@ -916,6 +919,11 @@
         <div class="modal-content" style="max-width:400px;">
             <h2 id="chicagoGameTitle">Choose Game</h2>
             <p id="chicagoPlayerPicking" style="color:var(--color-text-muted);margin-bottom:var(--space-xl);"></p>
+            <div id="chicagoSides" class="chicago-sides" hidden>
+                <div class="chicago-side-fields"><label for="chicagoHome">Home<input id="chicagoHome" maxlength="32" autocomplete="off"></label><label for="chicagoAway">Away<input id="chicagoAway" maxlength="32" autocomplete="off"></label></div>
+                <div class="chicago-side-actions"><button type="button" id="chicagoSaveSides" class="btn">Apply names</button><button type="button" id="chicagoSwapSides" class="btn">⇄ Swap Home/Away</button></div>
+                <p id="chicagoSideStatus" role="status"></p>
+            </div>
             <button type="button" id="chicagoCorkBtn" class="btn btn--lg btn--block blake-cork-button">🎯 Cork for starter</button>
             <p id="chicagoCorkResult" role="status"></p>
             <div id="chicagoStarterField" hidden style="margin-bottom:var(--space-lg);">
@@ -1017,7 +1025,7 @@
         </div>
     </div>
 
-    <script type="module" src="js/app.js"></script>
+    <script type="module" src="js/app.js?v=70eeb866f18b8c9a"></script>
     <script type="module" src="js/omni/omni-board.js"></script>
 </body>
 </html>
