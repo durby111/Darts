@@ -97,6 +97,7 @@ function snapshot() {
         x01Input: game.x01Input ? deepClone(game.x01Input) : null,
         minnesotaPlaces: game.minnesotaPlaces ? deepClone(game.minnesotaPlaces) : null,
         minnesotaInput: game.minnesotaInput ? deepClone(game.minnesotaInput) : null,
+        visitLedger: game.visitLedger ? deepClone(game.visitLedger) : null,
         timestamp: Date.now()
     };
 }
@@ -129,6 +130,7 @@ function restore(state) {
     game.minnesotaPlaces = state.minnesotaPlaces || null;
     game.x01Input = state.x01Input || null;
     game.minnesotaInput = state.minnesotaInput || null;
+    game.visitLedger = state.visitLedger || null;   // account links (game.identity) are never undone
 }
 
 export function saveGameState() {
@@ -449,6 +451,8 @@ export function saveActiveGame() {
         x01Input: game.x01Input ? deepClone(game.x01Input) : null,
         minnesotaPlaces: game.minnesotaPlaces ? deepClone(game.minnesotaPlaces) : null,
         minnesotaInput: game.minnesotaInput ? deepClone(game.minnesotaInput) : null,
+        visitLedger: game.visitLedger ? deepClone(game.visitLedger) : null,
+        identity: game.identity ? deepClone(game.identity) : null,
         undoHistory: (recordingSession() || game.minnesotaPlaces || (game.players.some(p => p.bot) || game.teams?.some(t => t.members.some(m => m.bot)))) ? game.undoHistory : ['cricket','minnesota'].includes(game.ticTacToe?.variant) ? game.undoHistory.slice(-20) : [],
         redoHistory: (recordingSession() || game.minnesotaPlaces || (game.players.some(p => p.bot) || game.teams?.some(t => t.members.some(m => m.bot)))) ? game.redoHistory : ['cricket','minnesota'].includes(game.ticTacToe?.variant) ? game.redoHistory.slice(-20) : [],
         timestamp: Date.now()
@@ -571,7 +575,9 @@ export function restoreActiveGame(snapshot) {
         // Older production currentInput may be an already committed quick
         // score. Only explicit x01Input carries resumable expression/mode data.
         x01Input: snapshot.x01Input || null,
-        minnesotaInput: snapshot.minnesotaInput || null
+        minnesotaInput: snapshot.minnesotaInput || null,
+        visitLedger: snapshot.visitLedger || null,
+        identity: snapshot.identity || null
     });
 }
 

@@ -1,0 +1,99 @@
+    // --- Player identity candidate: begin (NOT DEPLOYED) ---
+    // Each signed-in player owns one history. Nothing here lets a scorekeeper,
+    // another player or a guest read or write it, and nothing certifies a score:
+    // these rules prove whose history it is, not that the darts were thrown.
+    function piSelf(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    // Writes need a sign-in from the last 12 hours, so a stolen refresh token or
+    // a tablet left on for days cannot keep adding results.
+    function piFresh(uid) {
+      return piSelf(uid)
+        && request.auth.token.auth_time > request.time.toMillis() / 1000 - 43200;
+    }
+    function piPath(uid, kind, matchId) {
+      return /databases/$(database)/documents/blakeoutPlayerHistory/$(uid)/$(kind)/$(matchId);
+    }
+    function piClaim(matchId, seatId) {
+      return /databases/$(database)/documents/blakeoutSeatClaims/$(matchId + '_' + seatId);
+    }
+    function piCount(value, high) { return value is int && value >= 0 && value <= high; }
+
+    function piSeat(d, uid, matchId) {
+      return d.keys().hasOnly(['v','uid','matchId','seatId','side','member','game','build','label','visitsBefore','linkedAt'])
+        && d.keys().size() == 11 && d.v == 1 && d.uid == uid && d.matchId == matchId
+        && matchId.matches('^[0-9a-f]{32}$') && d.seatId is string && d.seatId.matches('^[0-9a-f]{16}$')
+        && piCount(d.side, 7) && d.member is int && d.member >= -1 && d.member <= 15
+        && d.game is string && d.game.matches('^[a-z0-9]{1,24}$') && d.build in ['v2','v3','v4']
+        && d.label is string && d.label.size() >= 1 && d.label.size() <= 40
+        && piCount(d.visitsBefore, 5000) && d.linkedAt == request.time;
+    }
+    function piStats(s) {
+      return s.keys().size() == 16
+        && s.keys().hasAll(['visits','omniVisits','darts','assumedFinishes','busts','x01Points','x01Darts','highVisit','checkouts','highCheckout','tons','ton40s','max180s','marks','cricketDarts','highMarks'])
+        && piCount(s.visits, 5000) && piCount(s.omniVisits, s.visits) && piCount(s.busts, s.visits)
+        && piCount(s.darts, s.visits * 3) && piCount(s.x01Darts, s.darts) && piCount(s.cricketDarts, s.darts)
+        && piCount(s.x01Points, s.x01Darts * 60) && piCount(s.highVisit, 180) && s.highVisit <= s.x01Points
+        && piCount(s.checkouts, s.visits) && piCount(s.highCheckout, 180) && s.highCheckout <= s.highVisit
+        && piCount(s.assumedFinishes, s.checkouts)
+        && piCount(s.tons, s.visits) && piCount(s.ton40s, s.visits) && piCount(s.max180s, s.visits)
+        && piCount(s.marks, s.cricketDarts * 3) && piCount(s.highMarks, 9) && s.highMarks <= s.marks;
+    }
+    function piResult(d, uid, matchId) {
+      return d.keys().size() == 19
+        && d.keys().hasOnly(['v','uid','matchId','seatId','revision','state','game','build','mode','outcome','score','legsWon','legsPlayed','playedAt','source','stats','heat','recordedAt','firstRecordedAt'])
+        && d.v == 1 && d.uid == uid && d.matchId == matchId && d.recordedAt == request.time
+        && piCount(d.revision, 1000) && d.revision >= 1
+        && d.mode in ['solo','versus','team','coop'] && d.outcome in ['win','loss','tie','complete','unknown']
+        && d.score is int && d.score >= -100000 && d.score <= 100000
+        && piCount(d.legsPlayed, 1000) && piCount(d.legsWon, 1000)
+        && d.playedAt is int && d.playedAt > 0 && d.playedAt < request.time.toMillis() + 600000
+        && d.source in ['omni','manual','mixed']
+        && d.heat is string && d.heat.size() <= 12000
+        && d.heat.matches('^([0-9]+(,[0-9]+){7}[|](-?[0-9]{1,2},-?[0-9]{1,2},[0-9]+(;-?[0-9]{1,2},-?[0-9]{1,2},[0-9]+)*)?)?$')
+        && piStats(d.stats);
+    }
+
+    match /blakeoutPlayerHistory/{uid} {
+      match /seats/{matchId} {
+        allow get: if piSelf(uid);
+        // Consent and the one-account-per-seat claim are written together.
+        allow create: if piFresh(uid) && piSeat(request.resource.data, uid, matchId)
+          && !exists(piPath(uid, 'results', matchId))
+          && getAfter(piClaim(matchId, request.resource.data.seatId)).data.uid == uid;
+        // A seat can be given up only until its result has been stored.
+        allow delete: if piFresh(uid) && !exists(piPath(uid, 'results', matchId))
+          && !existsAfter(piClaim(matchId, resource.data.seatId));
+      }
+      match /results/{matchId} {
+        allow get: if piSelf(uid);
+        allow list: if piSelf(uid) && request.query.limit <= 50;
+        allow create: if piFresh(uid) && piResult(request.resource.data, uid, matchId)
+          && request.resource.data.state == 'complete'
+          && request.resource.data.firstRecordedAt == request.time
+          && get(piPath(uid, 'seats', matchId)).data.seatId == request.resource.data.seatId
+          && get(piPath(uid, 'seats', matchId)).data.game == request.resource.data.game
+          && request.time < get(piPath(uid, 'seats', matchId)).data.linkedAt + duration.value(30, 'd');
+        // An undone or replayed finish may correct the result for one day.
+        allow update: if piFresh(uid) && piResult(request.resource.data, uid, matchId)
+          && request.resource.data.state in ['complete','void']
+          && request.resource.data.revision > resource.data.revision
+          && request.resource.data.diff(resource.data).unchangedKeys().hasAll(['v','uid','matchId','seatId','game','build','mode','firstRecordedAt'])
+          && request.time < resource.data.firstRecordedAt + duration.value(1, 'd');
+      }
+    }
+    match /blakeoutSeatClaims/{claimId} {
+      // An unused seat reads as empty; one held by someone else is refused.
+      allow get: if request.auth != null && piSelf(request.auth.uid)
+        && (resource == null || resource.data.uid == request.auth.uid);
+      allow create: if request.auth != null && piFresh(request.auth.uid)
+        && request.resource.data.keys().hasOnly(['uid','matchId','seatId']) && request.resource.data.keys().size() == 3
+        && request.resource.data.uid == request.auth.uid
+        && claimId == request.resource.data.matchId + '_' + request.resource.data.seatId
+        && getAfter(piPath(request.auth.uid, 'seats', request.resource.data.matchId)).data.seatId == request.resource.data.seatId;
+      allow delete: if request.auth != null && piFresh(request.auth.uid) && resource.data.uid == request.auth.uid
+        && !existsAfter(piPath(request.auth.uid, 'seats', resource.data.matchId));
+    }
+    // --- Player identity candidate: end ---

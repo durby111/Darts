@@ -962,6 +962,8 @@ function beginMatch(playerSeeds, teams, tournament = null, scoringRecords = null
         x01Input: null,
         minnesotaInput: null,
         minnesotaPlaces: null,
+        identity: null,
+        visitLedger: null,
         players: [],
         currentPlayer: 0,
         currentInput: '',

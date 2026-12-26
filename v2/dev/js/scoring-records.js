@@ -1,4 +1,5 @@
 import { game, recordingSession } from './state.js';
+import { tallyVisit } from './identity/ledger.mjs';
 import { currentThrower } from './teams.js';
 
 export function newRecordId() {
@@ -15,7 +16,7 @@ export function beginScoringLeg(gameType) {
     session.legComplete = false;
 }
 
-export function recordTurn({ points = 0, darts, marks = 0, bust = false }) {
+export function recordTurn({ points = 0, darts, marks = 0, bust = false, kind = 'cricket', exactDarts, checkout = false }) {
     // Supplemental places are device-local. Never append to the closed primary leg.
     if (game.minnesotaPlaces?.phase === 'playing') {
         game.minnesotaPlaces.turns.push({ id: newRecordId(), playerIndex: game.currentPlayer,
@@ -23,6 +24,7 @@ export function recordTurn({ points = 0, darts, marks = 0, bust = false }) {
             points, darts, marks, bust });
         return;
     }
+    tallyVisit(game, { kind, points, marks, bust, checkout, exactDarts });
     const session = recordingSession();
     if (!session) return;
     if (!Number.isInteger(darts) || darts < 1 || darts > 3) {

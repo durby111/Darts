@@ -625,6 +625,8 @@ function syncDetection() {
     render();
 }
 
+const NOT_COUNTED = new Set(['duplicate', 'blocked', 'late', 'waiting', 'conflict', 'unreadable', 'full', 'over', 'refused']);
+
 export function handleMessage(event) {
     let data = event;
     if (typeof event === 'string') {
@@ -641,7 +643,10 @@ export function handleMessage(event) {
         render();
         return corkResult;
     }
-    if (type === 'throw') result = visits.onThrow(data);
+    if (type === 'throw') {
+        result = visits.onThrow(data);
+        if (!NOT_COUNTED.has(result)) document.dispatchEvent(new CustomEvent('blakeoutOmniDart'));
+    }
     else if (type === 'playerchange') {
         result = visits.onPlayerChange();
         if (result === 'waiting') { choicesEarly = true; toast('Choose where the dart counts to end the turn.'); }

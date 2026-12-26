@@ -162,7 +162,7 @@ export function showWinner(name, isBlakeout = false, isChicagoMatchWin = false,
     }
 
     showModal('winnerModal');
-    document.dispatchEvent(new CustomEvent('scorerWinnerShown'));
+    document.dispatchEvent(new CustomEvent('scorerWinnerShown', { detail: { name, winnerIndex, finisher: !isChicagoMatchWin } }));
 }
 
 export function show121MatchSummary() {

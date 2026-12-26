@@ -21,6 +21,7 @@ changes: [production flags](../js/feature-availability.js),
 | DEV accounts/brackets navigation | Accounts enabled in DEV source; brackets gated | DEV account code remains DEV-only. This scorer promotion does not open production accounts or deploy backend changes. |
 | Device-local brackets | Published **DEV only** at `/dev/local/brackets/` | Blind draw, format overrides, scorer integration, receipts, guarded local corrections and finals; no cloud or cross-device sync. [Acceptance](LOCAL_TOURNAMENTS.md) |
 | Real cloud accounts/records/tournaments | Implementations retained, access gated | Named client apps/collection prefixes are not separate Firebase projects. [Rollout review](REAL_ACCOUNT_ROLLOUT.md) |
+| Player accounts on a shared tablet (V2–V4) | Built, switched off, not deployed | Per-player sign-in, seat links and own history, including Omni. Needs owner approval of new Firestore rules. [Review and rollout](PLAYER_IDENTITY_ROLLOUT.md) |
 | Google/Apple sign-in | Prepared, disabled | Provider and redirect switches false; isolated-project prerequisite. [Provider notes](ACCOUNT_PROVIDERS.md) |
 | Separate DEV backend | Proposed; no provisioning established by this work | [Setup handoff and approval boundaries](SEPARATE_BACKEND_SETUP.md) |
 | Cloud result corrections / match activity | Not released | Local corrections do not establish cloud correction support. [Correction design](RESULT_CORRECTIONS.md), [activity design](MATCH_ACTIVITY_DESIGN.md) |

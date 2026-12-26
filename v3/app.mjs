@@ -14,6 +14,7 @@ import * as Bot from './bot.mjs'
 import {games} from './games.mjs?v=20261226-121-tic-polish'
 import {scorer} from './omni/omni-bridge.js'
 import {openCork} from './omni/omni-cork.js'
+import {PLAYER_IDENTITY} from './identity/config.mjs'
 
 const $=s=>document.querySelector(s),main=$('main'),dlg=$('dialog'),esc=v=>String(v??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k])),id=()=>crypto.randomUUID(),clone=structuredClone,def=R.def
 const key='flightlab.6b1c5f76.sandbox.v1', palette={Volt:['#cdfc54','#111319','#1b1e26','#f6f7fa'],Ice:['#63e0ff','#0c1924','#172b3d','#edfaff'],Ember:['#ffa366','#231517','#362124','#fff4e9'],Lilac:['#d0a5ff','#1b1527','#2b223b','#f6ecff'],Day:['#146041','#f1f4ef','#ffffff','#142420']}
@@ -1065,6 +1066,8 @@ document.addEventListener('keydown',e=>{
 Object.assign(scorer,{
  R,Bot,darts,
  game:()=>g,
+ session:()=>session,
+ save,
  onMatch:()=>page==='Match',
  setupType:()=>page==='Setup'?cfg.type:null,
  dart(fn){action(()=>fn(g));render()},
@@ -1084,4 +1087,6 @@ if(performance.getEntriesByType('navigation')[0]?.type==='reload'&&history.state
  }
 }
 render()
+// Optional per-player accounts. Nothing is downloaded while the release gate is shut.
+if(PLAYER_IDENTITY.enabled)import('./identity-scorer.mjs').catch(error=>console.error('[BlakeOut] Player accounts did not start:',error))
 document.addEventListener("DOMContentLoaded", () => window.BlakeOutStartup?.ready(), { once: true })

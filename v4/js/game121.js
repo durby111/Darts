@@ -104,6 +104,7 @@ function show121MatchSummary() {
     appendLeaderboardSection(body, records);
 
     showModal('game121SummaryModal');
+    document.dispatchEvent(new CustomEvent('blakeout121Finished'));
 }
 
 function renderSummaryHtml() {

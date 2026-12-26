@@ -1,3 +1,4 @@
+import { PLAYER_IDENTITY } from './identity/config.mjs';
 import { initCelebrations } from './score-celebrations.mjs';
 import { initBotBlake } from './botblake.js';
 /* ============================================
@@ -443,6 +444,8 @@ document.addEventListener('DOMContentLoaded', () => {
     safeInit('serviceWorker', registerServiceWorker);
     safeInit('tournamentBridge', initTournamentBridge);
     safeInit('casualRecording', initCasualRecording);
+    // Optional per-player accounts. Nothing is downloaded while the release gate is shut.
+    if (PLAYER_IDENTITY.enabled) import('./identity-scorer.js').catch(error => console.error('[BlakeOut] Player accounts did not start:', error));
     window.BlakeOutStartup?.ready();
 });
 

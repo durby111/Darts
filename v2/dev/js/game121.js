@@ -106,6 +106,7 @@ function show121MatchSummary() {
     appendLeaderboardSection(body, records);
 
     showModal('game121SummaryModal');
+    document.dispatchEvent(new CustomEvent('blakeout121Finished'));
     const top = Math.max(...g121.legsWon);
     if (top > 0) celebrateWinner(game.players.filter((_, i) => g121.legsWon[i] === top).map(p => p.name).join(' & '));
 }

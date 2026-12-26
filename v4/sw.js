@@ -1,8 +1,8 @@
 // Offline copy of this version only. It never touches V1, V2 or V3's caches.
-const CACHE = 'blakeout-next-release-08e24b33ef7e46d8';
+const CACHE = 'blakeout-next-release-a0284bdb6e2c4608';
 const ASSETS = [
-    './js/app.js?v=08e24b33ef7e46d8',
-    './release-check.js?v=08e24b33ef7e46d8',
+    './js/app.js?v=a0284bdb6e2c4608',
+    './release-check.js?v=a0284bdb6e2c4608',
     './js/omni/omni-access.js',
     './js/omni/omni-board.js',
     './js/omni/omni-boards.js',
@@ -48,6 +48,15 @@ const ASSETS = [
     './js/feature-availability.js',
     './js/firebase.js',
     './js/game121.js',
+    './js/identity-scorer.js',
+    './js/identity/cloud.mjs',
+    './js/identity/config.mjs',
+    './js/identity/ledger.mjs',
+    './js/identity/outbox.mjs',
+    './js/identity/panel.mjs',
+    './js/identity/players.mjs',
+    './js/identity/sessions.mjs',
+    './js/identity/start.mjs',
     './js/game121-modes.mjs',
     './js/game121-heatmap.mjs',
     './js/golf.js',

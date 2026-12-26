@@ -15,6 +15,7 @@ import {
     game, saveGameState, saveActiveGame,
     undoLastAction
 } from './state.js';
+import { tallyVisit } from './identity/ledger.mjs';
 import {
     getMarkSymbol, updatePlayerHeaders,
     updateRoundBadge, updateUndoRedoButtons,
@@ -239,6 +240,7 @@ function teamHasWon(teamIndex) {
 function commitTurn() {
     document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();
+    tallyVisit(game, {});
     const teamIndex = game.currentPlayer;
     const memberIndex = activeMemberIndex();
     const marks = game.teamCricket.memberMarks[teamIndex][memberIndex];
@@ -274,6 +276,7 @@ function commitTurn() {
 function missTurn() {
     document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();
+    tallyVisit(game, {});
     const teamIndex = game.currentPlayer;
     game.players[teamIndex].throws++;
     game.players[teamIndex].history.push({

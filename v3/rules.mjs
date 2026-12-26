@@ -1489,7 +1489,8 @@ function numeric(score,bust,miss){
  if(g.gotcha)return submitGotchaScore(score,{miss},p,name)
  if(g.sharkTank)return submitSharkTankScore(score,{miss},p,name)
  bust=bust||score>p.score
- g.stat={bust,points:bust?0:score,darts:g.count}
+ // out marks a checkout for the turn log: a 121 leg resets the score before it is written.
+ g.stat={bust,points:bust?0:score,darts:g.count,...(!bust&&score===p.score?{out:true}:{})}
  recordPracticeTurn(g,bust?0:score)
  p.history.push(makeHistoryEntry(score,bust,name,miss))
  if(!bust)p.score-=score

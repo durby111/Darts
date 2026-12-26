@@ -1,3 +1,4 @@
+import { PLAYER_IDENTITY } from './identity/config.mjs';
 import { initBotBlake } from './botblake.js';
 /* ============================================
    App Entry Point
@@ -358,6 +359,8 @@ document.addEventListener('DOMContentLoaded', () => {
     safeInit('serviceWorker', registerServiceWorker);
     safeInit('tournamentBridge', initTournamentBridge);
     safeInit('views', initViews);
+    // Optional per-player accounts. Nothing is downloaded while the release gate is shut.
+    if (PLAYER_IDENTITY.enabled) import('./identity-scorer.js').catch(error => console.error('[BlakeOut] Player accounts did not start:', error));
     window.BlakeOutStartup?.ready();
 });
 

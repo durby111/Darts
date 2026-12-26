@@ -12,6 +12,7 @@ import { handle121LegEnd, record121Round } from './game121.js';
 import { currentThrower, advanceRotation } from './teams.js';
 import { playX01Darts } from './omni/omni-x01.js';
 import { recordTurn, tournamentScoringLocked, requireActualDarts, clearActualDarts } from './scoring-records.js';
+import { tallyVisit } from './identity/ledger.mjs';
 
 function activeThrowerName() {
     if (!game.teamMode) return null;
@@ -504,7 +505,7 @@ function x01Bust() {
     document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();
     if (game.game121) record121HeatVisit(game, !remainingMode && omniTurn() ? omniDarts : null, actualDarts);
-    recordTurn({ points: 0, darts: actualDarts, bust: true });
+    recordTurn({ kind: 'x01', darts: actualDarts, bust: true, exactDarts: !remainingMode && omniTurn() ? omniDarts.length : actualDarts });
     const thrower = activeThrowerName();
     const player = game.players[game.currentPlayer];
     remainingMode = false;
@@ -685,6 +686,7 @@ function submitScore(opts = {}) {
     if (turnCommitLocked || (opts.miss && (missCommitLocked || (expressionStr && !detectedMiss)))) return;
     const actualDarts = opts.checkoutDarts ?? requireActualDarts();
     if (actualDarts === null) return;
+    const exactDarts = opts.checkoutDarts ?? (!remainingMode && omniTurn() ? omniDarts.length : actualDarts);
     lockTurnCommit(!!opts.miss);
 
     // Calculate total from expression or direct input; MISS explicitly scores 0.
@@ -739,6 +741,7 @@ function submitScore(opts = {}) {
     const thrower = activeThrowerName();
     const player = game.players[game.currentPlayer];
 
+    if (isAdditiveScoreGame()) tallyVisit(game, {});
     if (isCountUpGame()) {
         submitCountUpScore(score, opts, player, thrower);
         return;
@@ -762,7 +765,7 @@ function submitScore(opts = {}) {
     // you have left (newScore would go negative). That's a mathematical
     // bust, not a rules call.
     if (newScore < 0) {
-        recordTurn({ points: 0, darts: actualDarts, bust: true });
+        recordTurn({ kind: 'x01', darts: actualDarts, bust: true, exactDarts });
         player.history.push(makeHistoryEntry(score, true, thrower));
         recordPracticeTurn(game, 0);
 
@@ -794,7 +797,7 @@ function submitScore(opts = {}) {
     // Apply score
     recordPracticeTurn(game, score);
     player.score = newScore;
-    recordTurn({ points: score, darts: actualDarts });
+    recordTurn({ kind: 'x01', points: score, darts: actualDarts, exactDarts, checkout: newScore === 0 });
     clearActualDarts();
     game.x01Input = null;
     player.history.push(makeHistoryEntry(score, false, thrower, !!opts.miss));

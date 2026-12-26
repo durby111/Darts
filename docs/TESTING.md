@@ -98,3 +98,9 @@ Markdown-only diff; gameplay suites need not be rerun without runtime changes.
 - Do not clear user site storage, enable real-account gates or change security
   settings to make a test pass. Real backend/email testing requires its own
   explicit authorization and controlled setup.
+
+## Player accounts
+
+`tests/identity/` covers the switched-off player accounts in V2, V3 and V4 with
+local Auth and Firestore emulators. Set-up and commands are in the
+[rollout plan](../dev/PLAYER_IDENTITY_ROLLOUT.md#tests).

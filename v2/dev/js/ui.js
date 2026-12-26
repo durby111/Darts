@@ -370,7 +370,7 @@ export function showWinner(name, isBlakeout = false, isChicagoMatchWin = false,
         if (checkout !== null) celebrateTurn(checkout, { checkout: true, numeric: true });
         else celebrateWinner(name, { blake: isBlakeout });
     }
-    document.dispatchEvent(new CustomEvent('scorerWinnerShown'));
+    document.dispatchEvent(new CustomEvent('scorerWinnerShown', { detail: { name, winnerIndex, finisher: !isChicagoMatchWin } }));
 }
 
 export function show121MatchSummary() {

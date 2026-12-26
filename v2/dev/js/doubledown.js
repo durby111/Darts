@@ -11,6 +11,7 @@ import {
     game, saveGameState, saveActiveGame,
     undoLastAction
 } from './state.js';
+import { tallyVisit } from './identity/ledger.mjs';
 import {
     updatePlayerHeaders, updateRoundBadge,
     updateUndoRedoButtons, showWinner
@@ -233,6 +234,7 @@ function recordMiss() {
 export function commitTurn() {
     document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();
+    tallyVisit(game, {});
     const progress = game.doubleDown.progress[game.currentPlayer];
     const committedDarts = game.pendingDarts;
     let won = false;

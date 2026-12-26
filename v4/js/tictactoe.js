@@ -11,6 +11,7 @@ import {
     game, saveGameState, saveActiveGame,
     undoLastAction
 } from './state.js';
+import { tallyVisit } from './identity/ledger.mjs';
 import {
     updatePlayerHeaders, updateRoundBadge,
     updateUndoRedoButtons, showWinner
@@ -265,6 +266,7 @@ function catsWinner() {
 export function commitTurn() {
     document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();
+    tallyVisit(game, {});
     const playerIndex = game.currentPlayer;
     const claimed = [];
     game.pendingDarts.forEach(dart => {

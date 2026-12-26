@@ -559,3 +559,19 @@ separate; full automated/physical-device/offline-browser coverage remains limite
 Production promotion excludes account/bracket applications, email transport/workers,
 Firebase rules and DEV administrative files. Rollback is a forward code-only revert
 using the recorded pre-promotion root blobs; never erase user data to roll back.
+
+## Player accounts on a shared tablet (December 26, not released)
+
+V2, V3 and V4 contain per-player sign-in, seat linking and personal history,
+switched off by `enabled: false` in `v4/js/identity/config.mjs`. Start with the
+[review and rollout plan](dev/PLAYER_IDENTITY_ROLLOUT.md). Its Firestore rules are
+a candidate in `dev/player-identity/`, not part of `firestore.rules`, and need the
+owner's approval before anyone publishes them.
+
+- Edit the modules in `v4/js/identity/` only, then run `scripts/sync_identity.py`
+  and `scripts/release_versions.py`. V2 and V3 hold identical copies.
+- `game.visitLedger` is undone with the score. `game.identity` (account links) is
+  saved but never undone. Both stay null while the feature is off.
+- A new scoring engine must call `tallyVisit` once per entered turn, after
+  `saveGameState()` and before the thrower rotates.
+- Never link an account by matching a name.

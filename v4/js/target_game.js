@@ -15,6 +15,7 @@
    ============================================ */
 
 import { game, saveGameState, undoLastAction, saveActiveGame } from './state.js';
+import { tallyVisit } from './identity/ledger.mjs';
 import { updatePlayerHeaders, updateRoundBadge, showModal, hideModal } from './ui.js';
 import { currentThrower, advanceRotation } from './teams.js';
 import {
@@ -227,6 +228,7 @@ function undoBtnAction() {
 export function endTurn() {
     document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();   // snapshot for cross-turn UNDO
+    tallyVisit(game, {});
     const total = turnTotal();
     const anyHit = turnHits.some(hit => hit.kind !== 'miss');
     const hits = turnHits.slice();
