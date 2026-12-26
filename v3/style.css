@@ -229,3 +229,50 @@ body[data-depth=true][data-page=Match] .boardMark{filter:drop-shadow(0 2px 1px #
   .duel:is([data-board-size=large],[data-board-size=fill]) .wing .boardMark {width:var(--mark-size);height:var(--mark-size);max-height:var(--target-height)}
   .duel:is([data-board-size=large],[data-board-size=fill]) .turn button {min-height:48px}
 }
+
+.keys.checkoutQuick{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.keys.checkoutQuick button{background:var(--acid);color:var(--bg);border-color:var(--acid);font-size:clamp(.8rem,2vw,1rem);min-height:42px;font-weight:800;white-space:nowrap}.keys.checkoutQuick button:disabled{opacity:.45}
+
+/* Match height is a shared budget: full-board games (including Minnesota's
+   ten target rows) must reserve the real score/header, turn and navigation
+   areas before growing the rows. Small displays can scroll normally instead
+   of shrinking touch targets or covering targets with a sticky turn bar. */
+body[data-page=Match]:has(main .duel){display:flex;flex-direction:column;min-height:100dvh;height:100dvh}
+body[data-page=Match]:has(main .duel)>header{flex:none}
+body[data-page=Match] main:has(.duel){display:flex;flex-direction:column;flex:1 1 auto;min-height:min-content;padding-block:8px}
+.duel{display:flex;flex-direction:column;flex:1 1 0;min-height:0;align-self:center;margin:0 auto}
+.duel .matchtop{flex:none;margin-bottom:8px}
+.duel .scoreboard{flex:none}
+.duel .controls{display:flex;flex-direction:column;flex:1 1 0;min-height:0;margin-top:6px;padding-block:3px}
+.duel .controls>.stack{flex:1 1 0;gap:5px;min-height:0}
+.duel .duelBoard{display:grid;grid-template-rows:auto repeat(var(--target-rows,7),minmax(46px,1fr));flex:1 1 0;min-height:calc(25px + var(--target-rows,7) * 47px);max-height:calc(32px + var(--target-rows,7) * var(--row-cap,48px))}
+.duel[data-board-size=large] .duelBoard{--row-cap:72px}
+.duel[data-board-size=fill] .duelBoard{--row-cap:107px}
+.duelRow:not(.memberNames){padding:1px 0;align-items:stretch;min-height:46px}
+.duelRow .wing{align-items:center;min-height:0}
+.duelRow .hitSet{align-self:stretch;min-height:0;grid-template-rows:minmax(0,1fr)}
+.duel[data-board-size] .hitSet button{min-height:44px;max-height:none;height:auto;align-self:stretch;padding:2px}
+.duel[data-board-size] .wing .boardMark{width:auto;height:100%;max-height:var(--mark-size,46px);aspect-ratio:1;align-self:center}
+.duel .memberNames{min-height:25px;padding:2px 0}
+.duel .turn{flex:none;position:static;gap:4px;padding:3px 9px}
+.duel[data-board-size] .turn button{min-height:44px}
+.duel .duelInfo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;align-content:center}
+.duelInfo .row,.duelInfo>span:last-child{grid-column:1/-1;justify-content:center}
+.duel .desktoplog{display:none} /* Full turn history is still under Turns. */
+@media(min-width:560px) and (min-height:740px){
+  .duel[data-board-size] .score{min-height:0;padding:5px 4px}
+  .duel .score strong{font-size:clamp(2.5rem,6vw,4.2rem)}
+  .duel:is([data-board-size=large],[data-board-size=fill]) .score strong{font-size:clamp(2.75rem,7vw,4.5rem)}
+  .duel.cricketMulti .score strong{font-size:clamp(1.42rem,5vw,3.5rem)}
+  .duel .duelInfo{gap:2px;padding:2px}
+}
+@media(max-width:900px){
+  body[data-page=Match] main:has(.duel){padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+}
+@media(max-width:559px){
+  .duel[data-board-size] .duelBoard{--row-cap:48px}
+  .duel .matchtop{margin-bottom:5px}
+  .duel .score{padding:4px 2px;min-height:0}
+  .duelInfo{gap:1px;padding:1px}
+  .duel .score strong{font-size:2rem}
+  .duel .turn{padding:2px 5px}
+}

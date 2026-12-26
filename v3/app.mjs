@@ -203,12 +203,50 @@ function scoreBoard(middle='',cricketLayout=false){
  let meta=g.sharkTank?(g.sharkTank.eliminated[i]?'Out':'Bites · '+(g.sharkTank.roundScores[i]??'–')):g.game121?g.game121.legsWon[i]+' wins':hasLegs?`${g.legs[i]} legs${g.cfg.sets>1?' · '+g.sets[i]+' sets':''}`:g.ticTacToe?'Squares':g.doubleDown?'Challenges':g.minnesotaPlaces?.order.includes(i)?'Place '+(1+g.minnesotaPlaces.order.indexOf(i)):active?'Throwing':'Waiting'
  return `<section class="score ${on(active)}"${cricketLayout?` style="--score-col:${i===0?1:i+2}"`:''}><b>${esc(p.name)}</b><strong>${esc(score)}${extra[i]?'<sup>+'+extra[i]+'</sup>':''}</strong><span>${g.result&&!hasLegs&&!g.game121?'Final':meta}</span>${g.teamMode?`<b>${esc(R.currentThrower(i).name)}</b>`:''}</section>`}).join('')}${middle}</div>`
 }
+// A checkout count must be possible with real board segments. Misses may
+// precede the final dart; a double-out must end on a double (including bull).
+const checkoutSegments = [
+    ...Array.from({length:20},(_,i)=>({v:3*(20-i),label:'T'+(20-i),double:false})),
+    {v:50,label:'Bull',double:true},
+    ...Array.from({length:20},(_,i)=>({v:2*(20-i),label:'D'+(20-i),double:true})),
+    {v:25,label:'25',double:false},
+    ...Array.from({length:20},(_,i)=>({v:20-i,label:'S'+(20-i),double:false})),
+    {v:0,label:'Miss',double:false}
+];
+function checkoutOptions(score, openOut) {
+    if (!Number.isInteger(score) || score < 1 || score > (openOut ? 180 : 170)) return [];
+    const memo=new Map();
+    function route(left, count) {
+        if (left < 1 || left > 60*count) return null;
+        const key=left+'/'+count;
+        if (memo.has(key)) return memo.get(key);
+        let result=null;
+        if (count===1) {
+            const hit=checkoutSegments.find(d=>d.v===left&&(openOut||d.double));
+            result=hit ? [hit.label] : null;
+        } else {
+            for (const hit of checkoutSegments) {
+                if (hit.v>=left) continue;
+                const rest=route(left-hit.v,count-1);
+                if (rest) {result=[hit.label,...rest];break;}
+            }
+        }
+        memo.set(key,result); return result;
+    }
+    return [1,2,3].map(count=>({count,route:route(score,count)})).filter(out=>out.route);
+}
+function quickCheckoutOptions(){
+ if(!(R.engine()==='x01'||g.game121)||g.result||Bot.activeBot(g))return []
+ const p=player(),opened=p.history.some(h=>typeof h==='number'?h>0:!h.bust&&h.score>0)
+ if(g.finishType==='double-in-out'&&!opened)return []
+ return checkoutOptions(p.score,g.finishType==='open').filter(out=>!g.game121||out.count<=R.darts121Left())
+}
 function keypad(){
- let x=g.game121,left=player().score,d=R.engine()==='score',route=R.checkoutChart[left],v=evalInput(),preview=g.remaining?left-v:left-v
- if(g.finishType==='open'&&left<=180){let n=left,arr=[];for(let i=3;i>0&&n;i--){let seg=Bot.route(n,i,true);if(!seg)break;arr.push(['','S','D','T'][seg.m]+seg.n);n-=seg.n}route=arr.join(' ')}
- let hint=d?def(g.type).sub:x?`Start ${x.startingScore} · ${R.darts121Left()} darts left`:g.finishType==='double-in-out'&&!player().history.some(h=>h.score>0)?'Double to open':route?'Out · '+route:finishes.find(a=>a[0]===g.finishType)?.[1]
+ let x=g.game121,left=player().score,d=R.engine()==='score',options=quickCheckoutOptions(),route=options[0]?.route.join(' '),v=evalInput(),preview=left-v
+ let hint=d?def(g.type).sub:x?`Start ${x.startingScore} · ${R.darts121Left()} darts left`:g.finishType==='double-in-out'&&!player().history.some(h=>typeof h==='number'?h>0:!h.bust&&h.score>0)?'Double to open':route?'Out · '+route:finishes.find(a=>a[0]===g.finishType)?.[1]
+ const checkout=options.length?`<div class="keys quickkeys checkoutQuick" aria-label="Record actual checkout">${options.map(o=>btn('checkout:'+o.count,'Out · '+o.count+' dart'+(o.count===1?'':'s'),'primary',dis(!!g.input||!!g.omniDarts?.length))).join('')}</div>`:''
  return `<div class="stack pad"><div class="split"><b>${esc(hint)}</b>${d?'':btn('remaining',g.remaining?'Left mode':'Enter remaining','mini '+on(g.remaining))}</div>
- <div class="entry"><div><small>${g.remaining?'Remaining':'Turn total'}</small><strong>${g.input.replaceAll('*','×')||'0'}</strong></div>${g.input?`<b>${d?v:g.remaining?preview+' scored':preview<0?'Bust':preview+' left'}</b>`:''}${ib('erase','back','Backspace','quiet')}</div>
+ ${checkout}<div class="entry"><div><small>${g.remaining?'Remaining':'Turn total'}</small><strong>${g.input.replaceAll('*','×')||'0'}</strong></div>${g.input?`<b>${d?v:g.remaining?preview+' scored':preview<0?'Bust':preview+' left'}</b>`:''}${ib('erase','back','Backspace','quiet')}</div>
  <div class="keys quickkeys">${[26,41,45,60,100,180].map(n=>btn('q:'+n,n)).join('')}</div>
  <div class="keys">${[1,2,3,'+',4,5,6,'*',7,8,9,'clear'].map(n=>btn(n==='clear'?'clear':'key:'+n,n==='*'?'×':n==='clear'?'C':n,isNaN(n)?'op':'')).join('')}${btn('miss','Miss','miss',dis(g.input))}${btn('key:0','0')}${btn('enter','Enter','primary span2',dis(!g.input))}</div>
  <div class="split">${!d?btn('bust','Bust','mini'):''}${!d?`<div class="row muted">Darts ${[1,2,3].map(n=>btn('used:'+n,n,'mini '+on(g.count===n))).join('')}</div>`:''}</div></div>`
@@ -743,10 +781,12 @@ function addMark(k,m,special){
 }
 function play(a,k,j){
  // Only X01 presets are one-touch turns. Other keypads keep their entry behavior.
- const quick=a==='q'&&R.engine()==='x01'
+ const checkout=a==='checkout',quick=checkout||a==='q'&&R.engine()==='x01'
  if(quick){
   if(g.result||Bot.activeBot(g)||dlg.open||Date.now()<(session.quickUntil||0))return
-  if(!['26','41','45','60','100','180'].includes(k))return
+  if(checkout){
+   if(g.input||g.omniDarts?.length||!quickCheckoutOptions().some(out=>out.count===+k))return
+  }else if(!['26','41','45','60','100','180'].includes(k))return
   a='enter'
  }
  const wasLogged=g.log.length,hadResult=!!g.result,legs121=g.game121?.legResults.length
@@ -787,7 +827,7 @@ function play(a,k,j){
  if(a==='enter'&&!quick&&(numMode()?!g.input:!darts()))return
  action(()=>{
   // Capture undo before replacing any draft, then use the ordinary Enter path.
-  if(quick){g.input=k;g.remaining=false}
+  if(quick){g.input=checkout?String(player().score):k;g.remaining=false;if(checkout)g.count=+k}
   let score=0
   if(a==='enter'&&numMode()){
    score=g.remaining?player().score-evalInput():evalInput()
