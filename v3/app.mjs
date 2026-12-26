@@ -1,6 +1,6 @@
 import { MODES121, mode121, label121, start121For } from './game121-modes.mjs';
 import { playX01Darts } from './omni/omni-x01.js';
-import * as Impact from './impact.mjs?v=20261225-cheer'
+import * as Impact from './impact.mjs?v=20261226-readable'
 import * as Audio from './arcade.mjs?v=20261225-cheer'
 import {closedTogether} from './notation.mjs'
 import * as E from './entry.mjs'

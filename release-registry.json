@@ -13,14 +13,14 @@
       "path": "/v2/dev/",
       "status": "active",
       "title": "Classic",
-      "build": "70eeb866f18b8c9a"
+      "build": "6d33001bd4458ca1"
     },
     {
       "id": "V3",
       "path": "/v3/",
       "status": "active",
       "title": "Astra",
-      "build": "0431d58e73e4dd86"
+      "build": "878901375d60d8d1"
     },
     {
       "id": "V4",
