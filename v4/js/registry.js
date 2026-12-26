@@ -173,7 +173,7 @@ export const GAME_REGISTRY = [
         rules: 'A match of three legs: Cricket, 301 and 501. The loser of each leg picks the next game. First to win 2 legs takes the match.'
     },
     {
-        id: '121', label: '121', sub: 'Limited darts', icon: '⏱',
+        id: '121', label: '121 VS', sub: 'VS / Split / HighScore', icon: '⏱',
         engine: 'special', category: 'x01',
         tags: ['x01', 'checkout', 'practice', 'legs', 'solo'],
         desc: 'Check out from 121 in a fixed number of darts. Win legs to raise the bar.',

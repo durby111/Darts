@@ -1,3 +1,5 @@
+import { MODES121, mode121, label121, start121For } from './game121-modes.mjs';
+import { playX01Darts } from './omni/omni-x01.js';
 import * as Impact from './impact.mjs?v=20261225-cheer'
 import * as Audio from './arcade.mjs?v=20261225-cheer'
 import {closedTogether} from './notation.mjs'
@@ -5,11 +7,12 @@ import * as E from './entry.mjs'
 import {mountMap} from './map.mjs?v=5'
 import {layout} from './diagram.mjs?v=5'
 import {tagFlags} from './tags.mjs'
-import * as R from './rules.mjs?v=20261224-omni'
+import * as R from './rules.mjs?v=20261225-121-modes'
 import * as B from './bracket.mjs?v=5'
 import * as Bot from './bot.mjs'
 import {games} from './games.mjs?v=20261224-omni'
 import {scorer} from './omni/omni-bridge.js'
+import {openCork} from './omni/omni-cork.js'
 
 const $=s=>document.querySelector(s),main=$('main'),dlg=$('dialog'),esc=v=>String(v??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k])),id=()=>crypto.randomUUID(),clone=structuredClone,def=R.def
 const key='flightlab.6b1c5f76.sandbox.v1', palette={Volt:['#cdfc54','#111319','#1b1e26','#f6f7fa'],Ice:['#63e0ff','#0c1924','#172b3d','#edfaff'],Ember:['#ffa366','#231517','#362124','#fff4e9'],Lilac:['#d0a5ff','#1b1527','#2b223b','#f6ecff'],Day:['#146041','#f1f4ef','#ffffff','#142420']}
@@ -91,7 +94,7 @@ function art(){
 const guest=n=>({name:`Player ${n}`})
 const variants={baseball:[['standard','Standard'],['extras','Extra innings'],['stretch','7th inning stretch']],bermuda:[['halveit','Halve it'],['classic','Classic'],['simple','Simple']],golf:[['18hole','18 holes'],['9hole','9 holes'],['stableford','Stableford']],shanghai:[['rounds17','1–7'],['rounds120','1–20']],teamcricket:[['traditional','Traditional · both close'],['new','New · one closes']]}
 function defaults(type){
- return {type,players:[guest(1),guest(2)],teams:def(type).requiresTeamMode?makeTeams():null,points:true,finish:'double-out',bull:type==='brisket',start:1,darts:12,length:5,penalty:1,variant:variants[type]?.[0][0],best:1,sets:1}
+ return {type,players:[guest(1),guest(2)],teams:def(type).requiresTeamMode?makeTeams():null,points:true,finish:'double-out',bull:type==='brisket',start:1,darts:12,length:5,penalty:1,game121Mode:'vs',variant:variants[type]?.[0][0],best:1,sets:1}
 }
 function makeTeams(){return ['A','B'].map((v,i)=>({name:'Team '+v,rotationIndex:0,members:[guest(i*2+1),guest(i*2+2)]}))}
 function home(){
@@ -127,13 +130,14 @@ function setup(){
  ${c.teams?c.teams.map((t,a)=>`<div class="stack">${input('team.'+a,t.name,'Team '+(a+1))}${t.members.map((p,i)=>person(p,i,a)).join('')}${!f?btn('member:'+a,'Add member'):''}</div>`).join(''):choices('Players','count',range(max-min+1,min).map(n=>[n,n]),c.players.length)+c.players.map((p,i)=>person(p,i)).join('')}
  ${rosterList()}<div class="muted">Throw in the order listed. Choose a saved name or type a guest.${bot?' BotBlake plays locally.':''}</div></section>
  <section class="box stack"><h2>Match rules</h2>
- ${x.engine==='x01'||type==='chicago'?select('finish',c.finish,finishes,'Finish')+'<div class="muted">Verify doubles at the board. Turn totals use your call.</div>':''}
+ ${x.engine==='x01'?select('finish',c.finish,finishes,'Finish')+'<div class="muted">Verify doubles at the board. Turn totals use your call.</div>':''}
+ ${type==='chicago'?'<div class="muted">Choose 301 and 501 rules separately when you pick each game.</div>':''}
  ${x.engine==='x01'?`<div class="row">${select('best',c.best,[1,3,5,7,9],'Legs · best of')}${select('sets',c.sets,[1,3,5],'Sets · best of')}</div><div class="muted">Multi-leg and set play are experimental.</div>`:''}
  ${type==='minnesota'?check('cut',c.cut,'Cutthroat · lowest wins'):''}
  ${x.engine==='cricket'&&!c.cut&&type!=='cutthroat'?check('points',c.points,'Score excess marks'):''}
  ${type==='brisket'?select('start',c.start,range(15).map(i=>[i,i+' – '+(i+5)]),'Bert’s Brisket · six targets'):''}
  ${['spanish','bullshit','brisket'].includes(type)?check('bull',c.bull,'Include Bull'):''}
- ${type==='121'?select('darts',c.darts,[9,12,15],'Darts per player, each leg')+select('length',c.length,[5,10,25,['infinite','Unlimited']],'Legs')+check('coop',c.coop,'Solo / co-op · no penalty')+(c.coop?'':select('penalty',c.penalty,[1,2,3,5],'Loss penalty')):''}
+ ${type==='121'?select('game121Mode',mode121(c.game121Mode),MODES121,'121 format')+select('darts',c.darts,[9,12,15],'Darts per player, each leg')+select('length',c.length,[5,10,25,['infinite','Unlimited']],'Legs')+(mode121(c.game121Mode)==='vs'?check('coop',c.coop,'Solo / co-op · no penalty'):'')+(mode121(c.game121Mode)==='highscore'?'<div class="muted">Separate targets: winner +7, losers −4 (minimum 2).</div>':mode121(c.game121Mode)==='split'?select('penalty',c.penalty,[1,2,3,5],'Loss penalty')+'<div class="muted">Separate targets: winner +5, others lose the penalty (floor 121).</div>':c.coop?'':select('penalty',c.penalty,[1,2,3,5],'Loss penalty')):''}
  ${variants[type]?select('variant',c.variant,variants[type],'Variant'):''}
  <details><summary>How to play</summary>${rulesText(x)}</details>
  <div class="row">${btn('savecfg','Save setup')}${btn('start',icon('start',true)+'Start match','primary grow')}</div></section></div>`
@@ -200,7 +204,12 @@ function scoreBoard(middle='',cricketLayout=false){
  let extra=R.engine()==='cricket'?R.calculatePendingScoreDeltas():g.teamCricket?g.players.map((_,i)=>i===g.currentPlayer?R.teamcricket.pendingPoints():0):[]
  return `<div class="scoreboard n${g.players.length}" aria-live="polite">${g.players.map((p,i)=>{
  let active=i===g.currentPlayer&&!g.result,score=g.sharkTank?g.sharkTank.bites[i]+' / 6':g.ticTacToe?g.ticTacToe.cells.filter(c=>c.owner===i).length:g.doubleDown?R.doubledown.completedChallenges(g.doubleDown.progress[i]):p.score
- let meta=g.sharkTank?(g.sharkTank.eliminated[i]?'Out':'Bites · '+(g.sharkTank.roundScores[i]??'–')):g.game121?g.game121.legsWon[i]+' wins':hasLegs?`${g.legs[i]} legs${g.cfg.sets>1?' · '+g.sets[i]+' sets':''}`:g.ticTacToe?'Squares':g.doubleDown?'Challenges':g.minnesotaPlaces?.order.includes(i)?'Place '+(1+g.minnesotaPlaces.order.indexOf(i)):active?'Throwing':'Waiting'
+ if(g.game121&&active&&g.input){
+  const typed=evalInput(), projected=g.remaining?typed:p.score-typed
+  const omni=g.omniDarts?.length&&!g.remaining?playX01Darts(g.omniDarts,{mode:'x01',score:p.score,doubleOut:true,needsDoubleIn:false}):null
+  score=projected<0||typed>180&&!g.remaining||omni?.bust?'BUST':projected
+ }
+ let meta=g.sharkTank?(g.sharkTank.eliminated[i]?'Out':'Bites · '+(g.sharkTank.roundScores[i]??'–')):g.game121?g.game121.legsWon[i]+' wins · Start '+start121For(g.game121,i):hasLegs?`${g.legs[i]} legs${g.cfg.sets>1?' · '+g.sets[i]+' sets':''}`:g.ticTacToe?'Squares':g.doubleDown?'Challenges':g.minnesotaPlaces?.order.includes(i)?'Place '+(1+g.minnesotaPlaces.order.indexOf(i)):active?'Throwing':'Waiting'
  return `<section class="score ${on(active)}"${cricketLayout?` style="--score-col:${i===0?1:i+2}"`:''}><b>${esc(p.name)}</b><strong>${esc(score)}${extra[i]?'<sup>+'+extra[i]+'</sup>':''}</strong><span>${g.result&&!hasLegs&&!g.game121?'Final':meta}</span>${g.teamMode?`<b>${esc(R.currentThrower(i).name)}</b>`:''}</section>`}).join('')}${middle}</div>`
 }
 // A checkout count must be possible with real board segments. Misses may
@@ -243,7 +252,7 @@ function quickCheckoutOptions(){
 }
 function keypad(){
  let x=g.game121,left=player().score,d=R.engine()==='score',options=quickCheckoutOptions(),route=options[0]?.route.join(' '),v=evalInput(),preview=left-v
- let hint=d?def(g.type).sub:x?`Start ${x.startingScore} · ${R.darts121Left()} darts left`:g.finishType==='double-in-out'&&!player().history.some(h=>typeof h==='number'?h>0:!h.bust&&h.score>0)?'Double to open':route?'Out · '+route:finishes.find(a=>a[0]===g.finishType)?.[1]
+ let hint=d?def(g.type).sub:x?`Start ${start121For(x,g.currentPlayer)} · ${R.darts121Left()} darts left`:g.finishType==='double-in-out'&&!player().history.some(h=>typeof h==='number'?h>0:!h.bust&&h.score>0)?'Double to open':route?'Out · '+route:finishes.find(a=>a[0]===g.finishType)?.[1]
  const checkout=options.length?`<div class="keys quickkeys checkoutQuick" aria-label="Record actual checkout">${options.map(o=>btn('checkout:'+o.count,'Out · '+o.count+' dart'+(o.count===1?'':'s'),'primary',dis(!!g.input||!!g.omniDarts?.length))).join('')}</div>`:''
  return `<div class="stack pad"><div class="split"><b>${esc(hint)}</b>${d?'':btn('remaining',g.remaining?'Left mode':'Enter remaining','mini '+on(g.remaining))}</div>
  ${checkout}<div class="entry"><div><small>${g.remaining?'Remaining':'Turn total'}</small><strong>${g.input.replaceAll('*','×')||'0'}</strong></div>${g.input?`<b>${d?v:g.remaining?preview+' scored':preview<0?'Bust':preview+' left'}</b>`:''}${ib('erase','back','Backspace','quiet')}</div>
@@ -346,10 +355,13 @@ function recentX01(){
 function match(){
  R.use(g)
  if(g.result)return result()
- if(g.type==='chicago')return `<div class="finish stack">${heading('Choose a leg','Chicago · '+g.leg,menuButton())}${scoreBoard()}<b>${esc(g.players[g.chicago.picker].name)} picks</b>${g.leg>1?select('chicagoStarter',0,g.players.map((p,i)=>[i,p.name]),'Who throws first?'):''}${g.chicago.left.map(k=>btn('choose:'+k,def(k).label)).join('')}</div>`
+ if(g.type==='chicago'){
+  const cork=g.chicago.cork?.leg===g.leg?g.chicago.cork.winner:null
+  return `<div class="finish stack">${heading('Choose a leg','Chicago · '+g.leg,menuButton())}${scoreBoard()}<b>${esc(g.players[g.chicago.picker].name)} picks</b>${btn('cork','🎯 Cork for starter','primary blake-cork-button')}${cork!=null?`<strong class="cork-winner">${esc(g.players[cork].name)} won the cork.</strong>`:''}${g.leg>1||cork!=null?select('chicagoStarter',cork??0,g.players.map((p,i)=>[i,p.name]),'Who throws first?'):''}${g.chicago.left.map(k=>['301','501'].includes(k)?`<div class="chicago-game-option">${btn('choose:'+k,def(k).label)}${select('chicagoFinish.'+k,R.chicagoFinish(k,g.chicago.finishByGame?.[k]),finishes,k+' rules')}</div>`:btn('choose:'+k,def(k).label)).join('')}</div>`
+ }
  let last=g.log.at(-1)
  const x01=R.engine()==='x01'&&!g.game121
- const top=`<div class="split matchtop"><h2>${g.chicago?'Chicago / ':''}${esc(def(g.type).label)}</h2><div class="row">${btn('rules','Rules','mini')}${btn('log','Turns','mini')}${menuButton()}</div></div>`
+ const top=`<div class="split matchtop"><h2>${g.chicago?'Chicago / ':''}${esc(g.game121?label121(g.game121):def(g.type).label)}</h2><div class="row">${btn('rules','Rules','mini')}${btn('log','Turns','mini')}${menuButton()}</div></div>`
  if(g.teamCricket||R.engine()==='cricket'){
   const middle=`<div class="duelInfo"><b>${esc(round())}</b><span class="muted">${g.cfg.cut?'Cutthroat':g.cfg.best>1?'Best of '+g.cfg.best:'Cricket'}</span><div class="row">${btn('undo','Undo','mini',dis(!session.past.length))}${btn('redo','Redo','mini',dis(!session.future.length))}</div><span class="muted">${last?esc(last.text):'First turn'}</span></div>`
   return `<div class="duel${g.players.length>2?' cricketMulti':''}" data-board-size="${cricketBoardSize()}" style="--right-count:${Math.max(1,g.players.length-1)}">${top}${scoreBoard(middle,true)}<div class="box controls">${inputArea()}</div><div class="desktoplog"><small>Recent turns</small>${historyLines(g.log,4)}</div></div>`
@@ -761,6 +773,9 @@ function field(e){
  }
  if(!el.dataset.field)return
  let [k,a,i]=el.dataset.field.split('.'),v=el.type==='checkbox'?el.checked:el.value
+ if(page==='Match'&&g?.type==='chicago'&&k==='chicagoFinish'&&['301','501'].includes(a)){
+  g.chicago.finishByGame||={};g.chicago.finishByGame[a]=R.chicagoFinish(a,v);save();return
+ }
  if(page==='Settings'&&k==='sounds'){
   db.sounds=el.checked;save()
   $('[data-do="previewCue"]').disabled=!db.sounds
@@ -777,7 +792,7 @@ function field(e){
  if(k==='bot'){lineup(a)[i].bot=v==='off'?null:{skill:v};return}
  cfg[k]=['length','best','sets','start','penalty','darts'].includes(k)&&v!=='infinite'?+v:v
  if(k==='cut'&&v&&cfg.players.length===1)cfg.players.push(guest(2))
- if(!['cut','coop'].includes(k))return
+ if(!['cut','coop','game121Mode'].includes(k))return
  }else if(page==='Settings'&&['scale','texture','accent','mark','cricketBoardSize'].includes(k)){db.pref[k]=v;if(k==='texture')delete db.pref.photo;save()}
  else if(page==='Event'&&a!==undefined){
  if(t.status==='registration'){
@@ -824,7 +839,11 @@ function play(a,k,j){
  return nav('Event')
  }else if(a==='nextleg'&&g.result?.more)action(()=>g=R.start(g.cfg,g))
  else if(a==='places')action(()=>R.places(),true)
- else if(a==='choose'&&g.type==='chicago')action(()=>R.begin(k,g.leg>1?+val('chicagoStarter'):0))
+ else if(a==='cork'&&g.type==='chicago'){
+  const leg=g.leg
+  return openCork(g.players,winner=>{if(g?.type==='chicago'&&g.leg===leg){action(()=>{g.chicago.cork={leg,winner}});save();render()}})
+ }
+ else if(a==='choose'&&g.type==='chicago')action(()=>R.begin(k,g.leg>1||g.chicago.cork?.leg===g.leg?+val('chicagoStarter'):0,['301','501'].includes(k)?val('chicagoFinish.'+k):undefined))
  else if(a==='log')return modal('Turn history',historyLines(g.log))
  else if(a==='pause')return matchMenu()
  else if(a==='rules')return modal(def(g.type).label,rulesText(def(g.type))+(g.teamMode?g.teams.map(t=>'<p>'+esc(t.name)+' · '+t.members.map(p=>esc(p.name)).join(', ')+'</p>').join(''):'')+(g.cfg.variant?`<b>Variant · ${esc(variants[g.type]?.find(v=>v[0]===g.cfg.variant)?.[1]||g.cfg.variant)}</b>`:'')+(numMode()&&R.engine()!=='score'?'<p>Confirm the opening and finish at the board. Use Bust if the last dart was invalid. Enter the actual number of darts for accurate averages.</p>':''))
@@ -872,7 +891,7 @@ function play(a,k,j){
  if(db.celebrations===false&&db.sounds!==true)return
  let effect
  if((quick||['enter','bot','miss'].includes(a))&&g.log.length===wasLogged+1){
-  const x01=R.engine()==='x01'
+  const x01=R.engine()==='x01'||!!g.game121
   const checkout=g.game121?g.game121.legResults.length>legs121&&g.game121.legResults.at(-1).checkout>0:x01&&!!g.result
   effect=Impact.scoreEffect(g.log.at(-1),{x01,checkout,blake:g.result?.blake})
   if(!hadResult&&g.result&&!g.result.more&&!effect)effect=Impact.winEffect(g.result.name)

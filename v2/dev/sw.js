@@ -1,4 +1,4 @@
-const CACHE_NAME = 'blakeout-public-v2-20261225-omni-bed';
+const CACHE_NAME = 'blakeout-public-v2-20261225-cork-121';
 const APP_SCOPE_PATH = new URL('./', self.location.href).pathname;
 const IS_DEV_SCOPE = APP_SCOPE_PATH.endsWith('/dev/');
 const NESTED_DEV_PATH = new URL('./dev/', self.location.href).pathname;
@@ -19,6 +19,7 @@ const ASSETS = [
     './js/omni/omni-find.js',
     './js/omni/omni-minnesota.js',
     './js/omni/omni-cricket-sound.js',
+    './js/omni/omni-cork.js',
     './js/omni/omni-protocol.js',
     './js/omni/omni-sounds.js',
     './js/omni/omni-visits.js',
@@ -118,6 +119,7 @@ const ASSETS = [
     './js/x01.js',
     './js/chicago.js',
     './js/game121.js',
+    './js/game121-modes.mjs',
     './js/baseball.js',
     './js/bermuda.js',
     './js/golf.js',
