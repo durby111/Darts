@@ -1,6 +1,7 @@
 /* How Omni darts go into V3's own scoring. Every dart is one undo step, like a tapped one. */
 import { playX01Darts } from './omni-x01.js';
 import { scorer } from './omni-bridge.js';
+import { cricketDartUseful } from './omni-cricket-sound.js';
 
 export { scorer };
 
@@ -148,6 +149,7 @@ export function blockedReason(paused) {
 export function lastDartMissed({ n }) {
     if (!n) return true;
     if (engine() === x01) return /(^|\+)0$/.test(currentGame().input);
+    if (engine() === cricket || engine() === teamcricket) return !cricketDartUseful(currentGame());
     const last = currentGame().pendingDarts.at(-1);
     return !last || last.miss === true;
 }

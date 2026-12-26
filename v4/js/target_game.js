@@ -340,9 +340,12 @@ function drawBoard(target) {
 function drawDarts() {
     const host = document.getElementById('targetDarts');
     if (!host) return;
+    host.classList.toggle('hammer-readout', isHammer());
     host.innerHTML = Array.from({ length: DARTS_PER_TURN }, (_, i) => {
         const hit = turnHits[i];
-        const text = !hit ? '' : hit.kind === 'miss' ? '–' : hit.kind === 'triple' ? 'T' : hit.kind === 'double' ? 'D' : 'S';
+        const text = isHammer() ? (!hit ? '–' : hit.kind === 'miss' ? 'MISS' :
+            currentTarget()?.value === 'Bull' ? (hit.kind === 'double' ? '50' : '25') :
+            hit.kind[0].toUpperCase() + currentTarget()?.value) : !hit ? '' : hit.kind === 'miss' ? '–' : hit.kind === 'triple' ? 'T' : hit.kind === 'double' ? 'D' : 'S';
         return `<i class="${hit ? 'used' : ''}">${text}</i>`;
     }).join('');
     host.setAttribute('aria-label', `${turnHits.length} of ${DARTS_PER_TURN} darts entered`);

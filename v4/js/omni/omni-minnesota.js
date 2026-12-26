@@ -37,10 +37,20 @@ export function buildTurn(pending, ctx, settings = DEFAULT_SETTINGS) {
 
     const allowed = number => settings.ringsOn !== 'cricket' || ctx.targets.includes(number);
     const canBed = sameBed(darts, settings.bedRule) && allowed(nameOf(darts[0].omni.n)) && useful('Bed');
+    // A closed number cannot help unless an unfinished opponent still leaves
+    // it open for points. Doubles/triples may nevertheless help their row.
+    // If every individual dart is useless, Bed is the sole scoring option.
+    const dartsHelp = darts.some(({ omni }) => {
+        if (!omni || omni.n <= 0) return false;
+        const number = nameOf(omni.n);
+        const row = omni.m === 3 ? 'Triples' : omni.m === 2 ? 'Doubles' : null;
+        return useful(number) || (!!row && allowed(number) && useful(row));
+    });
+    const forcedBed = canBed && !dartsHelp;
     const bedPick = darts[0]?.omni?.bedPick;
-    if (canBed && (bedPick || settings.bed) === 'bed') {
+    if (canBed && (forcedBed || (bedPick || settings.bed) === 'bed')) {
         const score = darts.reduce((sum, d) => sum + d.omni.n * d.omni.m, 0);
-        return [{ ...special('Bed', score), omni: { darts: darts.map(d => d.omni) } }];
+        return [{ ...special('Bed', score), omni: { darts: darts.map(d => d.omni), ...(forcedBed ? { forcedBed: true } : {}) } }];
     }
     const askBed = canBed && !bedPick && settings.bed === 'ask';
 
@@ -106,6 +116,7 @@ export const needsChoice = pending => pending.some(d => d.omni?.ask || d.omni?.b
 /** What the on-screen strip should offer: [{ label, ask, options: [{ text, on, kind, index, pick }] }] */
 export function choices(pending) {
     const bed = pending[0]?.omni;
+    if (bed?.forcedBed) return [];
     if (bed?.darts || bed?.bedOffer) {
         const strip = [{
             label: 'Three in a bed', ask: bed.bedOffer === 'ask',

@@ -297,3 +297,13 @@ body[data-page=Match] .scoreboard .score.on {
 .duelRow:nth-child(3n+1) .mark-glint{animation-delay:-2.4s}
 .duelRow:nth-child(3n+2) .mark-glint{animation-delay:-4.8s}
 @media(prefers-reduced-motion:reduce){.boardMark .mark-glint{animation:none;opacity:.16}}
+
+
+/* Large, fixed three-dart Hammer readout, including misses. */
+.turn .hammer-readout { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;min-width:0; }
+.turn .hammer-readout b {
+    display:grid;place-items:center;min-width:0; min-height:clamp(42px,6.2vh,76px);
+    font-size:clamp(1.45rem,5.6vw,3.25rem);font-weight:900;line-height:1;
+    color:#fff;background:#101a1b;border:1px solid #829693;border-radius:6px;padding:5px 3px;
+}
+.turn .hammer-readout .empty {color:#a5b3b1;background:transparent;}

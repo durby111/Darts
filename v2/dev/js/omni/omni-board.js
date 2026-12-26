@@ -2,6 +2,7 @@
 import { io } from './socket.io.esm.min.js';
 import { createVisits } from './omni-visits.js';
 import { createSounds, SOUND_STYLES } from './omni-sounds.js';
+import { cricketDartUseful } from './omni-cricket-sound.js';
 import { accessMessage, createAccess } from './omni-access.js';
 import { MAX_NAME, hostProblem, readBoards, removeBoard, saveBoard } from './omni-boards.js';
 import { findBoards, networkOf } from './omni-find.js';
@@ -102,6 +103,7 @@ function lastDartMissed({ n }) {
     if (!n) return true;
     if (e === x01) return /(^|\+)0$/.test(game.x01Input?.expressionStr || '');
     if (e === ENGINES.target) return omniTargetMissed();
+    if (e === ENGINES.cricket || e === ENGINES.teamcricket) return !cricketDartUseful(game);
     const last = game.pendingDarts.at(-1);
     return !last || last.miss === true || last.target === 'MISS';
 }
@@ -205,7 +207,7 @@ const SETTINGS = [
     ['rings', 'When a triple or double fits two places', [
         ['ask', 'Ask me after the third dart'], ['number', 'Always use the number'], ['row', 'Always use Triples / Doubles']]],
     ['bed', 'Three in a bed', [
-        ['ask', 'Ask me after the third dart'], ['bed', 'Always count the Bed'], ['numbers', 'Never count it automatically']]],
+        ['ask', 'Ask when both can score'], ['bed', 'Prefer the Bed'], ['numbers', 'Prefer the darts when they can score']]],
     ['bedRule', 'What makes a Bed', [
         ['ring', 'Same number and same ring'], ['number', 'Same number, any ring']]]
 ];

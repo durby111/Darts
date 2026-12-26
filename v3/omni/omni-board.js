@@ -140,7 +140,7 @@ const SETTINGS = [
     ['rings', 'When a triple or double fits two places', [
         ['ask', 'Ask me after the third dart'], ['number', 'Always use the number'], ['row', 'Always use Triples / Doubles']]],
     ['bed', 'Three in a bed', [
-        ['ask', 'Ask me after the third dart'], ['bed', 'Always count the Bed'], ['numbers', 'Never count it automatically']]],
+        ['ask', 'Ask when both can score'], ['bed', 'Prefer the Bed'], ['numbers', 'Prefer the darts when they can score']]],
     ['bedRule', 'What makes a Bed', [
         ['ring', 'Same number and same ring'], ['number', 'Same number, any ring']]]
 ];
