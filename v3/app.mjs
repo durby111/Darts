@@ -1,6 +1,6 @@
 import { MODES121, mode121, label121, start121For } from './game121-modes.mjs';
 import { playX01Darts } from './omni/omni-x01.js';
-import * as Impact from './impact.mjs?v=20261225-cheer'
+import * as Impact from './impact.mjs?v=20261226-readable'
 import * as Audio from './arcade.mjs?v=20261225-cheer'
 import {closedTogether} from './notation.mjs'
 import * as E from './entry.mjs'
@@ -104,10 +104,12 @@ function home(){
  <div class="filters">${['All','X01','Cricket','Target','Party','Favorites','Saved'].map(x=>btn('filter:'+x,(x==='Favorites'?icon('heart'):'')+x,on(x===tab))).join('')}</div>
  <div class="catalog" id="catalog">${catalog()}</div><footer class="tip-footer"><a href="https://venmo.com/u/Durby111" target="_blank" rel="noopener noreferrer">Venmo @Durby111</a></footer>`
 }
+const quickPicks=['chicago','minnesota','cricket','501','301','spanish']
 const first=['501','cricket','301','brisket','minnesota','cutthroat','chicago','121','teamcricket','shanghai','tictactoe','baseball']
 function catalog(){
  if(tab==='Saved')return db.saved.map((x,i)=>`<div class="box split">${btn('load:'+i,esc(x.name)+' · '+def(x.cfg.type).label,'quiet')}${ib('delcfg:'+i,'trash','Delete setup')}</div>`).join('')||'<p>Save a setup from any game to find it here.</p>'
- let list=games.slice().sort((a,b)=>(first.includes(a.id)?first.indexOf(a.id):100)-(first.includes(b.id)?first.indexOf(b.id):100)).filter(x=>(tab==='All'||x.category===({Target:'numbers',X01:'x01',Cricket:'cricket',Party:'party'})[tab]||tab==='Favorites'&&db.fav.includes(x.id))&&[x.label,x.sub,x.category,x.id,x.id==='brisket'?'Bert':''].join(' ').toLowerCase().includes(query.toLowerCase()))
+ const order=tab==='All'&&!query.trim()?[...quickPicks,...first.filter(id=>!quickPicks.includes(id))]:first
+ let list=games.slice().sort((a,b)=>(order.includes(a.id)?order.indexOf(a.id):100)-(order.includes(b.id)?order.indexOf(b.id):100)).filter(x=>(tab==='All'||x.category===({Target:'numbers',X01:'x01',Cricket:'cricket',Party:'party'})[tab]||tab==='Favorites'&&db.fav.includes(x.id))&&[x.label,x.sub,x.category,x.id,x.id==='brisket'?'Bert':''].join(' ').toLowerCase().includes(query.toLowerCase()))
  return list.map(({id:k,label,sub,category},i)=>`<article class="card ${category}">${btn('setup:'+k,`<span class="stamp" aria-hidden="true">${stamp(k,category)}</span><span><strong>${label}</strong><span class="muted">${k==='brisket'?'By Bert · 1–6 + Bull':sub}</span></span>`,'pick')}${btn('fav:'+k,icon('heart',db.fav.includes(k)),'fav '+on(db.fav.includes(k)),`aria-label="Favorite ${label}" aria-pressed="${db.fav.includes(k)}"`)}</article>`).join('')||'<p>No matches. Try a different filter or favorite a game.</p>'
 }
 function stamp(k,cat){
@@ -358,7 +360,7 @@ function canEditChicagoSides(){
 }
 function editChicagoSides(){
  if(!canEditChicagoSides())return
- return `<div class="chicago-sides"><div class="chicago-side-fields">${input('chicagoHome',g.players[0].name,'Home')}${input('chicagoAway',g.players[1].name,'Away')}</div><div class="chicago-side-actions">${btn('chicagoNames','Apply names')}${btn('chicagoSwap','⇄ Swap Home/Away')}</div></div>`
+ return `<div class="chicago-sides"><div class="chicago-side-fields">${input('chicagoHome',g.players[0].name,'Home')}${input('chicagoAway',g.players[1].name,'Away')}</div><div class="chicago-side-actions">${btn('chicagoNames','Apply names','', 'disabled')}${btn('chicagoSwap','⇄ Swap Home/Away')}</div></div>`
 }
 function applyChicagoNames(){
  if(!canEditChicagoSides())return
@@ -366,7 +368,7 @@ function applyChicagoNames(){
  if(!names.every(Boolean)||names[0].toLowerCase()===names[1].toLowerCase())throw Error('Enter two different player names.')
  if(names.every((n,i)=>n===g.players[i].name))return
  const hadCork=g.chicago.cork?.leg===g.leg
- action(()=>{g.players.forEach((p,i)=>p.name=g.cfg.players[i].name=names[i]);delete g.chicago.cork},true)
+ action(()=>{g.players.forEach((p,i)=>p.name=g.cfg.players[i].name=names[i]);delete g.chicago.cork;delete g.chicago.pendingStarter},true)
  if(hadCork)toast('Names changed. Cork cleared; throw again to decide the starter.')
 }
 function match(){
@@ -374,7 +376,19 @@ function match(){
  if(g.result)return result()
  if(g.type==='chicago'){
   const cork=g.chicago.cork?.leg===g.leg?g.chicago.cork.winner:null
-  return `<div class="finish stack">${heading('Choose a leg','Chicago · '+g.leg,menuButton())}${scoreBoard()}<b>${esc(g.players[g.chicago.picker].name)} picks</b>${editChicagoSides()||''}${btn('cork','🎯 Cork for starter','primary blake-cork-button')}${cork!=null?`<strong class="cork-winner">${esc(g.players[cork].name)} won the cork.</strong>`:''}${g.leg>1||cork!=null?select('chicagoStarter',cork??0,g.players.map((p,i)=>[i,p.name]),'Who throws first?'):''}${g.chicago.left.map(k=>['301','501'].includes(k)?`<div class="chicago-game-option">${btn('choose:'+k,def(k).label)}${select('chicagoFinish.'+k,R.chicagoFinish(k,g.chicago.finishByGame?.[k]),finishes,k+' rules')}</div>`:btn('choose:'+k,def(k).label)).join('')}</div>`
+  const pending=g.chicago.pendingStarter?.leg===g.leg?g.chicago.pendingStarter.index:null
+  const chosen=Number.isInteger(pending)&&pending>=0&&pending<g.players.length?pending:cork??0
+  return `<div class="chicago-picker" data-cork-complete="${cork!=null}">
+    <div class="chicago-picker-head"><div><small>CHICAGO · LEG ${g.leg}</small><h1>Choose a game</h1></div>${btn('chicagoBack','✕ Cancel','chicago-back','aria-label="Cancel game selection and return to home"')}</div>
+    <p class="chicago-picker-owner">${esc(g.players[g.chicago.picker].name)} chooses.</p>
+    <p class="chicago-match-record" aria-label="Leg wins">${g.players.map((p,i)=>esc(p.name)+' '+g.legs[i]).join(' · ')}</p>
+    <p class="chicago-next-prompt" role="status">${cork!=null?'Next: choose a game to begin.':'Cork is optional. Throw for the starter, or skip cork and choose a game to begin.'}</p>
+    ${cork!=null?`<p class="chicago-cork-result">${esc(g.players[cork].name)} won the cork.</p>`:''}
+    ${btn('cork',cork!=null?'🎯 Cork for starter again':'🎯 Cork for starter (optional)','blake-cork-button chicago-cork-action')}
+    ${g.leg>1||cork!=null?select('chicagoStarter',chosen,g.players.map((p,i)=>[i,p.name]),'Who throws first?'):''}
+    <section class="chicago-game-choices" aria-label="Choose a game to begin">${g.chicago.left.map(k=>['301','501'].includes(k)?`<div class="chicago-game-option">${btn('choose:'+k,def(k).label,'chicago-game-choice')}${select('chicagoFinish.'+k,R.chicagoFinish(k,g.chicago.finishByGame?.[k]),finishes,k+' rules')}</div>`:btn('choose:'+k,def(k).label,'chicago-game-choice')).join('')}</section>
+    ${editChicagoSides()||''}<p class="chicago-kept-note">Cancel keeps the match for Resume. Unapplied name edits are not kept on cancel.</p></div>`
+
  }
  let last=g.log.at(-1)
  const x01=R.engine()==='x01'&&!g.game121
@@ -790,6 +804,11 @@ function field(e){
  }
  if(!el.dataset.field)return
  let [k,a,i]=el.dataset.field.split('.'),v=el.type==='checkbox'?el.checked:el.value
+ if(page==='Match'&&g?.type==='chicago'&&k==='chicagoStarter'){
+  const index=Number(v)
+  if(Number.isInteger(index)&&index>=0&&index<g.players.length){g.chicago.pendingStarter={leg:g.leg,index};save()}
+  return
+ }
  if(page==='Match'&&g?.type==='chicago'&&k==='chicagoFinish'&&['301','501'].includes(a)){
   g.chicago.finishByGame||={};g.chicago.finishByGame[a]=R.chicagoFinish(a,v);save();return
  }
@@ -856,17 +875,18 @@ function play(a,k,j){
  return nav('Event')
  }else if(a==='nextleg'&&g.result?.more)action(()=>g=R.start(g.cfg,g))
  else if(a==='places')action(()=>R.places(),true)
+ else if(a==='chicagoBack'&&g.type==='chicago'){save();return nav('Play')}
  else if(a==='chicagoNames'&&canEditChicagoSides()){applyChicagoNames();render();return}
  else if(a==='chicagoSwap'&&canEditChicagoSides()){
   applyChicagoNames()
-  action(()=>{g.players.reverse();g.cfg.players.reverse();g.legs.reverse();g.sets.reverse();if(g.chicago.cork?.leg===g.leg)g.chicago.cork.winner=1-g.chicago.cork.winner},true)
+  action(()=>{g.players.reverse();g.cfg.players.reverse();g.legs.reverse();g.sets.reverse();if(g.chicago.cork?.leg===g.leg)g.chicago.cork.winner=1-g.chicago.cork.winner;if(g.chicago.pendingStarter?.leg===g.leg)g.chicago.pendingStarter.index=1-g.chicago.pendingStarter.index},true)
   toast('Home and Away swapped.');render();return
  }
  else if(a==='cork'&&g.type==='chicago'){
   applyChicagoNames()
   render()
   const leg=g.leg
-  return openCork(g.players,winner=>{if(g?.type==='chicago'&&g.leg===leg){action(()=>{g.chicago.cork={leg,winner}});save();render()}})
+  return openCork(g.players,winner=>{if(g?.type==='chicago'&&g.leg===leg){action(()=>{g.chicago.cork={leg,winner};g.chicago.pendingStarter={leg,index:winner}});save();render()}})
  }
  else if(a==='choose'&&g.type==='chicago'){applyChicagoNames();action(()=>R.begin(k,g.leg>1||g.chicago.cork?.leg===g.leg?+val('chicagoStarter'):0,['301','501'].includes(k)?val('chicagoFinish.'+k):undefined))}
  else if(a==='log')return modal('Turn history',historyLines(g.log))
@@ -989,6 +1009,10 @@ document.addEventListener('keydown',unlock,true)
 document.addEventListener('click',e=>{let b=e.target.closest('button[data-do]');if(b&&!b.disabled)run(b.dataset.do,e.detail===0)})
 document.addEventListener('change',e=>{try{field(e)}catch(e){toast(e.message);render()}})
 document.addEventListener('input',e=>{
+ if(page==='Match'&&canEditChicagoSides()&&['chicagoHome','chicagoAway'].includes(e.target.dataset.field)){
+  const apply=$('[data-do="chicagoNames"]')
+  if(apply){const dirty=['chicagoHome','chicagoAway'].some((k,i)=>val(k)!==g.players[i].name);apply.disabled=!dirty;apply.classList.toggle('chicago-dirty',dirty)}
+ }
  if(page==='Event'&&t.status==='registration'&&!e.isComposing){
   if(e.target.dataset.field==='tag')return reviewTags(readRegistration())
   if(e.target.dataset.field?.startsWith('tag.'))return updateRegistration()
@@ -997,6 +1021,8 @@ document.addEventListener('input',e=>{
 document.addEventListener('keydown',e=>{
  if(e.repeat&&e.key==='Enter'){e.preventDefault();return}
  if(e.altKey||e.metaKey||e.ctrlKey||e.repeat)return
+ if(document.querySelector('#corkDialog[open]'))return
+ if(!dlg.open&&e.key==='Escape'&&page==='Match'&&g?.type==='chicago'&&!e.target.closest('input,select')){e.preventDefault();run('chicagoBack');return}
  if(dlg.open||/INPUT|SELECT/.test(e.target.tagName))return
  if(e.key==='Enter'&&e.target.closest('button'))return
  if(e.key==='Enter'&&page==='Match'&&g?.result)return

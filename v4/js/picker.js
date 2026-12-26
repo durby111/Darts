@@ -20,6 +20,7 @@ import { showModal, hideModal } from './ui.js';
 const FAVS_KEY = 'blakeout_next_game_favs';
 const RECENTS_KEY = 'blakeout_next_recent_games';
 const RECENTS_MAX = 4;
+const QUICK_PICKS = ['chicago', 'minnesota', 'cricket', '501', '301', 'spanish'];
 
 let currentCategory = 'all';
 let currentQuery = '';
@@ -153,10 +154,15 @@ function renderGrid() {
                 <button type="button" class="game-card-fav${isFav ? ' faved' : ''}" data-fav-toggle="${g.id}" aria-pressed="${isFav}" aria-label="Favorite ${g.label}">${STAR}</button>
             </div>`;
     };
-    // Browsing everything: group by family. Searching or filtered: one list.
+    // Browsing everything: quick picks first, then the remaining original
+    // family groups in their original order. Search and category filters remain flat.
     if (currentCategory === 'all' && !currentQuery.trim()) {
-        grid.innerHTML = CATEGORIES.filter(c => c.id !== 'all' && c.id !== 'fav').map(c =>
-            `<h3 class="game-group">${c.label}</h3>` + games.filter(g => g.category === c.id).map(card).join('')).join('');
+        const quick = QUICK_PICKS.map(id => games.find(g => g.id === id)).filter(Boolean);
+        const groups = CATEGORIES.filter(c => c.id !== 'all' && c.id !== 'fav').map(c => {
+            const remaining = games.filter(g => g.category === c.id && !QUICK_PICKS.includes(g.id));
+            return remaining.length ? `<h3 class="game-group">${c.label}</h3>` + remaining.map(card).join('') : '';
+        }).join('');
+        grid.innerHTML = (quick.length ? '<h3 class="game-group">Quick picks</h3>' + quick.map(card).join('') : '') + groups;
     } else grid.innerHTML = games.map(card).join('');
 }
 

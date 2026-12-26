@@ -62,20 +62,34 @@ export function stop(){
  }
  Audio.silence()
 }
+const dim='radial-gradient(ellipse at center,#031122b0 18%,#01081250 100%)'
 // Full-viewport framing without a modal or fullscreen permission. Use a stacked
 // rendition on portrait screens so the score or winning name stays readable.
-function place(canvas,e){
+function place(canvas,e,veil){
  const tall=innerHeight>innerWidth*1.02&&e.rank>=2
  const portion=e.rank===1?.33+.14*e.size:e.rank===2?.62+.24*e.size:e.rank===3?.78+.15*e.size:.98
  const max=Math.min(innerWidth*portion,innerHeight*(tall?1.09:2.62),e.rank===1?380:1480)
- const wide=e.rank===1?Math.min(innerWidth-24,Math.max(215,max)):max
  const ratio=tall?1.05:1120/360
+ let wide=e.rank===1?Math.min(innerWidth-24,Math.max(215,max)):max
+ if(e.rank===5){
+  // Sit under the "… wins" heading so both can be read. On screens too short for
+  // that, stay centered and dim the page fully rather than cover half a heading.
+  const heading=document.querySelector('.finish h1')?.getBoundingClientRect()
+  const top=heading?Math.max(0,heading.bottom)+14:0
+  const room=(innerHeight-top-14)*ratio
+  const below=!!heading&&room>=wide*.6
+  if(below)wide=Math.min(wide,room)
+  veil.style.placeItems=below?'start center':'center'
+  veil.style.paddingTop=below?top+'px':'0'
+  veil.style.background=below?`linear-gradient(#01081233 ${top-14}px,#031122b0 ${top+50}px)`
+   :heading?'radial-gradient(ellipse at center,#16283c,#060c14)':dim
+ }
  Object.assign(canvas.style,{width:Math.round(wide)+'px',height:Math.round(wide/ratio)+'px'})
  canvas.dataset.portrait=String(tall)
 
 }
 export function reposition(){
- if(current?.canvas)place(current.canvas,current.e)
+ if(current?.canvas)place(current.canvas,current.e,current.veil)
 }
 if(typeof window!=='undefined'){
  let queued=false
@@ -105,7 +119,7 @@ export function celebrate(e,enabled,sound=false){
   const veil=document.createElement('div')
   veil.className='blake-impact-stage'
   veil.setAttribute('aria-hidden','true')
-  veil.style.cssText='position:fixed;inset:0;display:grid;place-items:center;z-index:29;pointer-events:none;user-select:none;background:radial-gradient(ellipse at center,#031122b0 18%,#01081250 100%);opacity:0'
+  veil.style.cssText='position:fixed;inset:0;display:grid;place-items:center;z-index:29;pointer-events:none;user-select:none;background:'+dim+';opacity:0'
   if(e.rank===1){
    veil.style.background='none'
    veil.style.placeItems='start end'
@@ -114,7 +128,7 @@ export function celebrate(e,enabled,sound=false){
    veil.style.background='radial-gradient(ellipse at center,#0311227d 16%,#01081216 100%)'
   }
   canvas.style.cssText='pointer-events:none;border-radius:clamp(9px,2vw,24px);box-shadow:0 24px 90px #000b,0 0 0 2px #e6ffb599,0 0 32px #c8ff5440;opacity:0'
-  place(canvas,e)
+  place(canvas,e,veil)
   const art=document.createElement('canvas')
   art.width=1120;art.height=360
   const artCtx=art.getContext('2d',{alpha:false})
@@ -134,7 +148,8 @@ export function celebrate(e,enabled,sound=false){
      const tall=canvas.dataset.portrait==='true'
      const w=tall?900:1120,h=tall?856:360
      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-     paint(artCtx,e,still?rest:ms)
+     const at=still?rest:ms
+     paint(artCtx,e,at,!tall)
      const alpha=art.style.opacity
      canvas.style.opacity='1';veil.style.opacity=alpha
      if(tall){
@@ -143,7 +158,11 @@ export function celebrate(e,enabled,sound=false){
       const fade=ctx.createLinearGradient(0,430,0,510)
       fade.addColorStop(0,'#141f2e00');fade.addColorStop(1,'#141f2e')
       ctx.fillStyle=fade;ctx.fillRect(0,430,w,80)
-      ctx.drawImage(art,655,0,465,360,110,450,680,406)
+      // Letter directly onto the stacked frame, last: a pasted crop left a visible
+      // panel edge and stray artwork behind the title.
+      stackWords(ctx)
+      words(ctx,e,at)
+      ctx.setTransform(1,0,0,1,0,0)
      }else ctx.drawImage(art,0,0)
     }catch{return stop()}
     last=t
@@ -213,14 +232,11 @@ function letters(ctx,word,x,y,px,width,fill,extrude){
  }
  ctx.fillStyle=fill;ctx.fillText(word,x,y,width)
 }
-export function paint(ctx,e,ms){
- const u=clamp(ms/(e.art==='three'?715:340)),triple=e.label==='TRIPLE',group=e.art==='three',fly=e.art==='fly'
- const events=e.art==='three'?Audio.strikes('max'):e.cue==='max'?[124]:Audio.strikes(e.cue)
- const age=ms-(events.filter(t=>t<=ms).at(-1)??-999)
- const kick=Math.exp(-age/52)*Math.sin(age*.078)
- const accent=e.label==='CHECKOUT'||e.label==='BLAKEOUT'||e.label==='MATCH WINNER'?'#deff71':group||e.size>.80?'#ffd16b':'#85f7ff'
+export function paint(ctx,e,ms,lettered=true){
+ const u=clamp(ms/(e.art==='three'?715:340)),group=e.art==='three',fly=e.art==='fly'
+ const events=strikes(e),kick=recoil(events,ms)
  const el=ctx.canvas
- el.style.opacity=clamp(Math.min(ms/32,(e.duration-ms)/(triple?55:121)))
+ el.style.opacity=clamp(Math.min(ms/32,(e.duration-ms)/(e.label==='TRIPLE'?55:121)))
  ctx.setTransform(el.width/1120,0,0,el.height/360,0,0)
  ctx.fillStyle='#060c14';ctx.fillRect(0,0,1120,360)
  const glow=ctx.createRadialGradient(564,135,8,564,135,448)
@@ -257,7 +273,7 @@ export function paint(ctx,e,ms){
  ctx.fillStyle=fade;ctx.fillRect(0,0,1120,360)
  // A restrained ring of confetti, drawn once at the settled state for reduced motion.
  // Keep the large score/name area clear and add more pieces only for larger achievements.
- const colors=[accent,'#fef6cf','#ff8fb2','#71e9fb','#fff']
+ const colors=palette(e)
  const count=[0,6,20,32,56,72][e.rank]||0
  const burst=ease(Math.max(0,Math.min(1,(ms-70)/260)))
  ctx.save()
@@ -271,22 +287,40 @@ export function paint(ctx,e,ms){
   ctx.fillRect(-2,-4,e.rank>=4?7:4,e.rank>=4?12:8)
   ctx.restore()
  }
- // Small bright accents frame the value but never overlap the digits.
+ ctx.restore()
+ if(lettered)words(ctx,e,ms)
+}
+const strikes=e=>e.art==='three'?Audio.strikes('max'):e.cue==='max'?[124]:Audio.strikes(e.cue)
+function recoil(events,ms){
+ const age=ms-(events.filter(t=>t<=ms).at(-1)??-999)
+ return Math.exp(-age/52)*Math.sin(age*.078)
+}
+const tone=e=>e.label==='CHECKOUT'||e.label==='BLAKEOUT'||e.label==='MATCH WINNER'?'#deff71':e.art==='three'||e.size>.80?'#ffd16b':'#85f7ff'
+const palette=e=>[tone(e),'#fef6cf','#ff8fb2','#71e9fb','#fff']
+// Maps the lettering area of the wide frame onto the lower part of the portrait one.
+function stackWords(ctx){
+ const x=680/465,y=406/360
+ ctx.setTransform(x,0,0,y,110-655*x,450)
+}
+function words(ctx,e,ms){
+ const accent=tone(e),colors=palette(e),kick=recoil(strikes(e),ms)
+ ctx.save()
+ // Small bright accents frame the value but stay clear of the title and digits.
  for(let i=0;i<Math.max(1,e.rank*3);i++){
   const x=668+i*433/Math.max(1,e.rank*3-1)
   ctx.globalAlpha=.56
   ctx.fillStyle=colors[i%colors.length]
-  ctx.fillRect(x,15+(i%3)*8,4,6+(i%3)*3)
+  ctx.fillRect(x,10+(i%3)*5,4,5+(i%3)*2)
  }
  ctx.restore()
  ctx.save()
- ctx.translate(900+95*(1-ease(ms/95)),185)
+ ctx.translate(900+32*(1-ease(ms/95)),185)
  ctx.transform(1,0,-.078,1,0,0)
  const pop=1+.04*kick
  ctx.scale(pop,pop)
  const ink=ctx.createLinearGradient(0,-70,0,96)
  ink.addColorStop(0,'#ffffff');ink.addColorStop(.58,'#f6fbff');ink.addColorStop(1,'#c4d9ec')
- letters(ctx,e.label,0,-96,triple?83:62,325,accent,false)
+ letters(ctx,e.label,0,-96,e.label==='TRIPLE'?83:62,325,accent,false)
  letters(ctx,e.value,0,e.label==='MATCH WINNER'?52:99,e.label==='MATCH WINNER'?(e.value.length>16?58:e.value.length>9?86:126):248,337,ink,true)
  ctx.fillStyle=accent;ctx.fillRect(-142,131,284*ease(ms/146),6)
  ctx.restore()
