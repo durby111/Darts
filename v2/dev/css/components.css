@@ -2448,3 +2448,16 @@ html:not([data-menu-style]) #gameMenuModal #gameMenuUndoBtn {
 .target-game-main.hammer-target .target-stage { font-size:clamp(1.25rem,4vw,2.25rem); text-transform:none; letter-spacing:0; font-weight:800; }
 .target-game-main.hammer-target .target-value { font-size:clamp(5rem,22vw,12rem); line-height:1; padding:0; background:none; min-width:0; }
 @media(max-height:600px) {.target-game-main.hammer-target .target-value {font-size:clamp(3rem,16vh,7rem)}}
+
+/* 100 Meter Dash */
+.dash-main{flex:1;min-height:0;overflow:auto;display:flex;align-items:safe center;justify-content:center;padding:6px}
+.dash-panel{display:grid;justify-items:center;gap:.3rem;width:100%;text-align:center}
+.dash-target{display:grid;gap:.15rem;font-size:1rem;line-height:1.15}
+.dash-target strong{font-size:clamp(1.5rem,5vw,3.1rem);font-weight:900;color:var(--color-primary-light,var(--acid,#ffdc42))}
+.dash-board{width:min(100%,36dvh,420px);height:auto;max-height:36dvh}
+.dash-route{display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem}
+.dash-route span{font-size:clamp(.65rem,2.2vw,.95rem);padding:.2rem .3rem;border:1px solid currentColor;border-radius:6px;opacity:.55}
+.dash-route .done{opacity:1;color:#58de91}.dash-route .next{opacity:1;color:#ffdc42;font-weight:800;outline:2px solid currentColor}
+.dash-controls{display:grid;gap:.3rem;padding:.35rem}.dash-controls .dash-actions{display:grid;grid-template-columns:1fr 1fr;gap:.3rem}.dash-controls button{min-height:44px}
+.dash-darts{font-size:clamp(.85rem,2.8vw,1.2rem);font-weight:700;text-align:center}
+@media(max-width:500px){.dash-board{width:min(100%,31dvh);max-height:31dvh}.dash-target span{font-size:.8rem}}

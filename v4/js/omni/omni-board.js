@@ -1,3 +1,4 @@
+import { omniDashDart, commitDash } from '../dash-adapter.js';
 import { read121Dart } from '../game121-heatmap.mjs';
 /* Omni -> BlakeOut V4, every game. Darts go in through each game's own input. */
 import { io } from './socket.io.esm.min.js';
@@ -72,6 +73,7 @@ const ENGINES = {
         }
     },
     target: { count: omniTargetCount, dart: omniTargetDart, commit: commitTarget },
+    dash:{count:pendingCount,dart:omniDashDart,commit:commitDash},
     tictactoe: { count: pendingCount, dart: omniTicTacToeDart, commit: commitTicTacToe },
     doubledown: { count: pendingCount, dart: omniDoubleDownDart, commit: commitDoubleDown },
     teamcricket: { count: pendingCount, dart: omniTeamCricketDart, commit: omniTeamCricketCommit }
@@ -114,7 +116,7 @@ const visits = createVisits({
     blocked,
     pendingCount: () => engine().count(),
     applyDart: (dart, raw) => {
-        const result = engine().dart(game.game121 ? { ...dart, heat: read121Dart(raw, dart) } : dart);
+        const result = engine().dart(game.game121 ? { ...dart, heat: read121Dart(raw, dart) } : game.dash ? {...dart,dashRaw:raw} : dart);
         if (result !== 'over' && result !== 'refused') sounds.play(result === 'bust' || lastDartMissed(dart) ? 'miss' : 'hit');
         return typeof result === 'string' && result !== 'added' ? result : undefined;
     },

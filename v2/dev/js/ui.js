@@ -420,6 +420,7 @@ export function updatePlayerHeaders() {
     scoreHeader.className = headerClass;
     const screen = document.getElementById('gameScreen');
     screen.toggleAttribute('data-121-layout', !!game.game121);
+    if(game.sharkTank?.rulesVersion!==2){screen.removeAttribute('data-shark-layout');const board=document.getElementById('sharkBoard');if(board)board.hidden=true;}
     screen.toggleAttribute('data-121-coop', !!members);
     if (game.game121) screen.dataset['121Turn']=String(visualActive);
     else delete screen.dataset['121Turn'];
@@ -524,7 +525,7 @@ export function updateRoundBadge() {
     } else if (game.hammer) {
         badge.textContent = game.hammer.tiebreaker ? 'TB' : game.hammer.round;
     } else if (game.sharkTank) {
-        badge.textContent = game.sharkTank.round;
+        badge.textContent = game.sharkTank.rulesVersion===2?'Shark Tank':game.sharkTank.round;
     } else if (game.robinHood) {
         badge.textContent = game.robinHood.round;
     } else if (game.baseball) {

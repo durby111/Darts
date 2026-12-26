@@ -426,3 +426,24 @@ body .g121-scoreboard.n3 .score[data-121-player]>strong,body .g121-scoreboard.n4
 #game121Readout.g121-readout:has(.g121-team-out){grid-template-columns:repeat(3,minmax(0,1fr));}
 .g121-team-out{border-top:4px solid #e4af50;}
 @media(max-width:520px){#game121Readout:has(.g121-team-out) .g121-counter>span{font-size:clamp(.62rem,2.7vw,.8rem);letter-spacing:0;}}
+
+.shark-board{min-width:0;width:100%;display:grid;gap:6px;color:#f4f8fc}.shark-board[hidden]{display:none!important}
+.shark-target{border:2px solid #50cdbb;border-radius:14px;background:#111f2b;display:grid;grid-template-columns:1fr auto;column-gap:8px;padding:8px 12px;align-items:center}
+.shark-target span:first-child{font-weight:900;letter-spacing:.06em;font-size:clamp(14px,2.3vw,24px)}.shark-target strong{grid-row:1/3;grid-column:2;font-size:clamp(40px,8vw,90px);line-height:1;color:#7cf0d4}.shark-target span:nth-child(3),.shark-target small{font-size:clamp(11px,1.6vw,16px);overflow-wrap:anywhere}.shark-target small{color:#ffda91}
+.shark-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.shark-grid[data-shark-count="5"],.shark-grid[data-shark-count="6"],.shark-grid[data-shark-count="7"],.shark-grid[data-shark-count="8"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.shark-player{display:grid;min-width:0;text-align:center;gap:2px;padding:5px;border:2px solid #41596b;border-radius:9px;background:#172633;color:#f4f8fc}.shark-player b{font-size:clamp(13px,2.8vw,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.shark-player small{font-size:clamp(9px,1.45vw,14px);font-weight:800;letter-spacing:.04em}.shark-player.throwing{border-color:#70ffe0;box-shadow:0 0 12px #49c6aa88}.shark-player.out{opacity:.65;border-color:#f38181}.shark-strikes{display:flex;align-items:center;justify-content:center;gap:2px}.shark-strikes i{font-style:normal;font-size:clamp(18px,4vw,38px);font-weight:900;line-height:.85;color:#8297a4}.shark-strikes i.hit{color:#ff7e79;text-shadow:0 0 4px #d33}
+[data-shark-layout] #scoreHeader,[data-shark-layout] #x01Main{display:none!important}[data-shark-layout] #roundBadge{visibility:hidden}[data-shark-layout] .stage{display:flex;flex-direction:column}
+@media(max-width:499px){.shark-target{padding:5px 8px}.shark-player{padding:3px;gap:1px}.shark-player b{font-size:12px}.shark-strikes i{font-size:18px}.shark-grid{gap:3px}.shark-target strong{font-size:40px}}
+@media(min-width:700px) and (orientation:portrait){.shark-board{gap:10px;padding:8px}.shark-target{padding:16px 20px}.shark-target strong{font-size:clamp(85px,15vw,126px)}.shark-target span:first-child{font-size:clamp(24px,4vw,34px)}.shark-target span:nth-child(3),.shark-target small{font-size:20px}.shark-player{padding:12px 10px;gap:7px}.shark-player b{font-size:clamp(22px,4vw,34px)}.shark-player small{font-size:18px}.shark-strikes i{font-size:clamp(30px,6vw,54px)}}
+/* 100 Meter Dash */
+.dash-main{flex:1;min-height:0;overflow:auto;display:flex;align-items:safe center;justify-content:center;padding:6px}
+.dash-panel{display:grid;justify-items:center;gap:.3rem;width:100%;text-align:center}
+.dash-target{display:grid;gap:.15rem;font-size:1rem;line-height:1.15}
+.dash-target strong{font-size:clamp(1.5rem,5vw,3.1rem);font-weight:900;color:var(--color-primary-light,var(--acid,#ffdc42))}
+.dash-board{width:min(100%,36dvh,420px);height:auto;max-height:36dvh}
+.dash-route{display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem}
+.dash-route span{font-size:clamp(.65rem,2.2vw,.95rem);padding:.2rem .3rem;border:1px solid currentColor;border-radius:6px;opacity:.55}
+.dash-route .done{opacity:1;color:#58de91}.dash-route .next{opacity:1;color:#ffdc42;font-weight:800;outline:2px solid currentColor}
+.dash-controls{display:grid;gap:.3rem;padding:.35rem}.dash-controls .dash-actions{display:grid;grid-template-columns:1fr 1fr;gap:.3rem}.dash-controls button{min-height:44px}
+.dash-darts{font-size:clamp(.85rem,2.8vw,1.2rem);font-weight:700;text-align:center}
+@media(max-width:500px){.dash-board{width:min(100%,31dvh);max-height:31dvh}.dash-target span{font-size:.8rem}}

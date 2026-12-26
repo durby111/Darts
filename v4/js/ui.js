@@ -212,6 +212,7 @@ export function updatePlayerHeaders() {
     scoreHeader.className = headerClass;
     const screen = document.getElementById('gameScreen');
     screen.toggleAttribute('data-121-layout', !!game.game121);
+    if(game.sharkTank?.rulesVersion!==2){screen.removeAttribute('data-shark-layout');const board=document.getElementById('sharkBoard');if(board)board.hidden=true;}
     screen.toggleAttribute('data-121-coop', !!members);
     const readout = document.getElementById('game121Readout');
     if (readout && !game.game121) readout.hidden = true;

@@ -1,3 +1,6 @@
+import {showWinner} from './ui.js';
+import {initSharkTank} from './shark-tank.mjs';
+import { initDash } from './dash.mjs';
 import { mode121, default121WinIncrement, win121ConfigValue, win121Increment } from './game121-modes.mjs';
 import { LOCAL_TOURNAMENT } from './build-context.js';
 /* ============================================
@@ -40,7 +43,7 @@ let suppressHandleClick = false;
 
 function playerCount() {
     const raw = parseInt(document.getElementById('numPlayers')?.value || '2');
-    return Math.max(1, Math.min(4, raw));
+    return Math.max(1, Math.min(document.getElementById("gameType")?.value==="sharktank"?8:4, raw));
 }
 
 function ordinal(value) {
@@ -49,7 +52,7 @@ function ordinal(value) {
 
 function renderPlayerOrderControls() {
     const count = playerCount();
-    for (let index = 0; index < 4; index++) {
+    for (let index = 0; index < 8; index++) {
         const row = document.getElementById(`player${index + 1}Group`);
         const input = document.getElementById(`player${index + 1}`);
         if (!row || !input) continue;
@@ -272,7 +275,7 @@ function initPlayerOrderControls() {
         pickedPlayerIndex = null;
         shufflePlayerOrder();
     });
-    for (let index = 1; index <= 4; index++) {
+    for (let index = 1; index <= 8; index++) {
         document.getElementById(`player${index}`)?.addEventListener('input', renderPlayerOrderControls);
     }
     initPlayerNameSuggestions();
@@ -321,7 +324,7 @@ function focusNextDefaultName(index) {
 }
 
 function initPlayerNameSuggestions() {
-    for (let index = 0; index < 4; index++) {
+    for (let index = 0; index < 8; index++) {
         const input = document.getElementById(`player${index + 1}`);
         const strip = document.getElementById(`player${index + 1}Suggestions`);
         if (!input || !strip) continue;
@@ -366,7 +369,7 @@ function initPlayerNameSuggestions() {
     const clearBtn = document.getElementById('clearRecentNamesBtn');
     clearBtn?.addEventListener('click', () => {
         const cleared = clearRecentNames();
-        for (let index = 0; index < 4; index++) hidePlayerSuggestions(index);
+        for (let index = 0; index < 8; index++) hidePlayerSuggestions(index);
         const status = document.getElementById('clearRecentNamesStatus');
         if (status) status.textContent = cleared ? 'Recent names cleared. Presets keep theirs.' : 'Couldn’t clear them. This browser isn’t letting the app save.';
     });
@@ -435,6 +438,7 @@ export function initSetupControls() {
         document.getElementById('player2Group').classList.toggle('hidden', count < 2);
         document.getElementById('player3Group').classList.toggle('hidden', count < 3);
         document.getElementById('player4Group').classList.toggle('hidden', count < 4);
+        for(let i=5;i<=8;i++)document.getElementById('player'+i+'Group').classList.toggle('hidden',count<i);
         pickedPlayerIndex = null;
         renderPlayerOrderControls();
     });
@@ -483,6 +487,8 @@ export function initSetupControls() {
         document.querySelector('#spanishBullsOption span').textContent = 'Add the bull';
         document.getElementById('chaosOptions')?.classList.toggle('hidden', !isChaos);
         document.getElementById('game121Options').classList.toggle('hidden', !is121);
+        document.getElementById('sharkTankOptions').classList.toggle('hidden',this.value!=='sharktank');
+        document.getElementById('dashOptions').classList.toggle('hidden',this.value!=='100dash');
         document.getElementById('ticTacToeOptions').classList.toggle('hidden', this.value !== 'tictactoe');
         document.getElementById('baseballOptions').classList.toggle('hidden', !isBaseball);
         document.getElementById('bermudaOptions').classList.toggle('hidden', !isBermuda);
@@ -512,6 +518,7 @@ export function initSetupControls() {
         count?.querySelectorAll('option').forEach(option => {
             const value = parseInt(option.value);
             option.disabled = value < minPlayers || value > maxPlayers;
+            if(value>4)option.hidden=this.value!=='sharktank';
         });
         if (count && parseInt(count.value) < minPlayers) {
             count.value = String(minPlayers);
@@ -732,6 +739,7 @@ export function resumeGame() {
     if (onGameStart) {
         onGameStart();
     }
+    if(game.sharkTank?.rulesVersion===2&&game.sharkTank.winner!=null)showWinner(game.players[game.sharkTank.winner].name,false,true,game.sharkTank.winner,false);
 }
 
 function applyGameTypeScale() {
@@ -742,13 +750,14 @@ function applyGameTypeScale() {
 
 function applyTeamModeVisibility() {
     pickedPlayerIndex = null;
-    for (let index = 0; index < 4; index++) hidePlayerSuggestions(index);
+    for (let index = 0; index < 8; index++) hidePlayerSuggestions(index);
     const on = document.getElementById('teamMode')?.checked;
     document.getElementById('playerOrderControls')?.classList.toggle('hidden', !!on);
     document.getElementById('player1Group').classList.toggle('hidden', !!on);
     document.getElementById('player2Group').classList.toggle('hidden', !!on);
     document.getElementById('player3Group').classList.toggle('hidden', !!on);
     document.getElementById('player4Group').classList.toggle('hidden', !!on);
+    for(let i=5;i<=8;i++)document.getElementById('player'+i+'Group').classList.toggle('hidden',!!on);
 
     // When toggling team mode off, restore the player count-based visibility.
     if (!on) {
@@ -756,6 +765,7 @@ function applyTeamModeVisibility() {
         document.getElementById('player2Group').classList.toggle('hidden', count < 2);
         document.getElementById('player3Group').classList.toggle('hidden', count < 3);
         document.getElementById('player4Group').classList.toggle('hidden', count < 4);
+        for(let i=5;i<=8;i++)document.getElementById('player'+i+'Group').classList.toggle('hidden',count<i);
     }
     renderPlayerOrderControls();
 }
@@ -938,12 +948,8 @@ function beginMatch(playerSeeds, teams, tournament = null, scoringRecords = null
         countUp: isCountUp ? { totalRounds: 8 } : null,
         gotcha: isGotcha ? { target: 301 } : null,
         hammer: isHammer ? initHammerState() : null,
-        sharkTank: isSharkTank ? {
-            round: 1,
-            bites: playerSeeds.map(() => 0),
-            eliminated: playerSeeds.map(() => false),
-            roundScores: playerSeeds.map(() => null)
-        } : null,
+        sharkTank: isSharkTank ? initSharkTank(playerSeeds.length,document.getElementById('sharkStrikeLimit').value) : null,
+        dash: gameType==='100dash' ? initDash(document.getElementById('dashMode').value,document.getElementById('dashStart').value) : null,
         ticTacToe: isTicTacToe ? initTicTacToeState(document.getElementById('ticTacToeVariant').value) : null,
         robinHood: isRobinHood ? initRobinHoodState() : null,
         doubleDown: isDoubleDown ? initDoubleDownState(playerSeeds.length) : null,
@@ -986,7 +992,7 @@ function beginMatch(playerSeeds, teams, tournament = null, scoringRecords = null
             player.score = parseInt(gameType);
         } else if (isScoreGame(gameType)) {
             // Score-entry games such as Count Up accumulate from zero.
-        } else if (isTargetGame(gameType) || isTicTacToe || isDoubleDown || isTeamCricket) {
+        } else if (isTargetGame(gameType) || gameType==='100dash' || isTicTacToe || isDoubleDown || isTeamCricket) {
             // score stays at 0; target games accumulate runs/points/strokes
         } else {
             player.cricketData = initCricket(gameType, includeBulls, brisketOptions);
@@ -1088,6 +1094,7 @@ export async function playAgain() {
         select.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
+    if(game.sharkTank?.rulesVersion===2)document.getElementById('sharkStrikeLimit').value=String(game.sharkTank.strikeLimit);
     if (game.game121) {
         const previous121 = game.game121;
         document.getElementById('game121Mode').value = previous121.cooperativeTeam ? 'coop' : mode121(previous121);

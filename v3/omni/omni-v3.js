@@ -1,3 +1,4 @@
+import { addDashDart, decodeDashHit, nextDashTarget } from '../dash.mjs';
 /* How Omni darts go into V3's own scoring. Every dart is one undo step, like a tapped one. */
 import { playX01Darts } from './omni-x01.js';
 import { scorer } from './omni-bridge.js';
@@ -128,7 +129,8 @@ const teamcricket = {
     }
 };
 
-const ENGINES = { x01, score: x01, cricket, target, tictactoe, doubledown, teamcricket };
+const dash = {count:dartCount,commit,dart({n,m,dashRaw}) {if(!nextDashTarget(currentGame()))return "over";scorer.dart(g=>addDashDart(g,decodeDashHit({n,m},dashRaw)));return nextDashTarget(currentGame())?"added":"finish";}};
+const ENGINES = { dash,x01, score: x01, cricket, target, tictactoe, doubledown, teamcricket };
 
 export function engine() {
     const g = scorer.game();

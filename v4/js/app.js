@@ -1,3 +1,4 @@
+import { initDashControls, updateDashDisplay } from './dash-adapter.js';
 import { initBotBlake } from './botblake.js';
 /* ============================================
    App Entry Point
@@ -41,6 +42,7 @@ function updateDisplay() {
     const isCricket = isCricketGame(effectiveType);
     const isX01 = isX01Game(effectiveType);
     const isTarget = isTargetGame(effectiveType);
+    const isDash=effectiveType==='100dash';
     const isTicTacToe = effectiveType === 'tictactoe';
     const isDoubleDown = effectiveType === 'doubledown';
     const isTeamCricket = effectiveType === 'teamcricket';
@@ -56,13 +58,15 @@ function updateDisplay() {
     const cricketMain = document.getElementById('cricketMain');
     cricketMain.classList.toggle('hidden', !isCricket);
     cricketMain.classList.toggle('minnesota-layout', effectiveType === 'minnesota');
-    document.getElementById('x01Main').classList.toggle('hidden', isCricket || isTarget || isTicTacToe || isDoubleDown || isTeamCricket);
+    document.getElementById('x01Main').classList.toggle('hidden', isCricket || isTarget || isDash || isTicTacToe || isDoubleDown || isTeamCricket);
     document.getElementById('targetGameMain').classList.toggle('hidden', !isTarget);
+    document.getElementById('dashMain').classList.toggle('hidden',!isDash);
+    document.getElementById('dashControls').classList.toggle('hidden',!isDash);
     document.getElementById('ticTacToeMain').classList.toggle('hidden', !isTicTacToe);
     document.getElementById('doubleDownMain').classList.toggle('hidden', !isDoubleDown);
     document.getElementById('teamCricketMain').classList.toggle('hidden', !isTeamCricket);
     document.getElementById('cricketControls').classList.toggle('hidden', !isCricket);
-    document.getElementById('x01Controls').classList.toggle('hidden', isCricket || isTarget || isTicTacToe || isDoubleDown || isTeamCricket);
+    document.getElementById('x01Controls').classList.toggle('hidden', isCricket || isTarget || isDash || isTicTacToe || isDoubleDown || isTeamCricket);
     document.getElementById('targetGameControls').classList.toggle('hidden', !isTarget);
     document.getElementById('ticTacToeControls').classList.toggle('hidden', !isTicTacToe);
     document.getElementById('doubleDownControls').classList.toggle('hidden', !isDoubleDown);
@@ -72,6 +76,8 @@ function updateDisplay() {
         updateCricketDisplay();
     } else if (isTarget) {
         updateTargetGameDisplay();
+    } else if (isDash) {
+        updateDashDisplay();
     } else if (isTicTacToe) {
         updateTicTacToeDisplay();
     } else if (isDoubleDown) {
@@ -339,6 +345,7 @@ document.addEventListener('DOMContentLoaded', () => {
     safeInit('x01', initX01Controls);
     safeInit('chicago', initChicagoControls);
     safeInit('targetGame', () => initTargetGameControls(updateDisplay));
+    safeInit('dash', initDashControls);
     safeInit('ticTacToe', initTicTacToeControls);
     safeInit('doubleDown', initDoubleDownControls);
     safeInit('teamCricket', initTeamCricketControls);

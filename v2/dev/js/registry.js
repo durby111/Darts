@@ -193,6 +193,7 @@ export const GAME_REGISTRY = [
         desc: 'Run the target list — miss a stage and your score halves.',
         rules: 'Work through the target list, 3 darts per stage. Hits score face × multiplier. Miss a stage with all three darts and your total is CUT IN HALF. Highest score at the end wins.'
     },
+    { id:'100dash', label:'100 Meter Dash', sub:'Race across the board', icon:'🏁', engine:'dash', category:'numbers', minPlayers:1, maxPlayers:4, tags:['race','dash','targets','inner single','outer single'], desc:'Eleven exact segments across the dartboard.', rules:'Race across eleven exact segments from one Double to the opposite Double. Random Route or choose any starting number 1–20; everyone races the same route. Hit the exact segment in order to advance; a wrong bed consumes a dart. Three darts per visit, first to complete wins. Omni needs a valid radial reading to distinguish inner and outer singles; undo and manually confirm an unreadable bed.' },
     {
         id: 'golf', label: 'Golf', sub: '18 holes', icon: '⛳',
         engine: 'target', category: 'numbers',
@@ -223,12 +224,12 @@ export const GAME_REGISTRY = [
         rules: 'Be first to reach exactly 301. Land on an opponent’s exact score to bomb that player back to 0. If a turn takes you over 301, subtract the amount you exceeded 301 from the score you had before that turn; overshoots do not trigger bombs.'
     },
     {
-        id: 'sharktank', label: 'Shark Tank', sub: 'Survival Count-Up', icon: '🦈',
+        id: 'sharktank', label: 'Shark Tank', sub: 'Escalating challenge', icon: '🦈',
         engine: 'score', category: 'party', isNew: true,
-        minPlayers: 2, maxPlayers: 4,
+        minPlayers: 2, maxPlayers: 8,
         tags: ['shark tank', 'survival', 'count up', 'bites', 'elimination', 'new'],
-        desc: 'Win each Count-Up round or let the shark chew through your six lives.',
-        rules: 'Enter each 3-dart total; Bulls score 0. The sole high scorer is safe and everyone else takes a bite. Score half or less than the leader and take 2 bites. If the top score is tied, every surviving player takes 1 bite. Six bites eliminates you; last surfer wins.'
+        desc: 'Beat the standing visit score or take one strike.',
+        rules: 'Each three-dart visit must beat the standing score; ties fail. The first visit sets the target. A failed visit earns one strike and resets the target for the next surviving player. Bulls score 0. Choose 1–6 strikes; last survivor wins.'
     },
     {
         id: 'tictactoe', label: 'Tic Tac Toe', sub: 'Claim 3 in a row', icon: '❎',

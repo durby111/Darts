@@ -31,6 +31,7 @@ export let game = {
     gotcha: null,
     hammer: null,
     sharkTank: null,
+    dash:null,
     ticTacToe: null,
     robinHood: null,
     doubleDown: null,
@@ -79,6 +80,7 @@ function snapshot() {
         gotcha: game.gotcha ? deepClone(game.gotcha) : null,
         hammer: game.hammer ? deepClone(game.hammer) : null,
         sharkTank: game.sharkTank ? deepClone(game.sharkTank) : null,
+        dash: game.dash ? deepClone(game.dash) : null,
         ticTacToe: game.ticTacToe ? deepClone(game.ticTacToe) : null,
         robinHood: game.robinHood ? deepClone(game.robinHood) : null,
         doubleDown: game.doubleDown ? deepClone(game.doubleDown) : null,
@@ -112,6 +114,7 @@ function restore(state) {
     if (state.gotcha !== undefined) game.gotcha = state.gotcha;
     if (state.hammer !== undefined) game.hammer = state.hammer;
     if (state.sharkTank !== undefined) game.sharkTank = state.sharkTank;
+    if (state.dash !== undefined) game.dash=state.dash;
     if (state.ticTacToe !== undefined) game.ticTacToe = state.ticTacToe;
     if (state.robinHood !== undefined) game.robinHood = state.robinHood;
     if (state.doubleDown !== undefined) game.doubleDown = state.doubleDown;
@@ -437,6 +440,7 @@ export function saveActiveGame() {
         gotcha: game.gotcha ? deepClone(game.gotcha) : null,
         hammer: game.hammer ? deepClone(game.hammer) : null,
         sharkTank: game.sharkTank ? deepClone(game.sharkTank) : null,
+        dash: game.dash ? deepClone(game.dash) : null,
         ticTacToe: game.ticTacToe ? deepClone(game.ticTacToe) : null,
         robinHood: game.robinHood ? deepClone(game.robinHood) : null,
         doubleDown: game.doubleDown ? deepClone(game.doubleDown) : null,
@@ -449,8 +453,8 @@ export function saveActiveGame() {
         x01Input: game.x01Input ? deepClone(game.x01Input) : null,
         minnesotaPlaces: game.minnesotaPlaces ? deepClone(game.minnesotaPlaces) : null,
         minnesotaInput: game.minnesotaInput ? deepClone(game.minnesotaInput) : null,
-        undoHistory: (recordingSession() || game.minnesotaPlaces || (game.players.some(p => p.bot) || game.teams?.some(t => t.members.some(m => m.bot)))) ? game.undoHistory : ['cricket','minnesota'].includes(game.ticTacToe?.variant) ? game.undoHistory.slice(-20) : [],
-        redoHistory: (recordingSession() || game.minnesotaPlaces || (game.players.some(p => p.bot) || game.teams?.some(t => t.members.some(m => m.bot)))) ? game.redoHistory : ['cricket','minnesota'].includes(game.ticTacToe?.variant) ? game.redoHistory.slice(-20) : [],
+        undoHistory: (recordingSession() || game.minnesotaPlaces || (game.players.some(p => p.bot) || game.teams?.some(t => t.members.some(m => m.bot)))) ? game.undoHistory : (game.dash||['cricket','minnesota'].includes(game.ticTacToe?.variant)) ? game.undoHistory.slice(-20) : [],
+        redoHistory: (recordingSession() || game.minnesotaPlaces || (game.players.some(p => p.bot) || game.teams?.some(t => t.members.some(m => m.bot)))) ? game.redoHistory : (game.dash||['cricket','minnesota'].includes(game.ticTacToe?.variant)) ? game.redoHistory.slice(-20) : [],
         timestamp: Date.now()
     };
     try {
@@ -559,6 +563,7 @@ export function restoreActiveGame(snapshot) {
         gotcha: snapshot.gotcha || null,
         hammer: snapshot.hammer || null,
         sharkTank: snapshot.sharkTank || null,
+        dash: snapshot.dash || null,
         ticTacToe: snapshot.ticTacToe || null,
         robinHood: snapshot.robinHood || null,
         doubleDown: snapshot.doubleDown || null,
@@ -592,7 +597,7 @@ export function saveConfigs(configs) {
 
 export function getCurrentConfig() {
     return {
-        playerSkills: [1,2,3,4].map(i => document.getElementById(`player${i}Skill`)?.value || 'off'),
+        playerSkills: [1,2,3,4,5,6,7,8].map(i => document.getElementById(`player${i}Skill`)?.value || 'off'),
         gameType: document.getElementById('gameType').value,
         finishType: document.getElementById('finishType').value,
         numPlayers: document.getElementById('numPlayers').value,
@@ -600,11 +605,15 @@ export function getCurrentConfig() {
         player2: document.getElementById('player2').value,
         player3: document.getElementById('player3').value,
         player4: document.getElementById('player4').value,
+        sharkStrikeLimit: document.getElementById('sharkStrikeLimit').value,
+        ...Object.fromEntries([5,6,7,8].map(i=>['player'+i,document.getElementById('player'+i).value])),
         cricketPoints: document.getElementById('cricketPoints').checked,
         minnesotaCutthroat: document.getElementById('gameType').value === 'minnesota' && document.getElementById('minnesotaCutthroat')?.checked === true,
         spanishBulls: document.getElementById('spanishBulls').checked,
         brisketStart: Number(document.getElementById('brisketStart')?.value || 1),
         brisketBulls: document.getElementById('brisketBulls')?.checked !== false,
+        dashMode:document.getElementById('dashMode').value,
+        dashStart:document.getElementById('dashStart').value,
         ticTacToeVariant: document.getElementById('ticTacToeVariant').value,
         game121Mode: document.getElementById('game121Mode').value,
         game121Solo: document.getElementById('game121SoloMode').checked,
@@ -623,7 +632,7 @@ export function getCurrentConfig() {
 }
 
 export function applyConfig(config) {
-    [1,2,3,4].forEach(i => { const el = document.getElementById(`player${i}Skill`); if (el) el.value = config.playerSkills?.[i-1] || 'off'; });
+    [1,2,3,4,5,6,7,8].forEach(i => { const el = document.getElementById(`player${i}Skill`); if (el) el.value = config.playerSkills?.[i-1] || 'off'; });
     document.getElementById('gameType').value = config.gameType || '501';
     document.getElementById('finishType').value = config.finishType || 'double-out';
     document.getElementById('numPlayers').value = config.numPlayers || '2';
@@ -631,6 +640,8 @@ export function applyConfig(config) {
     document.getElementById('player2').value = config.player2 || 'Away';
     document.getElementById('player3').value = config.player3 || 'Player 3';
     document.getElementById('player4').value = config.player4 || 'Player 4';
+    document.getElementById('sharkStrikeLimit').value=config.sharkStrikeLimit||'3';
+    for(let i=5;i<=8;i++)document.getElementById('player'+i).value=config['player'+i]||'Player '+i;
     document.getElementById('cricketPoints').checked = config.cricketPoints !== false;
     if (document.getElementById('minnesotaCutthroat')) document.getElementById('minnesotaCutthroat').checked = config.gameType === 'minnesota' && config.minnesotaCutthroat === true;
     document.getElementById('spanishBulls').checked = config.spanishBulls || false;
@@ -638,6 +649,8 @@ export function applyConfig(config) {
     if (brisketStart) brisketStart.value = String(Number.isInteger(Number(config.brisketStart)) && Number(config.brisketStart) >= 1 && Number(config.brisketStart) <= 15 ? Number(config.brisketStart) : 1);
     const brisketBulls = document.getElementById('brisketBulls');
     if (brisketBulls) brisketBulls.checked = config.brisketBulls !== false;
+    document.getElementById('dashMode').value=config.dashMode==='pick'?'pick':'random';
+    document.getElementById('dashStart').value=Number(config.dashStart)>=1&&Number(config.dashStart)<=20?String(config.dashStart):'20';
     document.getElementById('ticTacToeVariant').value = ['cricket','minnesota'].includes(config.ticTacToeVariant) ? config.ticTacToeVariant : 'standard';
     document.getElementById('game121Mode').value = ['vs','split','highscore','coop'].includes(config.game121Mode) ? config.game121Mode : 'vs';
     document.getElementById('game121SoloMode').checked = !!config.game121Solo;
