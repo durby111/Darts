@@ -276,3 +276,24 @@ body[data-page=Match] main:has(.duel){display:flex;flex-direction:column;flex:1 
   .duel .score strong{font-size:2rem}
   .duel .turn{padding:2px 5px}
 }
+
+/* Active player breathes gently without resizing, hiding, or flashing the score. */
+@keyframes blake-current-turn-breathe {
+  0%,100% {filter:brightness(.92);outline-color:color-mix(in srgb,currentColor 12%,transparent)}
+  50% {filter:brightness(1.17);outline-color:color-mix(in srgb,currentColor 63%,transparent)}
+}
+body[data-page=Match] .scoreboard .score.on {
+  outline:3px solid color-mix(in srgb,currentColor 35%,transparent);
+  outline-offset:-4px;
+  animation:blake-current-turn-breathe 5.2s ease-in-out infinite;
+}
+@media(prefers-reduced-motion:reduce) {
+  body[data-page=Match] .scoreboard .score.on {animation:none;filter:none;outline-color:color-mix(in srgb,currentColor 55%,transparent)}
+}
+
+/* Actual thrower's previously earned cricket marks only, including team rotation. */
+@keyframes blake-mark-glint {0%,73%,100%{opacity:.05} 83%{opacity:.78} 93%{opacity:.12}}
+.boardMark .mark-glint{opacity:.05;pointer-events:none;animation:blake-mark-glint 7.4s ease-in-out infinite}
+.duelRow:nth-child(3n+1) .mark-glint{animation-delay:-2.4s}
+.duelRow:nth-child(3n+2) .mark-glint{animation-delay:-4.8s}
+@media(prefers-reduced-motion:reduce){.boardMark .mark-glint{animation:none;opacity:.16}}
