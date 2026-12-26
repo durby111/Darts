@@ -178,6 +178,7 @@ export const games=[
   "category": "numbers",
   "rules": "Work through the target list, 3 darts per stage. Hits score face × multiplier. Miss a stage with all three darts and your total is CUT IN HALF. Highest score at the end wins."
  },
+ {"id": "100dash", "label": "100 Meter Dash", "sub": "Race across the board", "engine": "dash", "category": "numbers", "minPlayers": 1, "maxPlayers": 4, "rules": "Race across eleven exact segments from one Double to the opposite Double. Random Route or choose any starting number 1\u201320; everyone races the same route. Hit the exact segment in order to advance; a wrong bed consumes a dart. Three darts per visit, first to complete wins. Omni needs a valid radial reading to distinguish inner and outer singles; undo and manually confirm an unreadable bed."},
  {
   "id": "golf",
   "label": "Golf",
@@ -215,12 +216,12 @@ export const games=[
  {
   "id": "sharktank",
   "label": "Shark Tank",
-  "sub": "Survival Count-Up",
+  "sub": "Escalating challenge",
   "engine": "score",
   "category": "party",
   "minPlayers": 2,
-  "maxPlayers": 4,
-  "rules": "Enter each 3-dart total; Bulls score 0. The sole high scorer is safe and everyone else takes a bite. Score half or less than the leader and take 2 bites. If the top score is tied, every surviving player takes 1 bite. Six bites eliminates you; last surfer wins."
+  "maxPlayers": 8,
+  "rules": "Each three-dart visit must beat the standing score; ties fail. The first visit sets the target. A failed visit earns one strike and resets the target for the next surviving player. Bulls score 0. Choose 1–6 strikes; last survivor wins."
  },
  {
   "id": "tictactoe",

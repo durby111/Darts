@@ -77,8 +77,8 @@
     </script>
 <link rel="stylesheet" href="blakeout-version-picker.css?v=4">
 <meta name="blakeout-version" content="V2">
-<meta name="blakeout-build" content="e062ecd2825ccdb6">
-<script defer src="release-check.js?v=e062ecd2825ccdb6"></script>
+<meta name="blakeout-build" content="f6b713bcc883e017">
+<script defer src="release-check.js?v=f6b713bcc883e017"></script>
 </head>
 <body class="dev-build">
     <!-- This startup guard is intentionally inline and ES5. It also works when modules fail. -->
@@ -272,12 +272,13 @@
             <section class="setup-section setup-panel setup-options-panel" id="gameOptionsSection">
                 <div class="setup-section-label">Game Options</div>
 
-            <div class="form-group hidden" id="ticTacToeOptions">
+            <div class="form-group hidden" id="dashOptions"><label for="dashMode">100 Meter Dash route</label><select id="dashMode"><option value="random">Random Route</option><option value="pick">Pick Starting Number</option></select><label for="dashStart">Starting number (when picking)</label><select id="dashStart"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20" selected>20</option></select><p class="form-hint">Exact inner and outer singles are distinct. Everyone races the same route.</p></div><div class="form-group hidden" id="ticTacToeOptions">
                 <label for="ticTacToeVariant">Tic Tac Toe targets</label>
                 <select id="ticTacToeVariant"><option value="standard" selected>All dartboard numbers</option><option value="cricket">Cricket numbers</option><option value="minnesota">Minnesota Tic Tac Toe</option></select>
                 <p class="form-hint">Cricket numbers: 15–20 and Bull, with two repeated targets. Omni credits one eligible square, prioritizing the one closest to four marks; ties go left-to-right, top-to-bottom. Undo and tap a square to correct. Minnesota adds Doubles, Triples and a center Bed; each special counts one mark, and Bed consumes a full three-dart visit.</p>
             </div>
-            <div class="form-group hidden" id="game121Options">
+            <div class="form-group hidden" id="sharkTankOptions"><label for="sharkStrikeLimit">Strikes to elimination</label><select id="sharkStrikeLimit"><option value="1">1 strikes</option><option value="2">2 strikes</option><option value="3" selected>3 strikes</option><option value="4">4 strikes</option><option value="5">5 strikes</option><option value="6">6 strikes</option></select></div>
+<div class="form-group hidden" id="game121Options">
                 <label for="game121Mode">121 format</label>
                 <select id="game121Mode"><option value="vs" selected>121 Duel</option><option value="split">121 Split</option><option value="highscore">121 HighScore</option><option value="coop">121 Co-op · 2 people, 1 team</option></select>
                 <p id="game121ModeHint" class="form-hint">Duel: shared next-leg starting score.</p>
@@ -417,7 +418,7 @@
                         <option value="1">1 Player</option>
                         <option value="2" selected>2 Players</option>
                         <option value="3">3 Players</option>
-                        <option value="4">4 Players</option>
+                        <option value="4">4 Players</option><option value="5" disabled hidden>5 Players</option><option value="6" disabled hidden>6 Players</option><option value="7" disabled hidden>7 Players</option><option value="8" disabled hidden>8 Players</option>
                     </select>
                 </div>
 
@@ -477,6 +478,50 @@
                     </span>
                     <label class="bot-skill-label"><span class="visually-hidden">Skill level</span><select id="player4Skill"><option value="off">Human</option><option value="auto">BotBlake Auto</option><option value="easy">BotBlake — Easy</option><option value="medium">BotBlake — Medium</option><option value="hard">BotBlake — Hard</option><option value="expert">BotBlake — Expert</option></select></label>
                     <div class="player-name-suggestions" id="player4Suggestions" data-player-suggestions="3" role="group" aria-label="Recent names for throw 4th" hidden></div>
+                </div>
+<div class="player-row hidden" id="player5Group" data-player-index="4">
+                    <button type="button" class="player-order-drag" data-player-drag-index="4" aria-label="Drag 5th player"><span class="player-order-number" data-player-order-number aria-hidden="true">5</span><span class="player-order-grip" aria-hidden="true">☰</span></button>
+                    <label for="player5" class="player-order-label" data-player-order-label>Throws 5th</label>
+                    <input type="text" id="player5" value="Player 5" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-controls="player5Suggestions">
+                    <span class="player-order-stepper">
+                        <button type="button" data-player-order-action="up" data-player-index="4" aria-label="Move 5th player earlier">▲</button>
+                        <button type="button" data-player-order-action="down" data-player-index="4" aria-label="Move 5th player later" disabled>▼</button>
+                    </span>
+                    <label class="bot-skill-label"><span class="visually-hidden">Skill level</span><select id="player5Skill"><option value="off">Human</option><option value="auto">BotBlake Auto</option><option value="easy">BotBlake — Easy</option><option value="medium">BotBlake — Medium</option><option value="hard">BotBlake — Hard</option><option value="expert">BotBlake — Expert</option></select></label>
+                    <div class="player-name-suggestions" id="player5Suggestions" data-player-suggestions="4" role="group" aria-label="Recent names for throw 5th" hidden></div>
+                </div>
+<div class="player-row hidden" id="player6Group" data-player-index="5">
+                    <button type="button" class="player-order-drag" data-player-drag-index="5" aria-label="Drag 6th player"><span class="player-order-number" data-player-order-number aria-hidden="true">6</span><span class="player-order-grip" aria-hidden="true">☰</span></button>
+                    <label for="player6" class="player-order-label" data-player-order-label>Throws 6th</label>
+                    <input type="text" id="player6" value="Player 6" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-controls="player6Suggestions">
+                    <span class="player-order-stepper">
+                        <button type="button" data-player-order-action="up" data-player-index="5" aria-label="Move 6th player earlier">▲</button>
+                        <button type="button" data-player-order-action="down" data-player-index="5" aria-label="Move 6th player later" disabled>▼</button>
+                    </span>
+                    <label class="bot-skill-label"><span class="visually-hidden">Skill level</span><select id="player6Skill"><option value="off">Human</option><option value="auto">BotBlake Auto</option><option value="easy">BotBlake — Easy</option><option value="medium">BotBlake — Medium</option><option value="hard">BotBlake — Hard</option><option value="expert">BotBlake — Expert</option></select></label>
+                    <div class="player-name-suggestions" id="player6Suggestions" data-player-suggestions="5" role="group" aria-label="Recent names for throw 6th" hidden></div>
+                </div>
+<div class="player-row hidden" id="player7Group" data-player-index="6">
+                    <button type="button" class="player-order-drag" data-player-drag-index="6" aria-label="Drag 7th player"><span class="player-order-number" data-player-order-number aria-hidden="true">7</span><span class="player-order-grip" aria-hidden="true">☰</span></button>
+                    <label for="player7" class="player-order-label" data-player-order-label>Throws 7th</label>
+                    <input type="text" id="player7" value="Player 7" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-controls="player7Suggestions">
+                    <span class="player-order-stepper">
+                        <button type="button" data-player-order-action="up" data-player-index="6" aria-label="Move 7th player earlier">▲</button>
+                        <button type="button" data-player-order-action="down" data-player-index="6" aria-label="Move 7th player later" disabled>▼</button>
+                    </span>
+                    <label class="bot-skill-label"><span class="visually-hidden">Skill level</span><select id="player7Skill"><option value="off">Human</option><option value="auto">BotBlake Auto</option><option value="easy">BotBlake — Easy</option><option value="medium">BotBlake — Medium</option><option value="hard">BotBlake — Hard</option><option value="expert">BotBlake — Expert</option></select></label>
+                    <div class="player-name-suggestions" id="player7Suggestions" data-player-suggestions="6" role="group" aria-label="Recent names for throw 7th" hidden></div>
+                </div>
+<div class="player-row hidden" id="player8Group" data-player-index="7">
+                    <button type="button" class="player-order-drag" data-player-drag-index="7" aria-label="Drag 8th player"><span class="player-order-number" data-player-order-number aria-hidden="true">8</span><span class="player-order-grip" aria-hidden="true">☰</span></button>
+                    <label for="player8" class="player-order-label" data-player-order-label>Throws 8th</label>
+                    <input type="text" id="player8" value="Player 8" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-controls="player8Suggestions">
+                    <span class="player-order-stepper">
+                        <button type="button" data-player-order-action="up" data-player-index="7" aria-label="Move 8th player earlier">▲</button>
+                        <button type="button" data-player-order-action="down" data-player-index="7" aria-label="Move 8th player later" disabled>▼</button>
+                    </span>
+                    <label class="bot-skill-label"><span class="visually-hidden">Skill level</span><select id="player8Skill"><option value="off">Human</option><option value="auto">BotBlake Auto</option><option value="easy">BotBlake — Easy</option><option value="medium">BotBlake — Medium</option><option value="hard">BotBlake — Hard</option><option value="expert">BotBlake — Expert</option></select></label>
+                    <div class="player-name-suggestions" id="player8Suggestions" data-player-suggestions="7" role="group" aria-label="Recent names for throw 8th" hidden></div>
                 </div>
                 </div>
             </section>
@@ -683,7 +728,7 @@
         </div>
 
         <!-- Tic Tac Toe Darts -->
-        <div class="tic-tac-toe-main hidden" id="ticTacToeMain">
+        <div id="dashMain" class="dash-main hidden"></div><div class="tic-tac-toe-main hidden" id="ticTacToeMain">
             <div class="tic-game-hint">Four marks claims a square. Connect three in a row.</div>
             <div id="ticMinnesotaControls" class="hidden"><label>Omni target preference <select id="ticPriority"><option value="number">Number first</option><option value="special">Doubles / Triples first</option></select></label><button type="button" class="btn btn--primary hidden" id="ticCountBed">Count Bed instead (all 3 darts)</button><button type="button" class="btn hidden" id="ticKeepBedDarts">Keep the darts</button></div><div class="tic-grid" id="ticTacToeGrid"></div>
         </div>
@@ -792,7 +837,7 @@
             </div>
         </div>
 
-        <div class="controls-area tic-controls hidden" id="ticTacToeControls">
+        <div class="dash-controls hidden" id="dashControls"><div class="dash-darts" id="dashDarts"></div><div class="dash-actions"><button type="button" class="btn btn--primary btn--lg" id="dashHit">Hit exact segment</button><button type="button" class="btn btn--lg" id="dashMiss">Miss / wrong segment</button><button type="button" class="btn" id="dashUndo">Undo</button><button type="button" class="btn" id="dashRedo">Redo</button></div><button type="button" class="btn btn--primary btn--lg" id="dashEnter">End turn</button></div><div class="controls-area tic-controls hidden" id="ticTacToeControls">
             <div class="tic-pending" id="ticPendingText">Choose Single, Double or Triple, then tap a square.</div>
             <div class="tic-multiplier-row">
                 <button class="btn btn--lg btn--primary active" data-tic-mult="1">Single · 1 mark</button>
@@ -1032,7 +1077,7 @@
         </div>
     </div>
 
-    <script type="module" src="js/app.js?v=e062ecd2825ccdb6"></script>
+    <script type="module" src="js/app.js?v=f6b713bcc883e017"></script>
     <script type="module" src="js/omni/omni-board.js"></script>
 </body>
 </html>

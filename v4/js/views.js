@@ -91,6 +91,7 @@ function syncSummary() {
     const teams = el('teamMode').checked, count = el('numPlayers').value;
     const coop = el('gameType').value === '121' && el('game121Mode').value === 'coop';
     document.querySelectorAll('#playerCount [data-count]').forEach(button => {
+        if(Number(button.dataset.count)>4)button.hidden=el('gameType').value!=='sharktank';
         const on = teams ? button.dataset.count === 'teams' : button.dataset.count === count;
         button.classList.toggle('on', on);
         button.setAttribute('aria-pressed', String(on));

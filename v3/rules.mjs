@@ -1,8 +1,10 @@
-import { record121HeatVisit } from './game121-heatmap.mjs?v=20261226-121-coop-stats';
-import { record121MemberVisit, mode121, start121For, win121Increment, apply121Outcome } from './game121-modes.mjs?v=20261226-121-coop-stats';
+import {initSharkTank,isEscalatingShark,sharkVisit} from './shark-tank.mjs';
+import { initDash, finishDashVisit } from './dash.mjs';
+import { record121HeatVisit } from './game121-heatmap.mjs?v=20261226-shark-dash';
+import { record121MemberVisit, mode121, start121For, win121Increment, apply121Outcome } from './game121-modes.mjs?v=20261226-shark-dash';
 
 import {activeBot,recordPracticeTurn} from './bot.mjs'
-import {games} from './games.mjs?v=20261226-121-coop-stats'
+import {games} from './games.mjs?v=20261226-shark-dash'
 let game;
 export const use=g=>(game=g);
 export const def=id=>games.find(x=>x.id===id)
@@ -464,6 +466,16 @@ function submitGotchaScore(score, opts, player, thrower) {
 function submitSharkTankScore(score, opts, player, thrower) {
     const shark = game.sharkTank;
     const playerIndex = game.currentPlayer;
+    if(isEscalatingShark(shark)){
+        const result=sharkVisit(shark,playerIndex,score);
+        player.history.push({score,sharkRound:shark.round-(result.failed?1:0),bites:result.failed?1:0,...(opts.miss?{miss:true}:{}),...(thrower?{thrower}:{})});
+        if(game.teamMode)advanceRotation(playerIndex);
+        game.completedRounds=shark.round-1;
+        game.currentPlayer=result.winner===null?result.next:result.winner;
+        if(result.winner!==null)showWinner(game.players[result.winner].name,false,true);
+        return;
+    }
+
     shark.roundScores[playerIndex] = score;
     player.history.push({
         score,
@@ -1435,7 +1447,8 @@ function start(cfg,prev){
  if(type==='121')root.game121={mode:mode121(cfg.game121Mode),currentLeg:1,totalLegs:cfg.length,dartsPerLeg:cfg.darts,dartsThrown:0,startingScore:121,highestStart:121,legLossPenalty:cfg.penalty,legWinIncrement:win121Increment({mode:cfg.game121Mode,legWinIncrement:cfg.legWinIncrement}),soloMode:cooperativeTeam||mode121(cfg.game121Mode)==='vs'&&cfg.coop,cooperativeTeam,legResults:[],legsWon:zeros,roundsByPlayer:{}}
  if(type==='countup')root.countUp={totalRounds:8}
  if(type==='gotcha')root.gotcha={target:301}
- if(type==='sharktank')root.sharkTank={round:1,bites:zeros,eliminated:zeros.map(()=>false),roundScores:zeros.map(()=>null)}
+ if(type==='sharktank')root.sharkTank=initSharkTank(sides.length,cfg.sharkStrikeLimit)
+ if(type==='100dash')root.dash=initDash(cfg.dashMode,cfg.dashStart)
  if(type==='tictactoe')root.ticTacToe=tictactoe.initTicTacToeState(cfg.variant)
  if(type==='doubledown')root.doubleDown=doubledown.initDoubleDownState(sides.length)
  if(type==='teamcricket')root.teamCricket=teamcricket.initTeamCricketState(teams,cfg.variant)
@@ -1517,6 +1530,7 @@ function submit({score=0,bust=false,miss=false}={}){
  g.pendingDarts=d.filter(x=>!x.miss)
  teamcricket.commitTurn()
  }else if(g.doubleDown)doubledown.commitTurn()
+ else if(g.dash){let winner=finishDashVisit(g);g.stat={darts:d.length,points:d.filter(x=>!x.miss).length};if(winner!=null)showWinner(g.players[winner].name)}
  else if(g.ticTacToe){tictactoe.commitTurn();if(g.teamMode)advanceRotation(i)}
  else if(target()){
  target().commitTurn(targetTotal(),g.bermuda?d.some(x=>!x.miss):d)

@@ -1,3 +1,4 @@
+import {isEscalatingShark, sharkVisit, renderSharkTank} from './shark-tank.mjs';
 import { record121HeatVisit } from './game121-heatmap.mjs';
 import { render121Readout, cooperative121Members, display121ActiveSide, record121MemberVisit } from './game121-modes.mjs';
 import { celebrateTurn } from './score-celebrations.mjs';
@@ -274,7 +275,7 @@ const DELTA_EL_IDS = ['homeDelta', 'awayDelta', 'player3Delta', 'player4Delta'];
 
 function realHeaderScore(index) {
     return isSharkTankGame()
-        ? Math.max(0, 6 - (game.sharkTank.bites[index] || 0))
+        ? Math.max(0, (game.sharkTank.strikeLimit||6) - (game.sharkTank.bites[index] || 0))
         : game.players[index].score;
 }
 
@@ -620,6 +621,17 @@ function submitSharkTankScore(score, opts, player, thrower) {
     celebrateTurn(score, { numeric: true, dartCount: opts.dartCount, miss: opts.miss });
     const shark = game.sharkTank;
     const playerIndex = game.currentPlayer;
+    if(isEscalatingShark(shark)){
+        const result=sharkVisit(shark,playerIndex,score);
+        player.history.push({score,sharkRound:shark.round-(result.failed?1:0),bites:result.failed?1:0,...(opts.miss?{miss:true}:{}),...(thrower?{thrower}:{})});
+        if(game.teamMode)advanceRotation(playerIndex);
+        game.completedRounds=shark.round-1;
+        game.currentPlayer=result.winner===null?result.next:result.winner;
+        clearInput();saveActiveGame();updateX01Display();updateUndoRedoButtons();
+        if(result.winner!==null)showWinner(game.players[result.winner].name,false,true);
+        return;
+    }
+
     shark.roundScores[playerIndex] = score;
     player.history.push({
         score,
@@ -688,6 +700,7 @@ function submitSharkTankScore(score, opts, player, thrower) {
 // --- Core Score Submission (with bug fixes) ---
 
 function submitScore(opts = {}) {
+    if(isEscalatingShark(game.sharkTank)&&game.sharkTank.winner!=null)return;
     if (tournamentScoringLocked()) return;
     // Block repeated MISS before touching input. MISS is hidden while
     // a number is being entered, so a stale event must not clear that entry.
@@ -1085,7 +1098,7 @@ function updateX01Display() {
     remainingMode = game.x01Input?.remainingMode || false;
     const numPlayers = game.players.length;
     const displayScore = index => isSharkTankGame()
-        ? Math.max(0, 6 - (game.sharkTank.bites[index] || 0))
+        ? Math.max(0, (game.sharkTank.strikeLimit||6) - (game.sharkTank.bites[index] || 0))
         : game.players[index].score;
 
     // Update scores in header
@@ -1120,7 +1133,7 @@ function updateX01Display() {
         finishIndicator.style.color = 'var(--color-warning)';
     } else if (isSharkTankGame()) {
         const bites = game.sharkTank.bites[game.currentPlayer] || 0;
-        finishIndicator.textContent = `ROUND ${game.sharkTank.round} — ${6 - bites} BITES LEFT — BULLS SCORE 0`;
+        finishIndicator.textContent = `LEGACY ROUND ${game.sharkTank.round} — ${6 - bites} BITES LEFT — BULLS SCORE 0`;
         finishIndicator.style.color = bites >= 4 ? 'var(--color-danger)' : 'var(--color-primary-light)';
     } else if (game.game121) {
         // The dedicated large live readout replaces the old tiny text.
@@ -1136,7 +1149,13 @@ function updateX01Display() {
         finishIndicator.textContent = '';
     }
 
-    renderX01ScoreHistory();
+    const screen=document.getElementById('gameScreen'), sharkActive=isEscalatingShark(game.sharkTank);
+    screen.toggleAttribute('data-shark-layout',sharkActive);
+    let sharkBoard=document.getElementById('sharkBoard');
+    if(sharkActive&&!sharkBoard){sharkBoard=document.createElement('div');sharkBoard.id='sharkBoard';sharkBoard.className='shark-board';document.getElementById('scoreHeader').after(sharkBoard);}
+    if(sharkBoard){sharkBoard.hidden=!sharkActive;if(sharkActive)sharkBoard.innerHTML=renderSharkTank(game);}
+    if(sharkActive)finishIndicator.textContent='';
+    else renderX01ScoreHistory();
     updateCheckoutSuggestion();
     updatePlayerHeaders();
     updateInputDisplay(false);

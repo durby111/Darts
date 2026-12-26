@@ -1,0 +1,9 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';
+import {DASH_ORDER,dashRoute,initDash,decodeDashHit,addDashDart,finishDashVisit} from '../v3/dash.mjs';
+for(const f of ['v2/dev/js/dash.mjs','v4/js/dash.mjs'])assert.equal(fs.readFileSync(f,'utf8'),fs.readFileSync('v3/dash.mjs','utf8'));
+for(let i=0;i<20;i++){const route=dashRoute(DASH_ORDER[i]);assert.equal(route.length,11);assert.equal(route.at(-1).n,DASH_ORDER[(i+10)%20]);assert.deepEqual(route.map(x=>x.ring),['double','outer','triple','inner','outerBull','innerBull','outerBull','inner','triple','outer','double']);assert.deepEqual(initDash('random',null,()=>((i+.5)/20)).route,route)}
+assert.equal(decodeDashHit({n:20,m:1},{coordinate_rho:120,coordinate_theta:1.57}).ring,'outer');assert.equal(decodeDashHit({n:20,m:1},{coordinate_rho:50,coordinate_theta:1.57}).ring,'inner');
+for(const raw of [{},{coordinate_rho:null,coordinate_theta:1},{coordinate_rho:'',coordinate_theta:1},{coordinate_rho:99.4,coordinate_theta:1},{coordinate_rho:107.4,coordinate_theta:1},{coordinate_rho:120},{coordinate_rho:200,coordinate_theta:1}])assert.equal(decodeDashHit({n:20,m:1},raw).unknown,true);
+assert.equal(decodeDashHit({n:25,m:1},{}).ring,'outerBull');assert.equal(decodeDashHit({n:25,m:2},{}).ring,'innerBull');
+const g={dash:initDash('pick',20),players:[{score:0,throws:0,history:[]},{score:0,throws:0,history:[]}],currentPlayer:0,completedRounds:0,pendingDarts:[]};assert(addDashDart(g,{n:20,ring:'double'}));assert(addDashDart(g,{n:20,ring:'inner'}));assert(addDashDart(g,{n:20,ring:'outer'}));assert(!addDashDart(g,{n:20,ring:'triple'}));assert.equal(g.players[0].score,2);assert.equal(finishDashVisit(g),null);assert.equal(g.currentPlayer,1);assert.equal(g.players[0].history[0].sections,2);
+console.log('PASS all 20 routes, exact ring/miss classification, shared module identity and visit cap');

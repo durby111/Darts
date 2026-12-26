@@ -285,3 +285,20 @@ html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal)[data-app
 #game121Readout.g121-readout:has(.g121-team-out){grid-template-columns:repeat(3,minmax(0,1fr));}
 .g121-team-out{border-top:4px solid #e4af50;}
 @media(max-width:520px){#game121Readout:has(.g121-team-out) .g121-counter>span{font-size:clamp(.62rem,2.7vw,.8rem);letter-spacing:0;}}
+
+/* Shark Tank uses separate player cards, but V2's shared header also owns the
+   real Menu, Omni and account buttons. Keep those controls visible. */
+:root #gameScreen[data-shark-layout][data-shark-layout] #scoreHeader {
+ display:block!important;height:auto!important;min-height:0!important;flex:none; padding:0 5px;background:transparent;
+}
+:root #gameScreen[data-shark-layout][data-shark-layout] #scoreHeader .player-header {display:none!important}
+:root #gameScreen[data-shark-layout][data-shark-layout] #scoreHeader .center-logo {
+ display:flex!important;flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;min-width:0;padding:4px 2px;min-height:42px;
+}
+:root #gameScreen[data-shark-layout][data-shark-layout] #scoreHeader .version-text,
+:root #gameScreen[data-shark-layout][data-shark-layout] #scoreHeader .center-logo::before {display:none!important}
+:root #gameScreen[data-shark-layout][data-shark-layout] #roundBadge {
+ visibility:visible;width:auto;height:auto;min-width:0;margin:0 auto 0 0;font:800 clamp(0.9rem,2.5vw,1.45rem)/1.2 system-ui,sans-serif;border:0;border-radius:0;background:none;color:var(--color-text);box-shadow:none;
+}
+:root #gameScreen[data-shark-layout][data-shark-layout] #roundBadge::before {content:none}
+:root #gameScreen[data-shark-layout][data-shark-layout] #menuBtn {order:-1;min-height:34px;margin:0}
