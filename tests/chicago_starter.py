@@ -1,4 +1,5 @@
 """Browser regression; serve repo root on localhost:8823, then run this file."""
+from scoring_account import PATHS
 import asyncio
 import sys
 import os
@@ -92,7 +93,7 @@ async def exercise(browser, path, width):
 async def main():
     async with async_playwright() as p:
         browser=await p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox'])
-        results=await asyncio.gather(*(exercise(browser,path,width) for path in ('/','/v2/dev/','/v3/') for width in (390,1280)),return_exceptions=True)
+        results=await asyncio.gather(*(exercise(browser,path,width) for path in PATHS if path in ('/','/v2/dev/','/v3/') for width in (390,1280)),return_exceptions=True)
         for e in results:
             if isinstance(e,BaseException):
                 import traceback

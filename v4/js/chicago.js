@@ -4,7 +4,7 @@ import { openCork } from './omni/omni-cork.js';
    Best of 3 legs, alternating game picker
    ============================================ */
 
-import { game, initCricket, saveActiveGame } from './state.js';
+import { game, initCricket, saveActiveGame, recordingSession } from './state.js';
 import { showModal, hideModal, showWinner, updateUndoRedoButtons } from './ui.js';
 import { resetX01Input } from './x01.js';
 import { beginScoringLeg } from './scoring-records.js';
@@ -14,7 +14,49 @@ const FINISH_OPTIONS = ['open', 'double-out', 'double-in-out'];
 function legFinish(mode, value) {
     return FINISH_OPTIONS.includes(value) ? value : CHICAGO_FINISH[mode];
 }
+// Only unrecorded, individual guest matches may edit names or swap sides.
+function canEditSides() {
+    return game.chicago?.currentLeg === 1 && !game.chicago.currentGameType &&
+        !game.chicago.gamesPlayed.length && !recordingSession() && !game.teamMode &&
+        game.players.length === 2 && game.players.every(p=>!p.id&&!p.playerId&&!p.rosterEmail&&!p.bot);
+}
+function syncSides() {
+    const sides=document.getElementById('chicagoSides');
+    sides.hidden=!canEditSides();
+    if(!sides.hidden) {
+        document.getElementById('chicagoHome').value=game.players[0].name;
+        document.getElementById('chicagoAway').value=game.players[1].name;
+        document.getElementById('homeName').textContent=game.players[0].name;
+        document.getElementById('awayName').textContent=game.players[1].name;
+        document.getElementById('chicagoSideStatus').textContent='';
+    }
+}
+function applySideNames() {
+    if(!canEditSides())return true;
+    const names=['chicagoHome','chicagoAway'].map(id=>document.getElementById(id).value.trim());
+    const status=document.getElementById('chicagoSideStatus');
+    if(!names.every(Boolean)||names[0].toLowerCase()===names[1].toLowerCase()){
+        status.textContent='Enter two different player names.';return false;
+    }
+    if(names.every((name,i)=>name===game.players[i].name))return true;
+    const hadCork=game.chicago.cork?.leg===1;
+    game.players.forEach((p,i)=>p.name=names[i]);
+    delete game.chicago.cork;
+    saveActiveGame();showChicagoGameSelection();
+    status.textContent=hadCork?'Names changed. Cork cleared; throw again to decide the starter.':'Player names updated.';
+    return true;
+}
+function swapSides() {
+    if(!canEditSides()||!applySideNames())return;
+    game.players.reverse();
+    game.chicago.legWins.reverse();
+    if(game.chicago.cork?.leg===1)game.chicago.cork.winner=1-game.chicago.cork.winner;
+    saveActiveGame();showChicagoGameSelection();
+    document.getElementById('chicagoSideStatus').textContent='Home and Away swapped.';
+}
 export function initChicagoControls() {
+    document.getElementById('chicagoSaveSides').addEventListener('click',applySideNames);
+    document.getElementById('chicagoSwapSides').addEventListener('click',swapSides);
     for (const mode of ['301', '501']) {
         document.getElementById('chicagoFinish' + mode).addEventListener('change', event => {
             if (!game.chicago || game.chicago.currentGameType) return;
@@ -31,7 +73,7 @@ export function initChicagoControls() {
     });
 
     document.getElementById('chicagoCorkBtn').addEventListener('click', () => {
-        if (!game.chicago || game.chicago.currentGameType) return;
+        if (!game.chicago || game.chicago.currentGameType || !applySideNames()) return;
         const leg = game.chicago.currentLeg;
         openCork(game.players, winner => {
             if (!game.chicago || game.chicago.currentGameType || game.chicago.currentLeg !== leg) return;
@@ -54,6 +96,7 @@ export function initChicagoControls() {
 }
 
 export function showChicagoGameSelection() {
+    syncSides();
     const picker = game.chicago.whoPicksNext;
     const playerName = game.players[picker].name;
     const remaining = game.chicago.gamesRemaining;
@@ -92,7 +135,7 @@ export function resumeChicago() {
 }
 
 function selectChicagoGame(selectedGame) {
-    if (game.chicago.currentGameType || !game.chicago.gamesRemaining.includes(selectedGame)) return;
+    if (game.chicago.currentGameType || !game.chicago.gamesRemaining.includes(selectedGame) || !applySideNames()) return;
     hideModal('chicagoGameModal');
 
     game.chicago.gamesRemaining = game.chicago.gamesRemaining.filter(g => g !== selectedGame);

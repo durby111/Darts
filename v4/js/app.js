@@ -24,7 +24,7 @@ import { initTeamCricketControls, updateTeamCricketDisplay } from './teamcricket
 // Side-effect import: applies the saved theme before any UI paints.
 import './theme.js';
 import { initTournamentBridge, renderTournamentControls } from './tournament-bridge.js';
-import { APP_BASE_URL, clearBuildCaches, getBuildServiceWorker } from './build-context.js';
+import { APP_BASE_URL } from './build-context.js';
 
 // --- Safe element helper ---
 function on(id, event, handler) {
@@ -301,20 +301,7 @@ function initGlobalUndoRedo() {
 function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
 
-    // Reload exactly once when a new SW takes control — standard pattern,
-    // avoids multi-tab reload loops from per-tab statechange handlers.
-    // Only reload if an SW was ALREADY controlling this page: on the very
-    // first install (fresh device / fresh profile) the page was served
-    // straight from the network, so a reload is pointless and jarring —
-    // and it can interrupt a game being set up.
-    const hadController = !!navigator.serviceWorker.controller;
-    let reloadedOnce = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!hadController || reloadedOnce) return;
-        reloadedOnce = true;
-        window.location.reload();
-    });
-
+    // Updates never force-reload an active match; the user chooses when to install.
     navigator.serviceWorker.register(new URL('sw.js', APP_BASE_URL).href, { scope: APP_BASE_URL }).then(reg => {
         reg.update().catch(() => {});
         if (reg.waiting) reg.waiting.postMessage('skipWaiting');
@@ -331,32 +318,6 @@ function registerServiceWorker() {
     }).catch(() => {});
 }
 
-function initUpdateButton() {
-    const btn = document.getElementById('updateAppBtn');
-    const status = document.getElementById('updateStatus');
-    if (!btn) return;
-
-    btn.addEventListener('click', async () => {
-        if (status) status.textContent = 'Checking…';
-        btn.disabled = true;
-
-        try {
-            // Reset only this app; DEV and production share the same origin.
-            if ('serviceWorker' in navigator) {
-                const reg = await getBuildServiceWorker(navigator.serviceWorker);
-                if (reg) await reg.unregister();
-            }
-            if ('caches' in window) {
-                await clearBuildCaches(caches);
-            }
-            if (status) status.textContent = 'Reloading…';
-            setTimeout(() => window.location.reload(true), 300);
-        } catch (e) {
-            if (status) status.textContent = 'That didn’t work. Refresh the page to try again.';
-            btn.disabled = false;
-        }
-    });
-}
 
 // --- Init with error isolation ---
 
@@ -395,7 +356,6 @@ document.addEventListener('DOMContentLoaded', () => {
     safeInit('undoRedo', initGlobalUndoRedo);
     safeInit('settings', initSettings);
     safeInit('serviceWorker', registerServiceWorker);
-    safeInit('updateButton', initUpdateButton);
     safeInit('tournamentBridge', initTournamentBridge);
     safeInit('views', initViews);
     window.BlakeOutStartup?.ready();

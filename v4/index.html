@@ -52,6 +52,9 @@
     <link rel="stylesheet" href="css/app.css">
     <link rel="stylesheet" href="css/game.css">
     <link rel="stylesheet" href="css/omni.css">
+<meta name="blakeout-version" content="V4">
+<meta name="blakeout-build" content="80462e9f23c01831">
+<script defer src="release-check.js?v=80462e9f23c01831"></script>
 </head>
 <body>
     <!-- This startup guard is intentionally inline and ES5. It also works when modules fail. -->
@@ -381,7 +384,7 @@
         <footer class="foot">
             <p>Created by Mike D. <a href="mailto:DartsBlakeOut@gmail.com">DartsBlakeOut@gmail.com</a></p>
             <p>Buy me a Monster: <a href="https://cash.app/$MikeDurbin" target="_blank" rel="noopener noreferrer">Cash App $MikeDurbin</a> or <a href="https://venmo.com/u/Durby111" target="_blank" rel="noopener noreferrer">Venmo @Durby111</a></p>
-            <p id="blakeoutVersions" role="navigation" aria-label="BlakeOut version">Version: <a href="https://blakeoutdarts.com/">V1</a> <a href="https://blakeoutdarts.com/v2/dev/">V2</a> <a href="https://blakeoutdarts.com/v3/">V3</a> <span aria-current="page">V4</span> <a href="https://blakeoutdarts.com/guides/">Guides</a></p>
+            <p id="blakeoutVersions" role="navigation" aria-label="BlakeOut version">Version: <a href="/v2/dev/">V2</a> <a href="/v3/">V3</a> <span aria-current="page">V4</span> <a href="/guides/">Guides</a></p>
         </footer>
     </div>
 
@@ -563,7 +566,7 @@
             <button type="button" class="btn btn--lg" id="gameMenuNewGameBtn">Restart with the same players</button>
             <button type="button" class="btn btn--lg" id="gameMenuSettingsBtn">Change game or players</button>
             <button type="button" class="btn btn--lg" id="gameMenuVisualBtn">Colors and size</button>
-            <button type="button" class="btn btn--lg btn--quiet" id="gameMenuExitBtn">End this game</button>
+            <button type="button" class="btn btn--lg" id="gameMenuUpdateBtn">Check for updates</button><p class="hint" id="gameMenuUpdateStatus" role="status" aria-live="polite"></p><button type="button" class="btn btn--lg btn--quiet" id="gameMenuExitBtn">End this game</button>
         </div>
     </div>
 
@@ -596,6 +599,11 @@
         <div class="modal-content stack">
             <h2 id="chicagoGameTitle">Pick the game</h2>
             <p id="chicagoPlayerPicking"></p>
+            <div id="chicagoSides" class="chicago-sides" hidden>
+                <div class="chicago-side-fields"><label for="chicagoHome">Home<input id="chicagoHome" maxlength="32" autocomplete="off"></label><label for="chicagoAway">Away<input id="chicagoAway" maxlength="32" autocomplete="off"></label></div>
+                <div class="chicago-side-actions"><button type="button" id="chicagoSaveSides" class="btn">Apply names</button><button type="button" id="chicagoSwapSides" class="btn">⇄ Swap Home/Away</button></div>
+                <p id="chicagoSideStatus" role="status"></p>
+            </div>
             <button type="button" id="chicagoCorkBtn" class="btn btn--lg btn--block blake-cork-button">🎯 Cork for starter</button>
             <p id="chicagoCorkResult" role="status"></p>
             <div id="chicagoStarterField" hidden><label for="chicagoStarter">Who throws first?</label><select id="chicagoStarter"></select></div>
@@ -645,7 +653,7 @@
         </div>
     </div>
 
-    <script type="module" src="js/app.js"></script>
+    <script type="module" src="js/app.js?v=80462e9f23c01831"></script>
     <script type="module" src="js/omni/omni-board.js"></script>
 </body>
 </html>

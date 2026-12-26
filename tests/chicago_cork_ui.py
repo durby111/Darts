@@ -17,6 +17,17 @@ async def run(b,base,path,width,height,tie=False):
    await p.locator('#changeGameBtn').click();await p.locator('#gameTypeGrid [data-game-value="chicago"]').click()
   else:await p.locator('#gameType').evaluate("(el)=>{el.value='chicago';el.dispatchEvent(new Event('change',{bubbles:true}))}")
   await p.locator('#startGameBtn').click()
+ # Guest-only Home/Away edits before starting Chicago's first leg.
+ home=p.locator('[data-field="chicagoHome"]' if v3 else '#chicagoHome')
+ away=p.locator('[data-field="chicagoAway"]' if v3 else '#chicagoAway')
+ names=p.get_by_role('button',name='Apply names',exact=True)
+ swap=p.get_by_role('button',name='Swap Home/Away',exact=False)
+ await home.fill('Cork Home');await away.fill('Cork Away');await names.click()
+ await expect(home).to_have_value('Cork Home');await expect(away).to_have_value('Cork Away')
+ await swap.click()
+ await expect(home).to_have_value('Cork Away');await expect(away).to_have_value('Cork Home')
+ await swap.click()
+ await expect(home).to_have_value('Cork Home');await expect(away).to_have_value('Cork Away')
  cork=p.get_by_role('button',name='Cork for starter',exact=False)
  await expect(cork).to_be_visible();await cork.click()
  dialog=p.locator('#corkDialog');await expect(dialog).to_be_visible()
@@ -39,25 +50,39 @@ async def run(b,base,path,width,height,tie=False):
  await expect(p.locator('.cork-row').first).to_contain_text('Manual estimate')
  await p.locator('#corkUndo').click()
  await expect(p.locator('.cork-distance').first).to_have_text('—')
+ # A failed reading does not skip the current player. Retrying the same
+ # physical index is permitted only when the preceding reading wasn't valid.
  assert (await event(responseType='throw',dartIndex=0,fieldHit=18,multiplier=1,isBounceout=True,coordinate_rho=12,coordinate_theta=0))=='cork-rethrow'
- assert await hit(30,.25)=='cork-recorded'
- assert await hit(22,.5)=='cork-ignored'
+ assert await hit(30,.25,0)=='cork-recorded'
+ await expect(p.locator('#corkTurn')).to_contain_text(before['players'][1]['name'])
+ await expect(p.locator('#corkNext')).to_be_hidden()
+ assert await hit(30,.25,0)=='cork-duplicate'
+ assert await hit(22,.5,0)=='cork-conflict'
  await expect(p.locator('.cork-distance').first).to_have_text('30.0 mm')
- await clear()
- assert await hit(30,.25) == 'cork-recorded' if tie else await hit(9.2,.7)=='cork-recorded'
+ assert await hit(30,.25,1) == 'cork-visit-complete' if tie else await hit(9.2,.7,1)=='cork-visit-complete'
+ await expect(p.locator('#corkNext')).to_be_visible()
+ await expect(p.locator('#corkAccept')).to_be_hidden()
+ assert await hit(6,.5,2)=='cork-ignored'
+ await expect(p.locator('#corkNote')).to_contain_text('Remove the darts together')
  await clear()
  if tie:
   await expect(p.locator('#corkTurn')).to_have_text('Tie — throw again')
   await expect(p.locator('#corkAccept')).to_be_hidden()
   await p.locator('#corkTie').click()
-  assert await hit(24,.2)=='cork-recorded';await clear()
-  assert await hit(8,.7)=='cork-recorded';await clear()
+  assert await hit(24,.2,0)=='cork-recorded'
+  assert await hit(8,.7,1)=='cork-visit-complete'
+  await event(responseType='board_empty_state',is_empty=False)
+  await expect(p.locator('#corkAccept')).to_be_hidden()
+  await event(responseType='board_empty_state',is_empty=True)
   await expect(p.locator('.cork-distance').last).to_have_text('8.0 mm')
  else:await expect(p.locator('.cork-distance').last).to_have_text('9.2 mm')
  await expect(p.locator('#corkMarkers circle')).to_have_count(4)
  await expect(p.locator('#corkTurn')).to_contain_text(before['players'][1]['name']+' starts!')
  await expect(p.locator('#corkAccept')).to_be_in_viewport()
  await expect(p.locator('#corkBoard')).to_be_in_viewport()
+ assert await p.locator('#corkDialog').evaluate("d=>d.scrollHeight <= d.clientHeight+2"),(path,width,height,await p.locator('#corkDialog').evaluate("d=>[d.scrollHeight,d.clientHeight]"))
+ assert await p.locator('.cork-distance').first.evaluate("el=>parseFloat(getComputedStyle(el).fontSize)") >= (48 if width>700 else 30)
+ assert await p.locator('#corkAccept').evaluate("el=>el.getBoundingClientRect().height")>=44
  staged=await state()
  assert all(a['score']==b['score'] for a,b in zip(before['players'],staged['players']))
  assert staged['pendingDarts']==before['pendingDarts']
@@ -67,8 +92,18 @@ async def run(b,base,path,width,height,tie=False):
  await expect(dialog).to_be_hidden()
  select=p.locator('[data-field="chicagoStarter"]' if v3 else '#chicagoStarter')
  await expect(select).to_have_value('1')
- # Uncommitted cork data never changes the scores. Cancelling leaves winner.
- await cork.click();await p.locator('#corkClose').click();await expect(select).to_have_value('1')
+ await swap.click()
+ await expect(select).to_have_value('0')
+ await expect(home).to_have_value('Cork Away')
+ await swap.click()
+ await expect(select).to_have_value('1')
+ await expect(home).to_have_value('Cork Home')
+ # Early physical pull doesn't skip the still-waiting second player.
+ await cork.click();assert await hit(20,.2,0)=='cork-recorded';await clear()
+ await expect(p.locator('#corkTurn')).to_contain_text(before['players'][1]['name'])
+ assert await hit(10,.3,0)=='cork-visit-complete';await clear()
+ await expect(p.locator('#corkAccept')).to_be_visible()
+ await p.locator('#corkClose').click();await expect(select).to_have_value('1')
  await p.reload()
  if not v3: await p.locator('#resumeGameBtn').first.click()
  await expect(select).to_have_value('1')
@@ -77,6 +112,7 @@ async def run(b,base,path,width,height,tie=False):
  assert game['currentPlayer']==1 and game['chicago']['starter']==1 and game['pendingDarts']==[] ,(path,game)
  assert all(x['score']==301 for x in game['players'])
  assert game['finishType']=='double-in-out'
+ await expect(home).to_be_hidden()
  assert not errors,(path,errors)
  print('PASS',path,width,height,'tie rethrow' if tie else 'closest winner','cork darts never enter score, winner starts 301',flush=True)
  await c.close()

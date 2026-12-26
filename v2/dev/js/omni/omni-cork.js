@@ -1,9 +1,13 @@
-/* One dart per player to determine the Chicago starter. Cork readings never
+/* One dart per player in the same board visit to determine the Chicago starter.
+   The Omni supports a maximum of three physical dart slots in a visit, so
+   groups larger than three (or a visit with failed readings) use batches.
+   Cork readings never
    enter the normal scoring engine. The board is drawn to millimeter scale. */
 const ORDER = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 const COLORS = ['#e8d65a','#54d7ff','#ff759e','#a4f396'];
 const BOARD_RADIUS = 225.5;
 const DISTANCE_PRECISION = 10;
+const VISIT_LIMIT = 3;
 let state = null, dialog = null, connected = false;
 const svgNS = 'http://www.w3.org/2000/svg';
 
@@ -66,20 +70,24 @@ function markers() {
 function render() {
     if(!corkActive())return;
     const s=state,who=s.contenders[s.position],leaders=corkLeaders(s.hits,s.contenders);
-    el('corkTurn').textContent=s.phase==='result'?(leaders.length===1?`${s.players[leaders[0]]} starts!`:'Tie — throw again'):
-        s.phase==='clear'?`${s.players[who]} recorded`:`${s.players[who]} — throw one dart`;
-    el('corkNote').textContent=s.message|| (s.phase==='result'?(leaders.length===1?'Closest to the centre of the bull. Confirm the starter.':'Only the tied players throw again.') :
-        s.phase==='clear'?'Remove the dart before the next player throws.':'Aim for bull. A missed or fallen dart must be rethrown.');
+    dialog.dataset.players=String(s.players.length);
+    const allThrown=s.position===s.contenders.length, winner=leaders.length===1?s.players[leaders[0]]:null;
+    el('corkTurn').textContent=s.phase==='result'?(winner?`${winner} starts!`:'Tie — throw again'):
+        s.phase==='clear'?(allThrown?(winner?`${winner} is closest!`:'Tie — remove darts'):'Remove the darts together'):
+        `${s.players[who]} — throw one dart`;
+    el('corkNote').textContent=s.message|| (s.phase==='result'?(winner?'Closest to the centre of the bull. Confirm the starter.':'Only the tied players throw again.') :
+        s.phase==='clear'?(allThrown?'All readings recorded. Remove the darts together before confirming or rethrowing.':'The board has finished this visit. Remove the darts together to continue.'):
+        s.position===0?'Aim for bull. Each player throws one dart, then remove them together.':'Leave the previous dart(s) in the board. Aim for the centre of the bull.');
     el('corkConnection').textContent=connected?'Omni connected · ready for readings':'Omni not detecting · connect or tap the board manually';
     el('corkNext').hidden=s.phase!=='clear';
-    el('corkNext').textContent=s.position+1===s.contenders.length?'Board clear · show result':'Board clear · next player';
+    el('corkNext').textContent=allThrown?'Board clear · show result':'Board clear · continue';
     el('corkAccept').hidden=s.phase!=='result'||leaders.length!==1;
     el('corkTie').hidden=s.phase!=='result'||leaders.length<2;
     el('corkUndo').disabled=!s.hits.some(Boolean);
     el('corkBoard').classList.toggle('armed',s.phase==='throw');
     el('corkList').replaceChildren(...s.players.map((name,i)=>{
         const row=document.createElement('div'),badge=document.createElement('b'),body=document.createElement('div'),title=document.createElement('strong'),distance=document.createElement('span'),hit=s.hits[i];
-        row.className='cork-row'+(s.phase==='throw'&&who===i?' active':'')+(s.phase==='result'&&leaders.includes(i)?' leader':'');
+        row.className='cork-row'+(s.phase==='throw'&&who===i?' active':'')+(allThrown&&leaders.includes(i)?' leader':'');
         badge.className='cork-badge';badge.style.background=COLORS[i%COLORS.length];badge.textContent=String(i+1);
         title.textContent=name;body.append(title);
         if(hit){const source=document.createElement('small');source.textContent=hit.source==='Omni'?'Omni reading':'Manual estimate';body.append(source)}
@@ -88,14 +96,21 @@ function render() {
     }));
     markers();
 }
+function clearVisit() {
+    state.seen=[];state.hasOmni=false;
+}
 function record(hit) {
     if(!corkActive()||state.phase!=='throw')return false;
-    state.hits[state.contenders[state.position]]=hit;
-    state.phase='clear';state.message='';render();return true;
+    const s=state;
+    s.hits[s.contenders[s.position++]]=hit;
+    // All players in the visit aim at the same bull, one after another. Do
+    // not advance the physical visit or request a pull after each valid dart.
+    const full=s.position===s.contenders.length||s.seen.length>=VISIT_LIMIT;
+    s.phase=full?'clear':'throw';s.message='';render();return full;
 }
 function advance() {
     if(!corkActive()||state.phase!=='clear')return;
-    state.position++;state.lastSignature=null;
+    clearVisit();
     state.phase=state.position===state.contenders.length?'result':'throw';
     state.message='';render();
 }
@@ -104,16 +119,18 @@ function rethrow() {
     const leaders=corkLeaders(state.hits,state.contenders);
     if(leaders.length<2)return;
     state.contenders=leaders;state.position=0;state.phase='throw';state.message='';
-    leaders.forEach(i=>state.hits[i]=null);render();
+    clearVisit();leaders.forEach(i=>state.hits[i]=null);render();
 }
 function undo() {
     if(!corkActive())return;
-    // Undo the most recently recorded dart in this round, rather than an
-    // eliminated player's earlier tie-round measurement.
-    const s=state;
-    let pos=s.phase==='clear'?s.position:s.position-1;
+    // An Omni dart might still be physically present. Preserve other readings
+    // and wait for all darts to be removed before accepting a correction.
+    const s=state,pos=s.position-1;
     if(pos<0)return;
-    s.hits[s.contenders[pos]]=null;s.position=pos;s.phase='throw';s.lastSignature=null;s.message='Correct the dart position or have this player throw again.';render();
+    s.hits[s.contenders[pos]]=null;s.position=pos;
+    if(s.hasOmni){if(s.phase==='throw'&&s.seen.length<VISIT_LIMIT)document.dispatchEvent(new CustomEvent('blakeoutCorkVisitComplete'));s.phase='clear';s.message='Remove the darts together before this player rethrows.';}
+    else{s.phase='throw';s.message='Correct the dart position or have this player throw again.';}
+    render();
 }
 function finish(useWinner) {
     if(!corkActive())return;
@@ -130,9 +147,9 @@ function ensureDialog() {
     dialog=document.createElement('dialog');dialog.id='corkDialog';dialog.setAttribute('aria-labelledby','corkTitle');
     dialog.innerHTML=`<header><div><small>CHICAGO · STARTER</small><h2 id="corkTitle">Cork-off</h2></div><button type="button" id="corkClose" aria-label="Cancel cork-off">✕</button></header>
     <h3 id="corkTurn" role="status"></h3><p id="corkNote"></p>
-    <div class="cork-layout"><div class="cork-board-wrap">${boardMarkup()}<p class="cork-manual">Manual fallback: tap the board at the dart tip to estimate distance.</p></div><section id="corkList" aria-label="Player distances"></section></div>
+    <div class="cork-layout"><div class="cork-board-wrap">${boardMarkup()}<p class="cork-manual">Manual fallback: without Omni, tap the dart tip to estimate distance.</p></div><div class="cork-distance-panel"><h4>Distance from bull centre</h4><section id="corkList" aria-label="Player distances"></section></div></div>
     <div class="cork-status"><span id="corkConnection"></span><button type="button" id="corkOmni">Omni settings</button></div>
-    <div class="cork-actions"><button type="button" id="corkUndo">Undo dart</button><button type="button" id="corkNext" class="cork-primary" hidden>Board clear · next player</button><button type="button" id="corkTie" class="cork-primary" hidden>Re-throw tied players</button><button type="button" id="corkAccept" class="cork-primary" hidden>Use closest player</button></div>`;
+    <div class="cork-actions"><button type="button" id="corkUndo">Undo dart</button><button type="button" id="corkNext" class="cork-primary" hidden>Board clear · continue</button><button type="button" id="corkTie" class="cork-primary" hidden>Re-throw tied players</button><button type="button" id="corkAccept" class="cork-primary" hidden>Use closest player</button></div>`;
     document.body.append(dialog);
     el('corkClose').addEventListener('click',()=>finish(false));
     el('corkNext').addEventListener('click',advance);
@@ -149,13 +166,14 @@ function ensureDialog() {
         const location=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
         const r=Math.hypot(location.x,location.y);
         if(r>BOARD_RADIUS)return;
+        if(connected){state.message='Disconnect or pause Omni before manually entering a dart, so it cannot be counted twice.';render();return;}
         record({x:location.x,y:location.y,distance:roundDistance(r),source:'Manual'});
     });
 }
 export function openCork(players,onComplete) {
     if(corkActive()||!Array.isArray(players)||players.length<2)return;
     ensureDialog();
-    state={players:players.map(p=>String(p.name)),hits:players.map(()=>null),contenders:players.map((_,i)=>i),position:0,phase:'throw',message:'',onComplete,lastSignature:null};
+    state={players:players.map(p=>String(p.name)),hits:players.map(()=>null),contenders:players.map((_,i)=>i),position:0,phase:'throw',message:'',onComplete,seen:[],hasOmni:false};
     dialog.showModal();render();notify();
 }
 /** Return non-null for cork events so they never reach normal turn scoring. */
@@ -164,14 +182,43 @@ export function handleCorkMessage(data,paused=false) {
     const s=state,type=data.responseType;
     if(type==='throw'){
         if(paused||s.phase!=='throw')return 'cork-ignored';
-        const signature=JSON.stringify([data.dartIndex,data.coordinate_rho,data.coordinate_theta,data.fieldHit,data.multiplier]);
-        if(signature===s.lastSignature)return 'cork-duplicate';
+        const index=data.dartIndex;
+        if(index==null||index===''||!Number.isInteger(Number(index))||Number(index)<0){
+            s.message='Missing dart order. It was not counted; pause Omni to enter this dart manually.';render();return 'cork-conflict';
+        }
+        const signature=JSON.stringify([index,data.coordinate_rho,data.coordinate_theta,data.fieldHit,data.multiplier,!!data.isBounceout,!!data.has_exception]);
+        if(s.seen.some(d=>d.signature===signature))return 'cork-duplicate';
+        const old=index!=null?s.seen.find(d=>String(d.index)===String(index)):null;
+        if(old?.valid){s.message='Board re-read a dart. It was not counted again.';render();return 'cork-conflict';}
+        // A new reading with an earlier unseen slot is not a reliable new
+        // physical dart. Do not accidentally give it to the next player.
+        const last=s.seen.at(-1);
+        if(last&&last.index!=null&&Number(index)<Number(last.index)){
+            s.message='Unexpected dart order. Check the board before continuing.';render();return 'cork-conflict';
+        }
         const hit=corkReading(data);
-        if(!hit){s.message='Dart not measured. Remove it and throw again, or tap the board manually.';render();return 'cork-rethrow'}
-        s.lastSignature=signature;record(hit);return 'cork-recorded';
+        s.hasOmni=true;
+        if(old){old.signature=signature;old.valid=!!hit;}
+        else s.seen.push({index,signature,valid:!!hit});
+        if(!hit){
+            if(s.seen.length>=VISIT_LIMIT){
+                s.phase='clear';s.message='Dart not measured. Remove all darts together, then the same player rethrows.';render();return 'cork-visit-full';
+            }
+            s.message='Dart not measured. The same player throws again; leave the other darts in place.';render();return 'cork-rethrow';
+        }
+        const full=record(hit);
+        return full?(s.seen.length>=VISIT_LIMIT?'cork-visit-full':'cork-visit-complete'):'cork-recorded';
     }
     if(type==='playerchange'||type==='board_empty_state'){
-        if(!paused&&type==='playerchange'&&s.phase==='clear')advance();
+        const cleared=type==='playerchange'||data.is_empty===true;
+        if(!paused&&cleared){
+            if(s.phase==='clear')advance();
+            else if(type==='playerchange'&&s.phase==='throw'&&s.hasOmni){
+                // An early pull doesn't skip a participant or discard their
+                // reading. The next player is still the one on screen.
+                clearVisit();s.message='Board cleared early. Continue with the player shown.';render();
+            }
+        }
         return 'cork-clear';
     }
     return null;

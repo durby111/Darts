@@ -4,7 +4,9 @@ BlakeOut is an offline-capable darts scoring PWA built with vanilla JavaScript,
 ES modules and static HTML/CSS. There is no application bundler or build step.
 GitHub Pages serves the repository's `main` branch.
 
-The hosted `/dev/` scorer is archived for access to games saved on that origin.
+The original V1 is retired to the `archive/v1-20261225` Git branch. The public homepage is a chooser for V2, V3 and V4. Browser saves remain version-specific; do not clear site data or silently overwrite another version’s match.
+
+The hosted `/dev/` scorer is separately archived for access to games saved on that origin.
 Use the private Revamp Dev site for active development and acceptance testing.
 Do not redirect the archived scorer or clear its device storage.
 
@@ -27,8 +29,8 @@ From the repository root, serve the whole tree over HTTP:
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open `http://127.0.0.1:8000/` for production source or
-`http://127.0.0.1:8000/dev/` for DEV. Do not open HTML with `file://`; modules and
+Open `http://127.0.0.1:8000/` for the active-version chooser or
+`http://127.0.0.1:8000/dev/` for the independent DEV archive. Do not open HTML with `file://`; modules and
 service workers require a suitable origin. Localhost supports service workers;
 installed offline use requires a successful initial asset load.
 
@@ -43,7 +45,10 @@ network sandbox. Do not change backend configuration to make a local test pass.
 
 | Route | Purpose | Persistence |
 | --- | --- | --- |
-| `/` | [Production scorer](https://blakeoutdarts.com/) | Production active-game save and presets; offline asset cache |
+| `/` | [Choose a scorer](https://blakeoutdarts.com/) | Retired V1 saves are not erased or auto-migrated |
+| `/v2/dev/` | [V2 Classic](https://blakeoutdarts.com/v2/dev/) | Version-specific active match; offline cache |
+| `/v3/` | [V3 Astra](https://blakeoutdarts.com/v3/) | Version-specific local matches and records |
+| `/v4/` | [V4 Next](https://blakeoutdarts.com/v4/) | Version-specific active match; offline cache |
 | `/dev/` | [DEV scorer](https://blakeoutdarts.com/dev/) | Separate DEV active-game save/cache |
 | `/accounts/`, `/brackets/` | Production Coming Soon pages | Real feature gates remain closed |
 | `/dev/accounts/`, `/dev/brackets/` | Redirect to labeled sample previews | Sample edits are in memory; reset on reload |
@@ -60,7 +65,9 @@ current two-team setup does not offer placement continuation. See
 
 ## Repository map
 
-- Root `index.html`, `js/`, `css/`, `sw.js`: production application.
+- Root `index.html`: version chooser; root `sw.js`: retired worker handoff. Shared root client configuration/assets remain in place for active versions.
+- `scripts/version-registry.json`, `scripts/release_versions.py`: active/retired versions, generated build IDs, pickers and update registry. See [release procedure](docs/DEPLOYMENT.md#active-version-registry-and-repeatable-retirement-december-25).
+- `v2/dev/`, `v3/`, `v4/`: active production applications.
 - `dev/`: DEV application, sample previews, local tournaments, feature notes and tests.
 - `dev/tests/`: source/DOM suites and rendered browser regressions.
 - `scripts/headless_test.py`: older production smoke harness; see testing guidance.

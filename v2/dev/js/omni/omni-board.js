@@ -633,7 +633,7 @@ export function handleMessage(event) {
     let result;
     const corkResult = handleCorkMessage(data, paused);
     if (corkResult !== null) {
-        if (corkResult === 'cork-recorded') send('AllThrown');
+        if (corkResult === 'cork-visit-complete') send('AllThrown');
         log('event', { ...safe, blakeout: corkResult });
         render();
         return corkResult;
@@ -878,6 +878,7 @@ document.addEventListener('blakeoutTurnEntered', visits.onTurnCommitted);
 document.addEventListener('scorerRestored', visits.onRestored);
 document.addEventListener('blakeoutGameStarted', freshBoard);
 document.addEventListener('chicagoLegReady', freshBoard);
+document.addEventListener('blakeoutCorkVisitComplete', () => { if (corkActive() && detecting && !paused) send('AllThrown'); });
 document.addEventListener('blakeoutCorkState', () => { freshBoard(); syncDetection(); render(); });
 setInterval(() => { syncDetection(); renderChoices(); placeSettings(); }, 500);
 window.addEventListener('pagehide', disconnect);
