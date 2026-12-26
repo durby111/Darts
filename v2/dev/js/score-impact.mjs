@@ -159,6 +159,8 @@ export function celebrate(e,pref={}){
   veil.setAttribute('aria-hidden','true')
   veil.style.cssText='position:fixed;inset:0;display:grid;place-items:center;z-index:1100;pointer-events:none;user-select:none;opacity:0'
   veil.style.background=`radial-gradient(ellipse at center,${look.glow}a0 18%,#10101865 100%)`
+  // Lets the result card step aside until the artwork has finished.
+  if(e.rank===5)veil.dataset.result=''
   if(e.rank===1){
    veil.style.background='none'
    veil.style.placeItems='start end'
@@ -188,16 +190,22 @@ export function celebrate(e,pref={}){
      const tall=canvas.dataset.portrait==='true'
      const w=tall?900:1120,h=tall?856:360
      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-     paint(artCtx,e,still?rest:ms,look)
+     const at=still?rest:ms
+     paint(artCtx,e,at,look,!tall)
      const alpha=art.style.opacity
      canvas.style.opacity='1';veil.style.opacity=alpha
      if(tall){
       ctx.fillStyle=look.base;ctx.fillRect(0,0,w,h)
       ctx.drawImage(art,0,0,640,360,0,0,w,506)
-      ctx.drawImage(art,655,0,465,360,110,450,680,406)
       const fade=ctx.createLinearGradient(0,430,0,510)
       fade.addColorStop(0,look.base+'00');fade.addColorStop(1,look.base)
       ctx.fillStyle=fade;ctx.fillRect(0,430,w,80)
+      // Letter directly onto the stacked frame, last: a pasted crop brought stray
+      // artwork with it and the blend above used to cover the top of the title.
+      stackWords(ctx)
+      motif(ctx,look,at,e.rank)
+      words(ctx,e,at,look)
+      ctx.setTransform(1,0,0,1,0,0)
      }else ctx.drawImage(art,0,0)
     }catch{return stop()}
     last=t
@@ -288,14 +296,11 @@ function motif(ctx,look,t,rank){
  }
  ctx.restore()
 }
-export function paint(ctx,e,ms,look=themeLook()){
- const u=clamp(ms/(e.art==='three'?715:340)),triple=e.label==='TRIPLE',group=e.art==='three',fly=e.art==='fly'
- const events=e.art==='three'?[117,309,508]:e.cue==='triple'?[71]:[124]
- const age=ms-(events.filter(t=>t<=ms).at(-1)??-999)
- const kick=Math.exp(-age/52)*Math.sin(age*.078)
- const accent=look.tone
+export function paint(ctx,e,ms,look=themeLook(),lettered=true){
+ const u=clamp(ms/(e.art==='three'?715:340)),group=e.art==='three',fly=e.art==='fly'
+ const events=strikes(e),kick=recoil(events,ms)
  const el=ctx.canvas
- el.style.opacity=clamp(Math.min(ms/32,(e.duration-ms)/(triple?55:121)))
+ el.style.opacity=clamp(Math.min(ms/32,(e.duration-ms)/(e.label==='TRIPLE'?55:121)))
  ctx.setTransform(el.width/1120,0,0,el.height/360,0,0)
  ctx.fillStyle=look.base;ctx.fillRect(0,0,1120,360)
  const glow=ctx.createRadialGradient(564,135,8,564,135,448)
@@ -331,8 +336,22 @@ export function paint(ctx,e,ms,look=themeLook()){
  fade.addColorStop(.68,look.panel);fade.addColorStop(1,look.base)
  ctx.fillStyle=fade;ctx.fillRect(0,0,1120,360)
  motif(ctx,look,ms,e.rank)
+ if(lettered)words(ctx,e,ms,look)
+}
+const strikes=e=>e.art==='three'?[117,309,508]:e.cue==='triple'?[71]:[124]
+function recoil(events,ms){
+ const age=ms-(events.filter(t=>t<=ms).at(-1)??-999)
+ return Math.exp(-age/52)*Math.sin(age*.078)
+}
+// Maps the lettering area of the wide frame onto the lower part of the portrait one.
+function stackWords(ctx){
+ const x=680/465,y=406/360
+ ctx.setTransform(x,0,0,y,110-655*x,450)
+}
+function words(ctx,e,ms,look){
+ const accent=look.tone,kick=recoil(strikes(e),ms)
  ctx.save()
- ctx.translate(900+95*(1-ease(ms/95)),185)
+ ctx.translate(900+32*(1-ease(ms/95)),185)
  ctx.transform(1,0,-.078,1,0,0)
  const pop=1+.04*kick
  ctx.scale(pop,pop)
@@ -340,7 +359,7 @@ export function paint(ctx,e,ms,look=themeLook()){
  ink.addColorStop(0,look.text);ink.addColorStop(.82,look.text);ink.addColorStop(1,look.tone)
  const named=e.label==='MATCH WINNER'||e.label==='LEG WON'
  const compact=named||e.value.length>5
- letters(ctx,e.label,0,-96,triple?83:62,325,accent,false,look)
+ letters(ctx,e.label,0,-96,e.label==='TRIPLE'?83:62,325,accent,false,look)
  letters(ctx,e.value,0,compact?52:99,compact?(e.value.length>16?58:e.value.length>9?86:126):248,337,ink,true,look)
  ctx.fillStyle=accent;ctx.fillRect(-142,131,284*ease(ms/146),6)
  ctx.restore()

@@ -52,7 +52,13 @@ function openLibrary() {
     sheetOpener = document.activeElement;
     el('gamePickerSection').classList.add('open');
     el('setupScreen').classList.add('sheet-open');
-    el('gameTypeGrid').querySelector('.game-card.active')?.scrollIntoView?.({ block: 'center' });
+    const grid = el('gameTypeGrid');
+    const defaultList = el('gameCategoryChips').querySelector('[data-category="all"][aria-pressed="true"]')
+        && !el('gameSearchInput').value.trim();
+    // The unfiltered picker always opens at the six quick picks, even when a
+    // less common game remains selected. Keep search/filter choices intact.
+    if (defaultList) grid.scrollTop = 0;
+    else grid.querySelector('.game-card.active')?.scrollIntoView?.({ block: 'center' });
     el('libraryCloseBtn').focus({ preventScroll: true });
 }
 function closeLibrary() {

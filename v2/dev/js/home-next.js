@@ -2063,7 +2063,7 @@ function mountQuickStartFirst() {
 // itself, and one button opens the rest. A search or a game type shows
 // every match.
 
-const FEW_GAMES = 5;
+const FEW_GAMES = 6;
 function mountGameExpander() {
     const section = byId('gamePickerSection');
     const grid = byId('gameTypeGrid');
@@ -2121,7 +2121,7 @@ function mountGameExpander() {
     document.addEventListener('homelayoutchange', sync);
     // Shorter laptops keep the library in view, so its short list has to fit
     // the window: games come off the end (a row at a time) until the list and
-    // "Show all games" fit whole. If even three won't fit, the library joins
+    // "Show all games" fit whole. If the six quick picks won't fit, the library joins
     // the page instead of scrolling inside itself.
     const SHORT_WIDE = matchMedia('(min-width: 721px) and (min-height: 561px) and (max-height: 819px)');
     let fitting = false;
@@ -2135,8 +2135,8 @@ function mountGameExpander() {
             const spare = () => [...grid.children].filter(wrap => wrap.classList.contains('game-card-wrap') && wrap.offsetParent !== null && !wrap.querySelector('.game-card.active'));
             const over = () => section.scrollHeight > section.clientHeight + 1;
             let list = spare();
-            while (over() && list.length > 3) {
-                list.splice(-Math.min(cols, list.length - 3)).forEach(wrap => wrap.setAttribute('data-hn-over', ''));
+            while (over() && list.length > FEW_GAMES) {
+                list.splice(-Math.min(cols, list.length - FEW_GAMES)).forEach(wrap => wrap.setAttribute('data-hn-over', ''));
             }
             if (over()) {
                 grid.querySelectorAll(':scope > [data-hn-over]').forEach(wrap => wrap.removeAttribute('data-hn-over'));

@@ -13,6 +13,16 @@
     animation: win-card-arrive .58s cubic-bezier(.16, 1, .3, 1) both;
 }
 
+/* The full-screen artwork plays first and names the winner itself. Keep the card
+   from showing in slices around it; keep its hidden buttons inert, and it appears as soon
+   as the artwork is gone (or at once when no artwork is playing). */
+body:has(> .blake-impact-stage[data-result])
+    :is(#winnerModal, #chicagoLegModal, #game121SummaryModal) .modal-content {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
 /* These card layers live behind the content in winner.css's isolated stacking
    context. The larger match-only arena below also stays behind the card. */
 :is(#winnerModal, #chicagoLegModal) .winner-modal-content::before,

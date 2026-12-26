@@ -1,4 +1,5 @@
-import { openCork } from './omni/omni-cork.js';
+import { openCork, corkActive } from './omni/omni-cork.js';
+import { showSetup } from './setup.js';
 /* ============================================
    Chicago Mode
    Best of 3 legs, alternating game picker
@@ -20,6 +21,38 @@ function canEditSides() {
         !game.chicago.gamesPlayed.length && !recordingSession() && !game.teamMode &&
         game.players.length === 2 && game.players.every(p=>!p.id&&!p.playerId&&!p.rosterEmail&&!p.bot);
 }
+function syncSideAction() {
+    const apply=document.getElementById('chicagoSaveSides');
+    const dirty=canEditSides()&&['chicagoHome','chicagoAway'].some((id,i)=>document.getElementById(id).value.trim()!==game.players[i].name);
+    apply.disabled=!dirty;
+    apply.classList.toggle('chicago-dirty',!!dirty);
+}
+function pendingStarter() {
+    const pick=game.chicago?.pendingStarter;
+    return pick?.leg===game.chicago.currentLeg&&Number.isInteger(pick.index)&&pick.index>=0&&pick.index<game.players.length?pick.index:null;
+}
+function setPickerPending(on) {
+    const screen=document.getElementById('gameScreen');
+    if(on)screen.dataset.chicagoPending='true';else delete screen.dataset.chicagoPending;
+    screen.inert=on;
+}
+function pausePicker() {
+    if(!game.chicago||game.chicago.currentGameType||corkActive())return;
+    saveActiveGame();
+    hideModal('chicagoGameModal');
+    setPickerPending(false);
+    showSetup();
+    document.getElementById('resumeGameBtn')?.focus({preventScroll:true});
+}
+function syncPickerActions() {
+    const cork=game.chicago.cork?.leg===game.chicago.currentLeg;
+    const modal=document.getElementById('chicagoGameModal');
+    modal.dataset.corkComplete=String(cork);
+    document.getElementById('chicagoNextPrompt').textContent=cork
+        ? 'Next: choose a game to begin.'
+        : 'Cork is optional. Throw for the starter, or skip cork and choose a game to begin.';
+    document.getElementById('chicagoCorkBtn').textContent=cork?'🎯 Cork for starter again':'🎯 Cork for starter (optional)';
+}
 function syncSides() {
     const sides=document.getElementById('chicagoSides');
     sides.hidden=!canEditSides();
@@ -30,6 +63,7 @@ function syncSides() {
         document.getElementById('awayName').textContent=game.players[1].name;
         document.getElementById('chicagoSideStatus').textContent='';
     }
+    syncSideAction();
 }
 function applySideNames() {
     if(!canEditSides())return true;
@@ -42,6 +76,7 @@ function applySideNames() {
     const hadCork=game.chicago.cork?.leg===1;
     game.players.forEach((p,i)=>p.name=names[i]);
     delete game.chicago.cork;
+    delete game.chicago.pendingStarter;
     saveActiveGame();showChicagoGameSelection();
     status.textContent=hadCork?'Names changed. Cork cleared; throw again to decide the starter.':'Player names updated.';
     return true;
@@ -51,10 +86,24 @@ function swapSides() {
     game.players.reverse();
     game.chicago.legWins.reverse();
     if(game.chicago.cork?.leg===1)game.chicago.cork.winner=1-game.chicago.cork.winner;
+    if(pendingStarter()!=null)game.chicago.pendingStarter.index=1-game.chicago.pendingStarter.index;
     saveActiveGame();showChicagoGameSelection();
     document.getElementById('chicagoSideStatus').textContent='Home and Away swapped.';
 }
 export function initChicagoControls() {
+    document.getElementById('chicagoBackBtn').addEventListener('click',pausePicker);
+    document.addEventListener('keydown',event=>{
+        if(event.key!=='Escape'||document.querySelector('dialog[open]')||document.getElementById('chicagoGameModal').style.display==='none')return;
+        event.preventDefault();pausePicker();
+    });
+    for(const id of ['chicagoHome','chicagoAway'])document.getElementById(id).addEventListener('input',syncSideAction);
+    document.getElementById('chicagoStarter').addEventListener('change',event=>{
+        if(!game.chicago||game.chicago.currentGameType)return;
+        const index=Number(event.target.value);
+        if(Number.isInteger(index)&&index>=0&&index<game.players.length){
+            game.chicago.pendingStarter={leg:game.chicago.currentLeg,index};saveActiveGame();
+        }
+    });
     document.getElementById('chicagoSaveSides').addEventListener('click',applySideNames);
     document.getElementById('chicagoSwapSides').addEventListener('click',swapSides);
     for (const mode of ['301', '501']) {
@@ -78,11 +127,12 @@ export function initChicagoControls() {
         openCork(game.players, winner => {
             if (!game.chicago || game.chicago.currentGameType || game.chicago.currentLeg !== leg) return;
             game.chicago.cork = { leg, winner };
+            game.chicago.pendingStarter = { leg, index:winner };
             const field = document.getElementById('chicagoStarterField');
             field.hidden = false;
             document.getElementById('chicagoStarter').value = String(winner);
             document.getElementById('chicagoCorkResult').textContent = game.players[winner].name + ' won the cork.';
-            saveActiveGame();
+            syncPickerActions();saveActiveGame();
         });
     });
 
@@ -96,19 +146,22 @@ export function initChicagoControls() {
 }
 
 export function showChicagoGameSelection() {
+    setPickerPending(true);
     syncSides();
+    syncPickerActions();
     const picker = game.chicago.whoPicksNext;
     const playerName = game.players[picker].name;
     const remaining = game.chicago.gamesRemaining;
 
     document.getElementById('chicagoGameTitle').textContent = `Leg ${game.chicago.currentLeg}: pick the game`;
+    document.getElementById('chicagoMatchRecord').textContent=game.players.map((player,index)=>player.name+' '+game.chicago.legWins[index]).join(' · ');
     document.getElementById('chicagoPlayerPicking').textContent = `${playerName} chooses.`;
     const starter = document.getElementById('chicagoStarter');
     if (starter) {
         const cork = game.chicago.cork?.leg === game.chicago.currentLeg ? game.chicago.cork.winner : null;
         document.getElementById('chicagoStarterField').hidden = game.chicago.currentLeg === 1 && cork == null;
         starter.replaceChildren(...game.players.map((player, index) => new Option(player.name, index)));
-        if (cork != null) starter.value = String(cork);
+        starter.value = String(pendingStarter() ?? cork ?? 0);
         document.getElementById('chicagoCorkResult').textContent = cork != null ? game.players[cork].name + ' won the cork.' : '';
     }
 
@@ -137,6 +190,7 @@ export function resumeChicago() {
 function selectChicagoGame(selectedGame) {
     if (game.chicago.currentGameType || !game.chicago.gamesRemaining.includes(selectedGame) || !applySideNames()) return;
     hideModal('chicagoGameModal');
+    setPickerPending(false);
 
     game.chicago.gamesRemaining = game.chicago.gamesRemaining.filter(g => g !== selectedGame);
     game.chicago.gamesPlayed.push(selectedGame);

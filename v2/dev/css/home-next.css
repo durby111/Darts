@@ -1645,7 +1645,7 @@ html:not([data-home="next"]) .hn-zone-put, html:not([data-home="next"]) .hn-all-
 .hn-all-games { display: none; }
 @media (max-width: 720px), (max-width: 1000px) and (max-height: 560px), (max-height: 819px) {
     html[data-home="next"] #setupScreen #gamePickerSection .game-grid { max-height: none; overflow: visible; -webkit-mask-image: none; mask-image: none; animation: none; }
-    html[data-home="next"] #setupScreen #gamePickerSection[data-hn-games="few"] .game-grid > .game-card-wrap:nth-child(n+6):not(:has(.game-card.active)) { display: none; }
+    html[data-home="next"] #setupScreen #gamePickerSection[data-hn-games="few"] .game-grid > .game-card-wrap:nth-child(n+7):not(:has(.game-card.active)) { display: none; }
     html[data-home="next"] #setupScreen .hn-all-games {
         display: flex;
         align-items: center;

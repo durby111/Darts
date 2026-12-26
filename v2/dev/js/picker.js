@@ -18,6 +18,7 @@ import { listGames, searchGames, getGame, CATEGORIES, syncSelectWithRegistry } f
 const FAVS_KEY = 'blake_public_v2_game_favs';
 const RECENTS_KEY = 'blake_public_v2_recent_games';
 const RECENTS_MAX = 4;
+const QUICK_PICKS = ['chicago', 'minnesota', 'cricket', '501', '301', 'spanish'];
 
 let currentCategory = 'all';
 let currentQuery = '';
@@ -112,7 +113,13 @@ function renderGrid() {
     if (!grid) return;
     const favs = getFavorites();
     const current = selectedGameId();
-    const games = searchGames(currentQuery, currentCategory, favs);
+    const matches = searchGames(currentQuery, currentCategory, favs);
+    // Prioritize the six requested defaults only in the unfiltered library.
+    // The registry, saved settings and filtered results stay unchanged.
+    const games = currentCategory === 'all' && !currentQuery.trim()
+        ? [...QUICK_PICKS.map(id => matches.find(g => g.id === id)).filter(Boolean),
+            ...matches.filter(g => !QUICK_PICKS.includes(g.id))]
+        : matches;
     const selectedTitle = el('selectedGameTitle');
     const selectedLabel = getGame(current)?.label || current;
     // Only touch the title when it changes, so screen readers don't hear it

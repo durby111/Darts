@@ -202,7 +202,8 @@ const MODAL_DISMISS_IDS = {
     settingsModal: 'settingsCloseBtn',
     gameMenuModal: 'gameMenuResumeBtn',
     bermudaFacePickerModal: 'bermudaFacePickerCancelBtn',
-    scoreKeypadModal: 'keypadCancelBtn'
+    scoreKeypadModal: 'keypadCancelBtn',
+    chicagoGameModal: 'chicagoBackBtn'
 };
 let modalKeyBound = false;
 

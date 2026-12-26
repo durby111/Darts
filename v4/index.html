@@ -53,8 +53,8 @@
     <link rel="stylesheet" href="css/game.css">
     <link rel="stylesheet" href="css/omni.css">
 <meta name="blakeout-version" content="V4">
-<meta name="blakeout-build" content="80462e9f23c01831">
-<script defer src="release-check.js?v=80462e9f23c01831"></script>
+<meta name="blakeout-build" content="db96fdcfae4cf33b">
+<script defer src="release-check.js?v=db96fdcfae4cf33b"></script>
 </head>
 <body>
     <!-- This startup guard is intentionally inline and ES5. It also works when modules fail. -->
@@ -596,20 +596,25 @@
     </div>
 
     <div class="modal" id="chicagoGameModal" role="dialog" aria-modal="true" aria-labelledby="chicagoGameTitle" style="display:none;">
-        <div class="modal-content stack">
-            <h2 id="chicagoGameTitle">Pick the game</h2>
-            <p id="chicagoPlayerPicking"></p>
+        <div class="modal-content chicago-picker">
+            <div class="chicago-picker-head"><div><small>CHICAGO · PICK A LEG</small><h2 id="chicagoGameTitle">Choose game</h2></div><button type="button" class="btn chicago-back" id="chicagoBackBtn" aria-label="Cancel game selection and return to setup">✕ Cancel</button></div>
+            <p id="chicagoPlayerPicking" class="chicago-picker-owner"></p>
+            <p id="chicagoMatchRecord" class="chicago-match-record" aria-label="Leg wins"></p>
+            <p id="chicagoNextPrompt" class="chicago-next-prompt" role="status"></p>
+            <p id="chicagoCorkResult" class="chicago-cork-result" role="status"></p>
+            <button type="button" id="chicagoCorkBtn" class="btn blake-cork-button chicago-cork-action">🎯 Cork for starter</button>
+            <div id="chicagoStarterField" hidden><label for="chicagoStarter">Who throws first?</label><select id="chicagoStarter"></select></div>
+            <section class="chicago-game-choices" aria-label="Choose a game to begin">
+                <button type="button" class="btn chicago-game-choice" id="chicagoCricketBtn" data-chicago="cricket">Cricket</button>
+                <div class="chicago-game-option" id="chicagoGame301"><button type="button" class="btn chicago-game-choice" id="chicago301Btn" data-chicago="301">301</button><label for="chicagoFinish301">301 rules<select id="chicagoFinish301"><option value="double-in-out">Double in / out</option><option value="double-out">Double out</option><option value="open">Open out</option></select></label></div>
+                <div class="chicago-game-option" id="chicagoGame501"><button type="button" class="btn chicago-game-choice" id="chicago501Btn" data-chicago="501">501</button><label for="chicagoFinish501">501 rules<select id="chicagoFinish501"><option value="double-in-out">Double in / out</option><option value="double-out">Double out</option><option value="open">Open out</option></select></label></div>
+            </section>
             <div id="chicagoSides" class="chicago-sides" hidden>
                 <div class="chicago-side-fields"><label for="chicagoHome">Home<input id="chicagoHome" maxlength="32" autocomplete="off"></label><label for="chicagoAway">Away<input id="chicagoAway" maxlength="32" autocomplete="off"></label></div>
                 <div class="chicago-side-actions"><button type="button" id="chicagoSaveSides" class="btn">Apply names</button><button type="button" id="chicagoSwapSides" class="btn">⇄ Swap Home/Away</button></div>
                 <p id="chicagoSideStatus" role="status"></p>
             </div>
-            <button type="button" id="chicagoCorkBtn" class="btn btn--lg btn--block blake-cork-button">🎯 Cork for starter</button>
-            <p id="chicagoCorkResult" role="status"></p>
-            <div id="chicagoStarterField" hidden><label for="chicagoStarter">Who throws first?</label><select id="chicagoStarter"></select></div>
-            <button type="button" class="btn btn--lg" id="chicagoCricketBtn" data-chicago="cricket">Cricket</button>
-            <div class="chicago-game-option" id="chicagoGame301"><button type="button" class="btn btn--lg" id="chicago301Btn" data-chicago="301">301</button><label for="chicagoFinish301">301 rules<select id="chicagoFinish301"><option value="double-in-out">Double in / out</option><option value="double-out">Double out</option><option value="open">Open out</option></select></label></div>
-            <div class="chicago-game-option" id="chicagoGame501"><button type="button" class="btn btn--lg" id="chicago501Btn" data-chicago="501">501</button><label for="chicagoFinish501">501 rules<select id="chicagoFinish501"><option value="double-in-out">Double in / out</option><option value="double-out">Double out</option><option value="open">Open out</option></select></label></div>
+            <p class="chicago-kept-note">Cancel keeps the match for Resume. Unapplied name edits are not kept on cancel.</p>
         </div>
     </div>
 
@@ -653,7 +658,7 @@
         </div>
     </div>
 
-    <script type="module" src="js/app.js?v=80462e9f23c01831"></script>
+    <script type="module" src="js/app.js?v=db96fdcfae4cf33b"></script>
     <script type="module" src="js/omni/omni-board.js"></script>
 </body>
 </html>

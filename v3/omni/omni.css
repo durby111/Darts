@@ -243,3 +243,51 @@ header .blake-account-chip { max-width:130px; }
 .chicago-side-actions button { min-width:0;min-height:44px;padding:6px!important;font-size:.86rem!important; }
 #chicagoSideStatus { font-size:.8rem;margin:4px 0; }
 #chicagoSideStatus:empty { display:none; }
+
+/* Chicago game picker: explicit next actions, quieter optional controls,
+   and a safe saved-match exit. Keep theme-dependent score screens separate. */
+#gameScreen[data-chicago-pending="true"] { visibility:hidden!important;pointer-events:none!important; }
+#chicagoGameModal { padding:clamp(8px,2vw,20px);background:rgb(5 10 10 / .92); }
+#chicagoGameModal .chicago-picker,.chicago-picker {
+    box-sizing:border-box;width:min(100%,560px);max-width:560px;margin:auto;
+    padding:clamp(12px,2.5vw,24px);display:grid;gap:8px;text-align:left;
+    color:#f7faf8;background:#17211f;border:1px solid #6a8175;border-radius:14px;line-height:1.3;
+}
+#chicagoGameModal .chicago-picker { max-height:94dvh;overflow:auto; }
+.chicago-picker .chicago-picker-head { display:flex;justify-content:space-between;align-items:center;gap:8px; }
+.chicago-picker .chicago-picker-head small { color:#cedbce;font-weight:800;font-size:.75rem;letter-spacing:.07em; }
+.chicago-picker .chicago-picker-head :is(h1,h2) { color:#f7faf8;font-size:clamp(1.45rem,4vw,2.1rem);line-height:1.1;margin:3px 0 0; }
+.chicago-picker .chicago-picker-owner,.chicago-picker .chicago-match-record,.chicago-picker .chicago-next-prompt,.chicago-picker .chicago-cork-result,.chicago-picker .chicago-kept-note { margin:0!important; }
+.chicago-picker .chicago-picker-owner { font-size:1.06rem;font-weight:800;color:#f7faf8; }
+.chicago-picker .chicago-match-record { color:#bdcec4;font-size:.86rem;font-weight:750;overflow-wrap:anywhere; }
+.chicago-picker .chicago-next-prompt { color:#f5ffdb;background:#304237;border-left:4px solid #cde76d;border-radius:5px;padding:8px 10px;font-weight:750;font-size:clamp(.88rem,2.5vw,1rem); }
+.chicago-picker .chicago-cork-result { color:#e8f89e;font-size:1.03rem;font-weight:850; }
+.chicago-picker .chicago-cork-result:empty { display:none; }
+.chicago-picker .chicago-game-choices { display:grid;gap:7px; }
+.chicago-picker .chicago-game-option { grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:8px;align-items:center; }
+.chicago-picker .chicago-game-option[hidden],.chicago-picker [hidden] { display:none!important; }
+.chicago-picker :is(button,select,input) { box-sizing:border-box;min-height:44px; }
+.chicago-picker .chicago-game-choice,.chicago-picker .chicago-cork-action,.chicago-picker .chicago-back {
+    color:#f7faf8!important;background:#2c3935!important;border:1px solid #81978a!important;border-radius:8px;font-weight:850;
+    font-size:clamp(.94rem,2.75vw,1.12rem);padding:7px 10px;min-height:46px;white-space:normal;
+}
+.chicago-picker .chicago-game-choice { width:100%;color:#f0fff4!important;background:#29483b!important;border:2px solid #a2c7a4!important;font-size:clamp(1.04rem,3.2vw,1.3rem);min-height:51px; }
+#chicagoGameModal[data-cork-complete="true"] .chicago-game-choice,.chicago-picker[data-cork-complete="true"] .chicago-game-choice,
+#chicagoGameModal:not([data-cork-complete="true"]) .chicago-cork-action,.chicago-picker[data-cork-complete="false"] .chicago-cork-action,
+.chicago-picker button.chicago-dirty:not(:disabled) { color:#17210b!important;background:#d5f47b!important;border-color:#d5f47b!important; }
+.chicago-picker .chicago-back { flex:none;font-size:.9rem;padding:5px 8px;min-width:78px; }
+.chicago-picker :is(input,select) { color:#edf5ef!important;background:#273630!important;border:1px solid #879d90!important;border-radius:6px;font-size:.94rem;max-width:100%;width:100%; }
+.chicago-picker label { display:grid;gap:3px;min-width:0;color:#bed0c4;font-size:.79rem;font-weight:650;text-align:left;margin:0; }
+.chicago-picker .chicago-side-fields input { min-height:44px; }
+.chicago-picker .chicago-sides { padding:7px;margin:0;border-color:#687e72; }
+.chicago-picker .chicago-side-actions { margin-top:5px; }
+.chicago-picker .chicago-side-actions button { color:#e1ece3;background:#273630;border:1px solid #879d90; }
+.chicago-picker .chicago-side-actions button:disabled { opacity:.5; }
+.chicago-picker .chicago-kept-note { font-size:.77rem;color:#bacbc0; }
+.chicago-picker button:focus-visible,.chicago-picker :is(input,select):focus-visible { outline:3px solid #f7faf8!important;outline-offset:2px; }
+@media(max-width:430px) {
+    #chicagoGameModal .chicago-picker,.chicago-picker { padding:10px;gap:6px; }
+    .chicago-picker .chicago-next-prompt { padding:6px 8px; }
+    .chicago-picker .chicago-game-choice { min-height:46px; }
+    .chicago-picker .chicago-game-option { gap:6px; }
+}
