@@ -1,5 +1,5 @@
-import { render121Heatmaps } from './game121-heatmap.mjs?v=20261226-121-tic-polish';
-import { MODES121, mode121, label121, WIN121_INCREMENTS, default121WinIncrement, win121ConfigValue, win121Increment, reached121StartFor, display121LegsLeft, cooperative121Members, display121ActiveSide, render121SideTargets, render121Readout, render121LegResults, challenge121Title } from './game121-modes.mjs?v=20261226-121-tic-polish';
+import { render121Heatmaps } from './game121-heatmap.mjs?v=20261226-121-coop-stats';
+import { MODES121, mode121, label121, WIN121_INCREMENTS, default121WinIncrement, win121ConfigValue, win121Increment, reached121StartFor, display121LegsLeft, cooperative121Members, display121ActiveSide, render121SideTargets, render121Readout, render121LegResults, challenge121Title } from './game121-modes.mjs?v=20261226-121-coop-stats';
 import { playX01Darts } from './omni/omni-x01.js';
 import * as Impact from './impact.mjs?v=20261226-readable'
 import * as Audio from './arcade.mjs?v=20261225-cheer'
@@ -8,10 +8,10 @@ import * as E from './entry.mjs'
 import {mountMap} from './map.mjs?v=5'
 import {layout} from './diagram.mjs?v=5'
 import {tagFlags} from './tags.mjs'
-import * as R from './rules.mjs?v=20261226-121-tic-polish'
+import * as R from './rules.mjs?v=20261226-121-coop-stats'
 import * as B from './bracket.mjs?v=5'
 import * as Bot from './bot.mjs'
-import {games} from './games.mjs?v=20261226-121-tic-polish'
+import {games} from './games.mjs?v=20261226-121-coop-stats'
 import {scorer} from './omni/omni-bridge.js'
 import {openCork} from './omni/omni-cork.js'
 
@@ -206,7 +206,7 @@ const evalInput=()=>g.input.replace(/[+*]+$/,'').split('+').reduce((n,t)=>n+t.sp
 const numMode=()=>['x01','score'].includes(R.engine())||!!g.game121
 const player=()=>g.players[g.currentPlayer]
 const darts=()=>g.pendingDarts.reduce((a,x)=>a+(x.target==='Bed'?3:1),0)
-const historyLines=(log,n=log.length)=>log.slice(-n).reverse().map(x=>`<div class="line"><div><b>${esc(x.name)}</b><div class="muted">${def(x.mode).label} · Leg ${x.leg}</div></div><span>${esc(x.text)} ${esc(x.note)}</span><b>${x.score}</b></div>`).join('')||'<p>Throws will appear here.</p>'
+const historyLines=(log,n=log.length,coop=false)=>log.slice(-n).reverse().map(x=>`<div class="line"><div><b>${esc(x.name)}</b><div class="muted">${def(x.mode).label} · Leg ${x.leg}</div></div><span>${esc(x.text)} ${esc(x.note)}</span>${coop?'':`<b>${x.score}</b>`}</div>`).join('')||'<p>Throws will appear here.</p>'
 const round=()=>R.target()?(g.golf?'Hole '+g.golf.currentHole:g.bermuda?'Stage '+(g.players[0].history.length+(g.currentPlayer?0:1)):R.target().currentTarget()?.label):'Round '+(g.completedRounds+1)
 function scoreBoard(middle='',cricketLayout=false){
  let hasLegs=g.chicago||g.event&&g.cfg.best>1||g.cfg.best>1||g.cfg.sets>1
@@ -415,11 +415,11 @@ function match(){
  const top=`<div class="split matchtop"><h2>${g.chicago?'Chicago / ':''}${esc(g.game121?label121(g.game121):def(g.type).label)}</h2><div class="row">${btn('rules','Rules','mini')}${btn('log','Turns','mini')}${menuButton()}</div></div>`
  if(g.teamCricket||R.engine()==='cricket'){
   const middle=`<div class="duelInfo"><b>${esc(round())}</b><span class="muted">${g.cfg.cut?'Cutthroat':g.cfg.best>1?'Best of '+g.cfg.best:'Cricket'}</span><div class="row">${btn('undo','Undo','mini',dis(!session.past.length))}${btn('redo','Redo','mini',dis(!session.future.length))}</div><span class="muted">${last?esc(last.text):'First turn'}</span></div>`
-  return `<div class="duel${g.players.length>2?' cricketMulti':''}" data-board-size="${cricketBoardSize()}" style="--right-count:${Math.max(1,g.players.length-1)}">${top}${scoreBoard(middle,true)}<div class="box controls">${inputArea()}</div><div class="desktoplog"><small>Recent turns</small>${historyLines(g.log,4)}</div></div>`
+  return `<div class="duel${g.players.length>2?' cricketMulti':''}" data-board-size="${cricketBoardSize()}" style="--right-count:${Math.max(1,g.players.length-1)}">${top}${scoreBoard(middle,true)}<div class="box controls">${inputArea()}</div><div class="desktoplog"><small>Recent turns</small>${historyLines(g.log,4,!!g.game121?.cooperativeTeam)}</div></div>`
  }
  return `${top}<div class="playgrid"><div class="stack side">${scoreBoard()}${g.game121?`<div id="game121Readout" class="g121-readout" aria-live="polite">${render121Readout(g,detected)}</div>`:''}${g.game121||g.hammer?'':`<div class="split"><b>${esc(round())}</b><span class="muted">${g.cfg.cut?'Cutthroat':g.event||g.cfg.best>1?'Best of '+g.cfg.best:esc(R.currentThrower().name)}</span></div>`}
  <div class="split">${btn('undo',icon('undo')+'Undo','mini',dis(!session.past.length))}${btn('redo','Redo','mini',dis(!session.future.length))}${x01?'':`<span class="muted last">${last?`${esc(last.name)} · ${esc(last.text)} ${esc(last.note)}`:'First turn'}</span>`}</div>
- ${x01?recentX01():`<div class="desktoplog"><small>Recent turns</small>${historyLines(g.log,4)}</div>`}</div><div class="box controls">${inputArea()}</div></div>`
+ ${x01?recentX01():`<div class="desktoplog"><small>Recent turns</small>${historyLines(g.log,4,!!g.game121?.cooperativeTeam)}</div>`}</div><div class="box controls">${inputArea()}</div></div>`
 }
 
 const archive121High=r=>Math.max(...r.players.map((_,i)=>reached121StartFor(r.challenge,i)??0))
@@ -917,7 +917,7 @@ function play(a,k,j){
   return openCork(g.players,winner=>{if(g?.type==='chicago'&&g.leg===leg){action(()=>{g.chicago.cork={leg,winner};g.chicago.pendingStarter={leg,index:winner}});save();render()}})
  }
  else if(a==='choose'&&g.type==='chicago'){applyChicagoNames();action(()=>R.begin(k,g.leg>1||g.chicago.cork?.leg===g.leg?+val('chicagoStarter'):0,['301','501'].includes(k)?val('chicagoFinish.'+k):undefined))}
- else if(a==='log')return modal('Turn history',historyLines(g.log))
+ else if(a==='log')return modal('Turn history',historyLines(g.log,g.log.length,!!g.game121?.cooperativeTeam))
  else if(a==='pause')return matchMenu()
  else if(a==='rules')return modal(def(g.type).label,rulesText(def(g.type))+(g.teamMode?g.teams.map(t=>'<p>'+esc(t.name)+' · '+t.members.map(p=>esc(p.name)).join(', ')+'</p>').join(''):'')+(g.cfg.variant?`<b>Variant · ${esc(variants[g.type]?.find(v=>v[0]===g.cfg.variant)?.[1]||g.cfg.variant)}</b>`:'')+(numMode()&&R.engine()!=='score'?'<p>Confirm the opening and finish at the board. Use Bust if the last dart was invalid. Enter the actual number of darts for accurate averages.</p>':''))
  else if(a==='end121'){dlg.close();action(()=>g.result={name:Math.max(...g.game121.legsWon)>0?g.players.filter((p,i)=>g.game121.legsWon[i]===Math.max(...g.game121.legsWon)).map(p=>p.name).join(' & '):'No checkouts'})}
@@ -1011,7 +1011,7 @@ function dispatch(cmd){
  }
  if(a==='edit')return modal('Rename',input('roster',db.roster[k],'Player name')+btn('rename:'+k,'Save','primary'))
  if(a==='delete')db.roster.splice(k,1)
- if(a==='record'){let r=db.records[k];return modal(def(r.cfg.type).label+' · '+r.result.name,`<p>${scoreNames(r)}</p>${r.places?r.places.map((x,i)=>`${i+1}. ${esc(r.players[x].name)}`).join(' · '):''}${r.challenge?render121LegResults(r.challenge,r.players,r.teams?.[0]?.members)+(r.challenge.heatmap?render121Heatmaps({game121:r.challenge,players:r.players,teamMode:!!r.teams,teams:r.teams}):''):''}${!r.cfg.event?btn('replay:'+k,'Play again','primary'):''}${historyLines(r.log)}`)}
+ if(a==='record'){let r=db.records[k];return modal(def(r.cfg.type).label+' · '+r.result.name,`<p>${scoreNames(r)}</p>${r.places?r.places.map((x,i)=>`${i+1}. ${esc(r.players[x].name)}`).join(' · '):''}${r.challenge?render121LegResults(r.challenge,r.players,r.teams?.[0]?.members)+(r.challenge.heatmap?render121Heatmaps({game121:r.challenge,players:r.players,teamMode:!!r.teams,teams:r.teams}):''):''}${!r.cfg.event?btn('replay:'+k,'Play again','primary'):''}${historyLines(r.log,r.log.length,!!r.challenge?.cooperativeTeam)}`)}
  if(a==='replay')return launch(db.records[k].cfg)
  if(a==='theme'){db.pref.theme=k;delete db.pref.accent;delete db.pref.mark}
  if(a==='nophoto')delete db.pref.photo

@@ -35,8 +35,13 @@ async def run(b,base,path,count,width,coop=False,unlimited=False,final=False):
     await expect(read.locator('[data-121-legs-left]')).to_have_text('∞' if unlimited else '5')
     await expect(read.locator('[data-121-darts-left]')).to_have_text('12')
     for i,n in enumerate(names): await expect(cards.nth(i)).to_contain_text(n)
-    await expect(p.locator('[data-121-start]:visible')).to_have_text(['121']*count)
-    await expect(p.locator('[data-121-high]:visible')).to_have_text(['121']*count)
+    if coop:
+        await expect(p.locator('[data-121-average]:visible')).to_have_text(['—']*count)
+        await expect(p.locator('[data-121-high-out]:visible')).to_have_text(['—']*count)
+        await expect(p.locator('[data-121-team-high-out]')).to_have_text('—')
+    else:
+        await expect(p.locator('[data-121-start]:visible')).to_have_text(['121']*count)
+        await expect(p.locator('[data-121-high]:visible')).to_have_text(['121']*count)
     await expect(cards.nth(0).locator('.g121-turn-state')).to_contain_text('Throwing')
     if not v3:
         badge=p.locator('#roundBadge')

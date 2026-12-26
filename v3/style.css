@@ -421,3 +421,8 @@ body .g121-scoreboard.n3 .score[data-121-player]>strong,body .g121-scoreboard.n4
  body[data-121-layout] .playgrid .side{gap:3px;}
  body[data-121-layout] .pad .quickkeys>button{min-height:34px;}
 }
+
+/* Co-op counters: darts, legs, team highest checkout. */
+#game121Readout.g121-readout:has(.g121-team-out){grid-template-columns:repeat(3,minmax(0,1fr));}
+.g121-team-out{border-top:4px solid #e4af50;}
+@media(max-width:520px){#game121Readout:has(.g121-team-out) .g121-counter>span{font-size:clamp(.62rem,2.7vw,.8rem);letter-spacing:0;}}

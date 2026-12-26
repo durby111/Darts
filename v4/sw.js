@@ -1,8 +1,8 @@
 // Offline copy of this version only. It never touches V1, V2 or V3's caches.
-const CACHE = 'blakeout-next-release-08e24b33ef7e46d8';
+const CACHE = 'blakeout-next-release-a63d6b740c91d9d8';
 const ASSETS = [
-    './js/app.js?v=08e24b33ef7e46d8',
-    './release-check.js?v=08e24b33ef7e46d8',
+    './js/app.js?v=a63d6b740c91d9d8',
+    './release-check.js?v=a63d6b740c91d9d8',
     './js/omni/omni-access.js',
     './js/omni/omni-board.js',
     './js/omni/omni-boards.js',
