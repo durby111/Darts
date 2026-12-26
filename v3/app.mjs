@@ -301,8 +301,21 @@ function result(){
 function menuButton(){
  return btn('pause','<svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>Menu','mini','title="Pause and open match menu"')
 }
+// Browser chrome belongs to the browser. Only request fullscreen on a deliberate tap.
+const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)
+const fullLabel=()=>isFull()?'Exit full screen':'Full screen'
+const syncFull=()=>document.querySelectorAll('[data-do="toggleFull"]').forEach(b=>b.textContent=fullLabel())
+document.addEventListener('fullscreenchange',syncFull)
+document.addEventListener('webkitfullscreenchange',syncFull)
+async function toggleFull(){
+ const el=document.documentElement, active=isFull()
+ const fn=active?(document.exitFullscreen||document.webkitExitFullscreen):(el.requestFullscreen||el.webkitRequestFullscreen)
+ if(!fn)return toast('This browser controls its own title bar. Full screen is unavailable here.',5000)
+ try{await fn.call(active?document:el);syncFull()}catch{toast('This browser did not allow full screen. Your game is unchanged.',5000)}
+}
 function matchMenu(){
  return modal('Match paused',`${btn('close','Resume','primary')}
+ ${btn('toggleFull',fullLabel())}
  ${btn('nav:Play','Back to Home <span class="muted">Game kept</span>')}
  ${g.event?btn('event:'+g.event.id,'Tournament matches')+btn('showMap:'+g.event.id,'Bracket view'):''}
  <p>Resume from Home on this browser to continue at the same turn.</p>
@@ -364,7 +377,7 @@ function players(){
 }
 function settings(){
  let p=db.pref
- return heading('Settings','On this device')+`<div class="cols"><section class="box stack"><h2>Appearance</h2><div class="themes">${Object.entries(palette).map(([k,v])=>btn('theme:'+k,`<i style="background:${v[0]}"></i>${k}`,on(k===p.theme))).join('')}</div>
+ return heading('Settings','On this device')+`<div class="cols"><section class="box stack"><h2>Appearance</h2>${btn('toggleFull',fullLabel())}<div class="themes">${Object.entries(palette).map(([k,v])=>btn('theme:'+k,`<i style="background:${v[0]}"></i>${k}`,on(k===p.theme))).join('')}</div>
  <div class="row"><label>Custom accent<input type="color" data-field="accent" value="${p.accent||palette[p.theme][0]}"></label>${select('mark',p.mark||'',[['','Theme'],['#ff8872','Red'],['#6ecbff','Blue'],['#ffd658','Yellow'],['#73ef98','Green'],['#bf93ff','Purple'],['#ffffff','White']],'Cricket marks')}</div>
  <label class="depthOption"><span>Depth<span class="muted">Raised buttons and layered shadows</span></span><input type="checkbox" data-field="depth" aria-label="Depth" ${p.depth===true?'checked':''}></label>
  <label class="depthOption"><span>Scoring celebrations<span class="muted">Dart effects for triples, big scores and checkouts. Reduced motion keeps the image still.</span></span><input type="checkbox" data-field="celebrations" aria-label="Scoring celebrations" ${db.celebrations!==false?'checked':''}></label>
@@ -866,6 +879,7 @@ function play(a,k,j){
 }
 function dispatch(cmd){
  let [a,k,j]=cmd.split(':')
+ if(a==='toggleFull')return toggleFull()
  if(a==='previewCue'&&page==='Settings'&&db.sounds===true)return Audio.play(val('sample'))
  if(a==='nav')return nav(k)
  if(a==='close')return dlg.close()
