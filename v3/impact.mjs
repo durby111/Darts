@@ -1,4 +1,4 @@
-import * as Audio from './arcade.mjs'
+import * as Audio from './arcade.mjs?v=20261225-cheer'
 // Effects consume only the new throw or committed log row, never a score snapshot.
 const greenBeds=new Set([1,4,6,15,17,19,16,11,9,5])
 const clamp=x=>Math.max(0,Math.min(1,x))
@@ -113,7 +113,7 @@ export function celebrate(e,enabled,sound=false){
   }else if(e.rank===2){
    veil.style.background='radial-gradient(ellipse at center,#0311227d 16%,#01081216 100%)'
   }
-  canvas.style.cssText='pointer-events:none;border-radius:clamp(9px,2vw,24px);box-shadow:0 24px 90px #000b,0 0 0 1px #aaedff66;opacity:0'
+  canvas.style.cssText='pointer-events:none;border-radius:clamp(9px,2vw,24px);box-shadow:0 24px 90px #000b,0 0 0 2px #e6ffb599,0 0 32px #c8ff5440;opacity:0'
   place(canvas,e)
   const art=document.createElement('canvas')
   art.width=1120;art.height=360
@@ -138,12 +138,12 @@ export function celebrate(e,enabled,sound=false){
      const alpha=art.style.opacity
      canvas.style.opacity='1';veil.style.opacity=alpha
      if(tall){
-      ctx.fillStyle='#06111e';ctx.fillRect(0,0,w,h)
+      ctx.fillStyle='#141f2e';ctx.fillRect(0,0,w,h)
       ctx.drawImage(art,0,0,640,360,0,0,w,506)
-      ctx.drawImage(art,655,0,465,360,110,450,680,406)
       const fade=ctx.createLinearGradient(0,430,0,510)
-      fade.addColorStop(0,'#06111e00');fade.addColorStop(1,'#06111e')
+      fade.addColorStop(0,'#141f2e00');fade.addColorStop(1,'#141f2e')
       ctx.fillStyle=fade;ctx.fillRect(0,430,w,80)
+      ctx.drawImage(art,655,0,465,360,110,450,680,406)
      }else ctx.drawImage(art,0,0)
     }catch{return stop()}
     last=t
@@ -218,13 +218,13 @@ export function paint(ctx,e,ms){
  const events=e.art==='three'?Audio.strikes('max'):e.cue==='max'?[124]:Audio.strikes(e.cue)
  const age=ms-(events.filter(t=>t<=ms).at(-1)??-999)
  const kick=Math.exp(-age/52)*Math.sin(age*.078)
- const accent=e.label==='CHECKOUT'||e.label==='BLAKEOUT'||e.label==='MATCH WINNER'?'#bcff5b':group||e.size>.80?'#ffbc43':'#66e2ff'
+ const accent=e.label==='CHECKOUT'||e.label==='BLAKEOUT'||e.label==='MATCH WINNER'?'#deff71':group||e.size>.80?'#ffd16b':'#85f7ff'
  const el=ctx.canvas
  el.style.opacity=clamp(Math.min(ms/32,(e.duration-ms)/(triple?55:121)))
  ctx.setTransform(el.width/1120,0,0,el.height/360,0,0)
  ctx.fillStyle='#060c14';ctx.fillRect(0,0,1120,360)
  const glow=ctx.createRadialGradient(564,135,8,564,135,448)
- glow.addColorStop(0,'#375570');glow.addColorStop(1,'#07101b')
+ glow.addColorStop(0,e.rank>=4?'#8a6339':e.rank>=2?'#3d8295':'#375570');glow.addColorStop(1,'#101c2b')
  ctx.fillStyle=glow;ctx.fillRect(0,0,1120,360)
  ctx.save()
  ctx.translate(202-8*kick,155+4*kick)
@@ -253,8 +253,32 @@ export function paint(ctx,e,ms){
  ctx.restore()
  const fade=ctx.createLinearGradient(0,0,1120,0)
  fade.addColorStop(0,'#0005');fade.addColorStop(.13,'#0000');fade.addColorStop(.54,'#06111b00')
- fade.addColorStop(.7,'#08121ff7');fade.addColorStop(1,'#030914')
+ fade.addColorStop(.7,'#152437ef');fade.addColorStop(1,'#141f2e')
  ctx.fillStyle=fade;ctx.fillRect(0,0,1120,360)
+ // A restrained ring of confetti, drawn once at the settled state for reduced motion.
+ // Keep the large score/name area clear and add more pieces only for larger achievements.
+ const colors=[accent,'#fef6cf','#ff8fb2','#71e9fb','#fff']
+ const count=[0,6,20,32,56,72][e.rank]||0
+ const burst=ease(Math.max(0,Math.min(1,(ms-70)/260)))
+ ctx.save()
+ for(let i=0;i<count;i++){
+  const angle=i*2.39996,rad=0.48+((i*31)%97)/190
+  const x=318+Math.cos(angle)*rad*305*burst
+  const y=180+Math.sin(angle)*rad*169*burst
+  ctx.save();ctx.translate(x,y);ctx.rotate(i*1.9+burst*.55)
+  ctx.globalAlpha=.42+.38*(i%3)/2
+  ctx.fillStyle=colors[i%colors.length]
+  ctx.fillRect(-2,-4,e.rank>=4?7:4,e.rank>=4?12:8)
+  ctx.restore()
+ }
+ // Small bright accents frame the value but never overlap the digits.
+ for(let i=0;i<Math.max(1,e.rank*3);i++){
+  const x=668+i*433/Math.max(1,e.rank*3-1)
+  ctx.globalAlpha=.56
+  ctx.fillStyle=colors[i%colors.length]
+  ctx.fillRect(x,15+(i%3)*8,4,6+(i%3)*3)
+ }
+ ctx.restore()
  ctx.save()
  ctx.translate(900+95*(1-ease(ms/95)),185)
  ctx.transform(1,0,-.078,1,0,0)

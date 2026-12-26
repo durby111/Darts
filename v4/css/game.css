@@ -338,3 +338,32 @@
 .checkout-quick-btn { flex:1 1 0; min-height:40px; font:inherit; font-size:clamp(.8rem,2vw,1rem); font-weight:700; padding:5px 7px; border:1px solid currentColor; border-radius:6px; background:transparent; color:inherit; cursor:pointer; white-space:nowrap; }
 .checkout-quick-btn:disabled {opacity:.45;cursor:default}
 .checkout-quick-btn:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+
+/* Active player breathes gently without resizing, hiding, or flashing the score. */
+@keyframes blake-current-turn-breathe {
+  0%,100% {filter:brightness(.92);outline-color:color-mix(in srgb,currentColor 12%,transparent)}
+  50% {filter:brightness(1.17);outline-color:color-mix(in srgb,currentColor 63%,transparent)}
+}
+#gameScreen:not(.hidden) .player-header.active {
+  outline:3px solid color-mix(in srgb,currentColor 35%,transparent);
+  outline-offset:-4px;
+  animation:blake-current-turn-breathe 5.2s ease-in-out infinite;
+}
+@media(prefers-reduced-motion:reduce) {
+  #gameScreen:not(.hidden) .player-header.active {animation:none;filter:none;outline-color:color-mix(in srgb,currentColor 55%,transparent)}
+}
+
+/* An occasional tiny glint on committed marks belonging to the actual thrower.
+   No sparkle for empty, pending or inactive marks. */
+@keyframes blake-mark-glint {0%,73%,100%{opacity:.05;transform:scale(.7)} 83%{opacity:.78;transform:scale(1.08)} 93%{opacity:.12;transform:scale(.8)}}
+:is(.cricket-cell.active,.team-cricket-mark-cell.active) .mark:not(.pending):has(svg) {position:relative}
+:is(.cricket-cell.active,.team-cricket-mark-cell.active) .mark:not(.pending):has(svg)::after {
+  content:"";position:absolute;top:15%;right:14%;width:clamp(5px,1.2vw,9px);aspect-ratio:1;
+  background:#fffbe6;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+  opacity:.05;pointer-events:none;animation:blake-mark-glint 7.4s ease-in-out infinite;
+}
+:is(.cricket-row,.team-cricket-row):nth-child(3n+1) :is(.cricket-cell.active,.team-cricket-mark-cell.active) .mark:not(.pending):has(svg)::after {animation-delay:-2.4s}
+:is(.cricket-row,.team-cricket-row):nth-child(3n+2) :is(.cricket-cell.active,.team-cricket-mark-cell.active) .mark:not(.pending):has(svg)::after {animation-delay:-4.8s}
+@media(prefers-reduced-motion:reduce) {
+ :is(.cricket-cell.active,.team-cricket-mark-cell.active) .mark:not(.pending):has(svg)::after {animation:none;opacity:.16;transform:none}
+}

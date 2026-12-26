@@ -1,5 +1,5 @@
-import * as Impact from './impact.mjs?v=14'
-import * as Audio from './arcade.mjs'
+import * as Impact from './impact.mjs?v=20261225-cheer'
+import * as Audio from './arcade.mjs?v=20261225-cheer'
 import {closedTogether} from './notation.mjs'
 import * as E from './entry.mjs'
 import {mountMap} from './map.mjs?v=5'
@@ -253,17 +253,21 @@ function keypad(){
 }
 function marks(n){return `<b class="mark" aria-label="${n} marks">${['·','╱','×','⊗'][Math.min(n,3)]}</b>`}
 function shortName(n){return n.trim().split(/\s+/).map(w=>w[0]).join('').substring(0,3).toUpperCase()}
-function boardMark(n,together=false){
+function boardMark(n,together=false,glint=false){
  const count=Math.min(3,n)
  const symbol=count===3&&together?'<circle cx="23" cy="23" r="19.5" stroke-width="5.6"/>':['<circle cx="23" cy="23" r="3" fill="currentColor" stroke="none" opacity=".55"/>','<path d="M10 36 36 10"/>','<path d="M10 36 36 10M10 10 36 36"/>','<circle cx="23" cy="23" r="19.5" stroke-width="4.6"/><path d="M13 33 33 13M13 13 33 33" stroke-width="4.6"/>'][count]
- return `<svg class="boardMark" role="img" aria-label="${count} mark${count===1?'':'s'}${count===3?(together?' · closed in one turn':' · closed'):''}" viewBox="0 0 46 46" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round">${symbol}</svg>`
+ return `<svg class="boardMark" role="img" aria-label="${count} mark${count===1?'':'s'}${count===3?(together?' · closed in one turn':' · closed'):''}" viewBox="0 0 46 46" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round">${symbol}${glint?'<path class="mark-glint" d="M37 3 L38.2 7.8 L43 9 L38.2 10.2 L37 15 L35.8 10.2 L31 9 L35.8 7.8 Z" fill="#fffbe6" stroke="none" aria-hidden="true"/>':''}</svg>`
 }
 const cricketBoardSizes=[['standard','Standard'],['large','Large'],['fill','Fill screen']]
 const cricketBoardSize=()=>cricketBoardSizes.some(([key])=>key===db.pref.cricketBoardSize)?db.pref.cricketBoardSize:'standard'
 function cricket(){
  const team=g.teamCricket,targets=team?team.targets:g.cricketTargets
- function side(i,n){if(team)return g.teams[i].members.map((m,j)=>n?boardMark(R.teamcricket.effectiveMarks(i,j,n),closedTogether(g,i,n,j)):`<span title="${esc(m.name)}">${esc(shortName(m.name))}</span>`).join('')
- let p=g.players[i];return n?boardMark(p.cricketData[n].marks+(i===g.currentPlayer?g.pendingDarts.reduce((a,d)=>a+(d.target===n?d.multiplier:0),0):0),closedTogether(g,i,n)):`<span data-number="P${i+1}" title="${esc(p.name)}">${esc((i+1)+' · '+shortName(p.name))}</span>`}
+ function side(i,n){if(team)return g.teams[i].members.map((m,j)=>{
+ if(!n)return `<span title="${esc(m.name)}">${esc(shortName(m.name))}</span>`
+ const stored=team.memberMarks[i][j][n],effective=R.teamcricket.effectiveMarks(i,j,n)
+ return boardMark(effective,closedTogether(g,i,n,j),i===g.currentPlayer&&j===g.teams[i].rotationIndex%g.teams[i].members.length&&stored>0&&effective===stored)
+ }).join('')
+ let p=g.players[i],stored=n?p.cricketData[n].marks:0,pending=n&&i===g.currentPlayer?g.pendingDarts.reduce((a,d)=>a+(d.target===n?d.multiplier:0),0):0;return n?boardMark(stored+pending,closedTogether(g,i,n),i===g.currentPlayer&&stored>0&&!pending):`<span data-number="P${i+1}" title="${esc(p.name)}">${esc((i+1)+' · '+shortName(p.name))}</span>`}
  const wing=(i,n)=>`<div class="wing ${on(i===g.currentPlayer)}" role="group" aria-label="${esc(g.players[i].name)} · ${n||'Players'}">${side(i,n)}</div>`
  function hits(n){
   if(['Bed','Triples','Doubles'].includes(n))return btn('mark:'+n+':1',n,'specialTarget',dis(n==='Bed'&&darts()||darts()>=3))
@@ -381,7 +385,7 @@ function settings(){
  <div class="row"><label>Custom accent<input type="color" data-field="accent" value="${p.accent||palette[p.theme][0]}"></label>${select('mark',p.mark||'',[['','Theme'],['#ff8872','Red'],['#6ecbff','Blue'],['#ffd658','Yellow'],['#73ef98','Green'],['#bf93ff','Purple'],['#ffffff','White']],'Cricket marks')}</div>
  <label class="depthOption"><span>Depth<span class="muted">Raised buttons and layered shadows</span></span><input type="checkbox" data-field="depth" aria-label="Depth" ${p.depth===true?'checked':''}></label>
  <label class="depthOption"><span>Scoring celebrations<span class="muted">Dart effects for triples, big scores and checkouts. Reduced motion keeps the image still.</span></span><input type="checkbox" data-field="celebrations" aria-label="Scoring celebrations" ${db.celebrations!==false?'checked':''}></label>
- <label class="depthOption"><span>Scoring sounds<span class="muted">Short arcade cues with a dartboard strike. Works independently of the visuals.</span></span><input type="checkbox" data-field="sounds" aria-label="Scoring sounds" ${db.sounds===true?'checked':''}></label>
+ <label class="depthOption"><span>Scoring sounds<span class="muted">Short arcade cues with a dartboard strike and a cheer on big scores. Works independently of the visuals.</span></span><input type="checkbox" data-field="sounds" aria-label="Scoring sounds" ${db.sounds===true?'checked':''}></label>
  <div class="row">${select('sample','max',[['triple','Triple / 85–99'],['ton','100–139'],['high','140–179'],['max','180'],['out','Checkout']],'Sound preview')}${btn('previewCue','Try sound','compact',dis(db.sounds!==true))}</div>
  ${select('scale',p.scale,[[95,'Compact'],[100,'Standard'],[110,'Large'],[120,'Extra large']],'Text size')}
  <div class="stack cricketSizeSetting">${select('cricketBoardSize',cricketBoardSize(),cricketBoardSizes,'Cricket board size')}<small class="muted">Large and Fill screen make scores, marks and buttons bigger on roomy screens. Smaller screens keep the compact layout.</small></div>
@@ -867,7 +871,7 @@ function play(a,k,j){
  // A new accepted input is the only source of feedback, after saving and advancing.
  if(db.celebrations===false&&db.sounds!==true)return
  let effect
- if(['enter','bot','miss'].includes(a)&&g.log.length===wasLogged+1){
+ if((quick||['enter','bot','miss'].includes(a))&&g.log.length===wasLogged+1){
   const x01=R.engine()==='x01'
   const checkout=g.game121?g.game121.legResults.length>legs121&&g.game121.legResults.at(-1).checkout>0:x01&&!!g.result
   effect=Impact.scoreEffect(g.log.at(-1),{x01,checkout,blake:g.result?.blake})
