@@ -1,8 +1,8 @@
-import { record121HeatVisit } from './game121-heatmap.mjs?v=20261226-121-tic-polish';
-import { mode121, start121For, win121Increment, apply121Outcome } from './game121-modes.mjs?v=20261226-121-tic-polish';
+import { record121HeatVisit } from './game121-heatmap.mjs?v=20261226-121-coop-stats';
+import { record121MemberVisit, mode121, start121For, win121Increment, apply121Outcome } from './game121-modes.mjs?v=20261226-121-coop-stats';
 
 import {activeBot,recordPracticeTurn} from './bot.mjs'
-import {games} from './games.mjs?v=20261226-121-tic-polish'
+import {games} from './games.mjs?v=20261226-121-coop-stats'
 let game;
 export const use=g=>(game=g);
 export const def=id=>games.find(x=>x.id===id)
@@ -1496,6 +1496,7 @@ function numeric(score,bust,miss){
  if(!bust)p.score-=score
  if(g.game121){
   record121HeatVisit(g, g.omniDarts);
+  record121MemberVisit(g,bust?0:score,(bust||!p.score)&&g.omniDarts?.length||g.count||3);
   g.game121.dartsThrown+=3
   if(!bust)record121Round(score)
   if(!p.score||darts121Gone())return handle121LegEnd(!p.score,p.score?0:score)

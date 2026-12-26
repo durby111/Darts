@@ -578,3 +578,8 @@
     }
     .golf-target-layout .target-value { font-size:clamp(1.8rem,18dvh,4rem); }
 }
+
+/* Co-op counters: darts, legs, team highest checkout. */
+#game121Readout.g121-readout:has(.g121-team-out){grid-template-columns:repeat(3,minmax(0,1fr));}
+.g121-team-out{border-top:4px solid #e4af50;}
+@media(max-width:520px){#game121Readout:has(.g121-team-out) .g121-counter>span{font-size:clamp(.62rem,2.7vw,.8rem);letter-spacing:0;}}

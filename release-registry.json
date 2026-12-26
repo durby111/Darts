@@ -13,21 +13,21 @@
       "path": "/v2/dev/",
       "status": "active",
       "title": "Classic",
-      "build": "8a30cdcb8e35e050"
+      "build": "d085d98f15ce6957"
     },
     {
       "id": "V3",
       "path": "/v3/",
       "status": "active",
       "title": "Astra",
-      "build": "7d35b0e110f4a2ca"
+      "build": "70291add45b86a15"
     },
     {
       "id": "V4",
       "path": "/v4/",
       "status": "active",
       "title": "Next",
-      "build": "a0284bdb6e2c4608"
+      "build": "240abebd65c246f7"
     }
   ]
 }

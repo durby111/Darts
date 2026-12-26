@@ -56,14 +56,21 @@ async def run(b,base,path):
  for digit in '21':await p.locator(f'[data-do="key:{digit}"]' if v3 else f'[data-digit="{digit}"]').click()
  await p.locator('[data-do="enter"]' if v3 else '#x01EnterBtn').click();await p.wait_for_timeout(1700)
  await check(100,1,1,3)
- if not v3: await expect(p.locator('#p1HistoryCol')).to_contain_text('21');await expect(p.locator('#p3HistoryCol')).not_to_contain_text('21')
+ if not v3:
+  await expect(p.locator('#p1HistoryCol .score-history-entry').first).to_have_text('21');await expect(p.locator('#p3HistoryCol')).not_to_contain_text('21')
+ else:
+  await expect(p.locator('.last')).to_contain_text('Alice · 21')
  await visit([(20,3),(20,2)]);await check(126,0,2,0)
  await expect(p.locator('[data-121-checkouts]:visible')).to_have_text(['0 checkouts','1 checkout'])
+ await expect(p.locator('[data-121-high-out]:visible')).to_have_text(['—','100']);await expect(p.locator('[data-121-team-high-out]')).to_have_text('100')
+ await expect(p.locator('[data-121-average]:visible')).to_have_text(['21.0','150.0'])
  await visit([(12,3)]);await check(90,1,2,3)
  await visit([(25,1)]);await check(65,0,2,6)
  if not v3: await expect(p.locator('#p1HistoryCol')).to_contain_text('36');await expect(p.locator('#p3HistoryCol')).to_contain_text('25')
  await visit([(25,1),(20,2)]);s=await check(131,1,3,0)
  await expect(p.locator('[data-121-checkouts]:visible')).to_have_text(['1 checkout','1 checkout'])
+ await expect(p.locator('[data-121-high-out]:visible')).to_have_text(['65','100']);await expect(p.locator('[data-121-team-high-out]')).to_have_text('100')
+ await expect(p.locator('[data-121-average]:visible')).to_have_text(['45.8','75.0'])
  assert [r['checkoutThrower'] for r in s['game121']['legResults']]==['Bob','Alice'] and s['game121']['legsWon']==[2]
  if v3:
   await p.locator('[data-do="pause"]').click();await p.get_by_text('Finish or discard challenge',exact=True).click();await p.locator('[data-do="end121"]').click()

@@ -106,14 +106,44 @@ export function checkout121ByMember(state,members) {
     }
     return {counts,unattributed};
 }
+// Co-op visit stats are local to this game and survive undo/resume via game state.
+export function record121MemberVisit(game,points,darts=3) {
+    const members=cooperative121Members(game);
+    if(!members) return;
+    const state=game.game121,i=display121ActiveSide(game);
+    if(!state.memberVisitStats) {
+        state.memberVisitStats={partial:!!(state.legResults?.length||state.dartsThrown),members:members.map(()=>({points:0,darts:0}))};
+    }
+    const row=state.memberVisitStats.members[i];
+    if(!row)return;
+    row.points+=Math.max(0,Number(points)||0);
+    row.darts+=Number.isInteger(darts)&&darts>=1&&darts<=3?darts:3;
+}
+export function average121Member(state,i) {
+    const row=state.memberVisitStats?.members?.[i];
+    return row?.darts?(3*row.points/row.darts).toFixed(1):'—';
+}
+export function checkout121High(state,member=null,members=null) {
+    const legs=(state.legResults||[]).filter(l=>l?.winner===0&&Number.isFinite(l.checkout)&&l.checkout>0);
+    if(!member) return legs.length?Math.max(...legs.map(l=>l.checkout)):null;
+    const normalized=v=>String(v??'').trim().toLowerCase();
+    const known=legs.filter(l=>{
+        if(l.checkoutThrowerId!=null&&l.checkoutThrowerId!=='')return member.id===l.checkoutThrowerId;
+        const name=normalized(l.checkoutThrower);
+        return !!name&&normalized(member.name)===name&&members.filter(m=>normalized(m.name)===name).length===1;
+    });
+    return known.length?Math.max(...known.map(l=>l.checkout)):null;
+}
 export function render121SideTargets(state,index,active=false,members=null) {
     const finished=display121LegsLeft(state)===0;
     const side=members?0:index;
     const count=members?checkout121ByMember(state,members).counts[index]:state.legsWon?.[side]||0;
+    const avg=average121Member(state,index);
+    const partial=!!state.memberVisitStats?.partial||(!state.memberVisitStats&&(state.legResults?.length||state.dartsThrown));
     return `<div class="g121-side-meta" data-121-side="${index}">
       <div class="g121-turn-state">${finished?'Finished':active?'Throwing':'Waiting'} <span${members?' data-121-checkouts':''}>${count} ${members?'checkout':'win'}${count===1?'':'s'}</span></div>
-      <div class="g121-side-values"><span><small>Leg start</small><b data-121-start>${escape121(actual121StartFor(state,side))}</b></span>
-        <span><small>Highest start</small><b data-121-high>${escape121(reached121StartFor(state,side))}</b></span></div></div>`;
+      <div class="g121-side-values">${members?`<span${partial?' title="Average recorded since update"':''}><small>3-dart avg${partial?'*':''}</small><b data-121-average>${avg}</b></span><span><small>Highest out</small><b data-121-high-out>${escape121(checkout121High(state,members[index],members))}</b></span>`:`<span><small>Leg start</small><b data-121-start>${escape121(actual121StartFor(state,side))}</b></span>
+        <span><small>Highest start</small><b data-121-high>${escape121(reached121StartFor(state,side))}</b></span>`}</div></div>`;
 }
 export function render121Readout(game,pending=0) {
     const state=game.game121,darts=display121DartsLeft(game,pending),legs=display121LegsLeft(state);
@@ -121,7 +151,7 @@ export function render121Readout(game,pending=0) {
     return `<div class="g121-counter g121-darts${darts<=3?' is-low':''}" data-121-active-side="${display121ActiveSide(game)}">
       <span>Darts left</span><strong data-121-darts-left>${legs===0?'0':darts}</strong><small>${cooperative121Members(game)?'Shared budget':'Active side'}</small></div>
       <div class="g121-counter g121-legs-count${legs===1?' is-last':''}"><span>Legs left</span>
-      <strong data-121-legs-left aria-label="${legs===Infinity?'Unlimited':legs}">${legs===Infinity?'∞':legs}</strong><small>${escape121(label)}</small></div>`;
+      <strong data-121-legs-left aria-label="${legs===Infinity?'Unlimited':legs}">${legs===Infinity?'∞':legs}</strong><small>${escape121(label)}</small></div>${cooperative121Members(game)?`<div class="g121-counter g121-team-out"><span>Highest out</span><strong data-121-team-high-out>${escape121(checkout121High(state))}</strong><small>Team best</small></div>`:''}`;
 }
 export function challenge121Title(state,players) {
     const legs=state.legResults||[];
@@ -145,7 +175,7 @@ export function render121LegResults(state,players,members=null) {
       <table><thead><tr><th scope="col">${state.cooperativeTeam?'Team':'Player / side'}</th><th scope="col">Wins</th><th scope="col">Losses</th><th scope="col">Highest start</th></tr></thead>
       <tbody>${rows}</tbody></table>
       <p class="g121-note">Completed legs only. A leg counts as a loss for a side if it didn't win.${state.cooperativeTeam?' Co-op outcomes belong to the shared team, not the individual throwers.':''}</p>
-      ${attribution?`<h3>Individual checkouts</h3><table><thead><tr><th scope="col">Thrower</th><th scope="col">Checkouts</th></tr></thead><tbody>${members.map((member,i)=>`<tr><th scope="row">${escape121(member.name)}</th><td data-121-member-checkouts="${i}">${attribution.counts[i]}</td></tr>`).join('')}</tbody></table>${attribution.unattributed?`<p class="g121-note">Unattributed checkouts: ${attribution.unattributed}</p>`:''}`:''}
+      ${attribution?`<h3>Individual checkouts</h3><table><thead><tr><th scope="col">Thrower</th><th scope="col">Checkouts</th><th scope="col">3-dart avg</th><th scope="col">Highest out</th></tr></thead><tbody>${members.map((member,i)=>`<tr><th scope="row">${escape121(member.name)}</th><td data-121-member-checkouts="${i}">${attribution.counts[i]}</td><td>${average121Member(state,i)}</td><td>${escape121(checkout121High(state,member,members))}</td></tr>`).join('')}</tbody></table>${state.memberVisitStats?.partial?'<p class="g121-note">Averages cover visits recorded after the update.</p>':''}${attribution.unattributed?`<p class="g121-note">Unattributed checkouts: ${attribution.unattributed}</p>`:''}`:''}
       <h3>Leg by leg · ${legs.length} completed</h3>
       ${legs.length?`<ol class="g121-legs">${legs.map((leg,i)=>{
           const starts=players.map((p,j)=>recorded121Start(state,leg,j));

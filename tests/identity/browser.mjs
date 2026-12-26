@@ -146,6 +146,9 @@ async function version(path) {
         for (const r of [a, b]) { assert.equal(r.mode, 'coop'); assert.equal(r.outcome, 'complete'); assert.equal(r.legsWon, 1); assert.equal(r.legsPlayed, 1); assert.equal(r.source, 'omni'); assert.equal(r.build, v); }
         assert.equal(a.stats.x01Points, 60); assert.equal(a.stats.checkouts, 0); assert.equal(a.stats.highCheckout, 0);
         assert.equal(b.stats.x01Points, 61); assert.equal(b.stats.checkouts, 1); assert.equal(b.stats.highCheckout, 61); assert.equal(b.stats.x01Darts, 2);
+        // The averages shown on the board and the ones saved to each history must agree.
+        const board = await t.page.evaluate(async v3 => (v3 ? (await import('./omni/omni-bridge.js')).scorer.game() : (await import('./js/state.js')).game).game121.memberVisitStats.members, t.v3);
+        assert.deepEqual(board.map(m => [m.points, m.darts]), [a, b].map(r => [r.stats.x01Points, r.stats.x01Darts]));
         assert.match(a.heat, /^\d+,3,/); assert.match(b.heat, /^2,2,/); assert.notEqual(a.heat, b.heat);
         await t.done();
     });

@@ -280,3 +280,8 @@ html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal)[data-app
  :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .x01-bottom-row {margin:0;gap:4px;}
  :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .x01-bottom-row .btn {min-height:44px;padding:5px;font-size:17px;}
 }
+
+/* Co-op counters: darts, legs, team highest checkout. */
+#game121Readout.g121-readout:has(.g121-team-out){grid-template-columns:repeat(3,minmax(0,1fr));}
+.g121-team-out{border-top:4px solid #e4af50;}
+@media(max-width:520px){#game121Readout:has(.g121-team-out) .g121-counter>span{font-size:clamp(.62rem,2.7vw,.8rem);letter-spacing:0;}}

@@ -17,7 +17,7 @@ result is saved to that player's own history. Everyone else stays a guest.
 - A scorekeeper who isn't playing gets no record.
 - 121 Co-op stays one countdown with alternating throwers. Each partner's record
   has the shared team result plus their own average, checkouts, highest checkout
-  and dart map.
+  and dart map. The average is the same one the 121 board shows.
 - History totals are worked out from raw points, darts and marks across all games.
 
 Players can link late, even after the finish. The confirmation says that turns
@@ -81,15 +81,15 @@ node tests/identity/accounts_emulator.mjs
 node tests/identity/browser.mjs
 ```
 
-Results on December 26, 2026, on this branch over production `dcd7099`:
+Results on December 26, 2026, on this branch merged with production `e59b3c1` (PR 49):
 
 | Suite | Result |
 |---|---|
 | Counters, seats, outcomes, waiting results | 9 of 9 |
 | Real emulated sign-in with the candidate rules | 25 of 25. Two live accounts, duplicate names, non-playing scorekeeper, sign-out and return, consent, repeats, undo, offline, read and write refusals, old and forged sign-ins, tampered device, sign-up |
-| V2, V3 and V4 in Chromium | 12 of 12. Omni 121 Co-op, Omni Cricket with the internet lost, hand-scored 301 with reload and undo, and the feature switched off |
+| V2, V3 and V4 in Chromium | 12 of 12. Omni 121 Co-op (saved averages match the board), Omni Cricket with the internet lost, hand-scored 301 with reload and undo, and the feature switched off |
 | Existing Node suites | 60 files, same outcome with and without this change. 51 pass; 8 fail the same way without it and 1 needs a module path this machine lacks. |
-| Existing browser suites | 39 files. 37 pass, including both upgrades from the production build. `chicago_starter.py` and `game121_density_ui.py` fail the same way without this change. |
+| Existing browser suites | 40 files. 38 pass, including both upgrades from the production build. `chicago_starter.py` and `game121_density_ui.py` fail the same way without this change. |
 
 Run the browser suite for one version at a time with `ONLY=/v2/dev/`, `/v3/` or
 `/v4/` on a slow machine.

@@ -1,5 +1,5 @@
 import { record121HeatVisit } from './game121-heatmap.mjs';
-import { render121Readout, cooperative121Members, display121ActiveSide } from './game121-modes.mjs';
+import { render121Readout, cooperative121Members, display121ActiveSide, record121MemberVisit } from './game121-modes.mjs';
 import { celebrateTurn } from './score-celebrations.mjs';
 import { activeBot, recordPracticeTurn } from './botblake-engine.js';
 /* ============================================
@@ -505,7 +505,10 @@ function x01Bust() {
     lockTurnCommit();
     document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();
-    if (game.game121) record121HeatVisit(game, !remainingMode && omniTurn() ? omniDarts : null, actualDarts);
+    if (game.game121) {
+        record121HeatVisit(game, !remainingMode && omniTurn() ? omniDarts : null, actualDarts);
+        record121MemberVisit(game,0,actualDarts ?? (omniTurn() && omniDarts.length || 3));
+    }
     recordTurn({ kind: 'x01', darts: actualDarts, bust: true, exactDarts: !remainingMode && omniTurn() ? omniDarts.length : actualDarts });
     const thrower = activeThrowerName();
     const player = game.players[game.currentPlayer];
@@ -745,7 +748,13 @@ function submitScore(opts = {}) {
 
     document.dispatchEvent(new CustomEvent('blakeoutTurnEntered'));
     saveGameState();
-    if (game.game121) record121HeatVisit(game, heatDraft, actualDarts);
+    if (game.game121) {
+        record121HeatVisit(game, heatDraft, actualDarts);
+        const before=game.players[game.currentPlayer].score;
+        // Normal visits consume three darts, including unregistered misses.
+        // A checkout or bust may finish early; honor its detected/confirmed count.
+        record121MemberVisit(game,score>before?0:score,actualDarts ?? (score>=before && heatDraft?.length || 3));
+    }
 
     const thrower = activeThrowerName();
     const player = game.players[game.currentPlayer];
@@ -872,8 +881,6 @@ function renderX01ScoreHistory() {
     if(members){
         const active=display121ActiveSide(game), player=game.players[0], history=player.history||[];
         const owners=history.map(e=>{const matches=members.map((m,i)=>m.name===e?.thrower?i:-1).filter(i=>i>=0);return matches.length===1?matches[0]:-1;});
-        let remaining=player.score;const left=[];
-        for(let i=history.length-1;i>=0;i--){const e=history[i];left[i]=remaining;remaining+=typeof e==='object'?(e.bust?0:e.score):e;}
         p2Col.style.display=p4Col.style.display='none';p1Col.style.display=p3Col.style.display='flex';
         roundCol.innerHTML=Array.from({length:history.length+1},(_,i)=>`<div class="round-number${i===history.length?' current':''}">${i+1}</div>`).join('');
         [p1Col,p3Col].forEach((col,side)=>{
@@ -882,7 +889,7 @@ function renderX01ScoreHistory() {
                 if(i===history.length)return `<div class="score-history-entry${side===active?' current':''}">${side===active?'<b aria-label="Throwing now">…</b>':''}</div>`;
                 if(owners[i]!==side)return '<div class="score-history-entry"></div>';
                 const e=history[i],bust=!!e?.bust,miss=!!e?.miss,score=typeof e==='object'?e.score:e;
-                return `<div class="score-history-entry${bust?' bust':miss?' miss':''}"><b>${bust?'BUST':miss?'MISS':score}</b><span>${left[i]}</span></div>`;
+                return `<div class="score-history-entry${bust?' bust':miss?' miss':''}"><b>${bust?'BUST':miss?'MISS':score}</b></div>`;
             }).join('');
         });
         setTimeout(()=>{[p1Col,p3Col,roundCol,x01Main].forEach(c=>c.scrollTop=c.scrollHeight);},10);
