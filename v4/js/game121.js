@@ -124,11 +124,11 @@ function renderSummaryHtml() {
         return `<tr><td>${label}</td>${cells}</tr>`;
     }).join('');
 
-    const mode = g121.cooperativeTeam ? '121 Co-op · Shared team' : g121.soloMode ? '121 VS · Solo / co-op' : label121(g121);
+    const mode = g121.cooperativeTeam ? '121 Co-op · Shared team' : g121.soloMode ? '121 Duel · Solo / co-op' : label121(g121);
 
     return `
         <div class="summary-section-label">Match (${mode})</div>
-        ${render121LegResults(g121, game.players)}
+        ${render121LegResults(g121, game.players, game.teams?.[0]?.members)}
         <div class="summary-section-label">Scoring totals</div>
         <table class="summary-table">
             <thead><tr><th>Stat</th>${playerHeaderCells}</tr></thead>

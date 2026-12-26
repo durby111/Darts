@@ -56,6 +56,16 @@ import {
 
 import { boardSvg } from './board.js';
 
+function hammerDartTile(hit, i, count, hammer) {
+    const weight = (hammer.round === 8 || hammer.tiebreaker ? [1, 3, 5] : [1, 2, 3])[i];
+    const miss = hit?.kind === 'miss';
+    const label = miss ? 'MISS' : `×${weight}`;
+    const face = Number(hit?.points || 0) / ({single:1,double:2,triple:3}[hit?.kind] || 1);
+    const detail = !hit ? '' : miss ? '0 pts' : `${face===25?(hit.kind==='double'?'Bull 50':'Bull 25'):hit.kind[0].toUpperCase()+face} · ${hit.points * weight} pts`;
+    const cls = hit ? (miss ? 'used miss' : 'used') : (i === count ? 'empty next' : 'empty');
+    return {label, detail, cls, aria:`Dart ${i+1}: ${label}${detail ? ', '+detail : i === count ? ', next to throw' : ', waiting'}`};
+}
+
 const DARTS_PER_TURN = 3;
 
 let onChange = null;
@@ -343,9 +353,11 @@ function drawDarts() {
     host.classList.toggle('hammer-readout', isHammer());
     host.innerHTML = Array.from({ length: DARTS_PER_TURN }, (_, i) => {
         const hit = turnHits[i];
-        const text = isHammer() ? (!hit ? '–' : hit.kind === 'miss' ? 'MISS' :
-            currentTarget()?.value === 'Bull' ? (hit.kind === 'double' ? '50' : '25') :
-            hit.kind[0].toUpperCase() + currentTarget()?.value) : !hit ? '' : hit.kind === 'miss' ? '–' : hit.kind === 'triple' ? 'T' : hit.kind === 'double' ? 'D' : 'S';
+        if (isHammer()) {
+            const display = hammerDartTile(hit, i, turnHits.length, game.hammer);
+            return `<i class="${display.cls}" aria-label="${display.aria}"><span class="hammer-primary">${display.label}</span>${display.detail ? `<small>${display.detail}</small>` : ''}</i>`;
+        }
+        const text = !hit ? '' : hit.kind === 'miss' ? '–' : hit.kind === 'triple' ? 'T' : hit.kind === 'double' ? 'D' : 'S';
         return `<i class="${hit ? 'used' : ''}">${text}</i>`;
     }).join('');
     host.setAttribute('aria-label', `${turnHits.length} of ${DARTS_PER_TURN} darts entered`);
@@ -365,17 +377,20 @@ function setLabel(id, text, enabled) {
 }
 
 function refresh() {
+    document.getElementById('targetGameMain')?.classList.toggle('golf-target-layout', isGolf());
     const target = currentTarget();
     const buttons = describeButtons();
     drawBoard(target);
     drawDarts();
-    setText('targetStage', !target ? '' : isBermuda() ? `Target ${game.bermuda.targetIndex + 1}` : isHammer() || isRobinHood() ? target.label : target.label.split(' ')[0]);
+    document.getElementById('targetGameMain')?.classList.toggle('hammer-target', isHammer());
+    setText('targetStage', isHammer() ? (game.hammer.tiebreaker ? 'Tiebreak' : `Round ${game.hammer.round}`) : (!target ? '' : isBermuda() ? `Target ${game.bermuda.targetIndex + 1}` : isHammer() || isRobinHood() ? target.label : target.label.split(' ')[0]));
     setText('targetValue', target ? String(target.value).replace(/^BULL$/, 'Bull').replace(/^D$/, 'Doubles').replace(/^T$/, 'Triples') : '');
     const value = document.getElementById('targetValue');
     if (value) value.dataset.size = value.textContent.length > 4 ? 'long' : 'short';
 
     const hint = document.getElementById('targetHint');
     if (hint) {
+        hint.hidden = isHammer();
         if (isBaseball()) {
             const ctxLine = target && target.value === 'Bull'
                 ? 'Seventh-inning stretch: hit the bull. Outer is 1 run, inner is 2.'
@@ -403,10 +418,7 @@ function refresh() {
             const n = target ? target.value : '—';
             hint.textContent = `Hit a single, double and triple this turn and you win on the spot.`;
         } else if (isHammer()) {
-            const targetValue = target ? target.value : '—';
-            const finalRound = game.hammer && (game.hammer.round === 8 || game.hammer.tiebreaker);
-            const weights = finalRound ? '×1, ×3, ×5' : '×1, ×2, ×3';
-            hint.textContent = `Aim for ${targetValue}. Your darts count ${weights}, in order. Enter misses too: miss all three and you lose triple the number.`;
+            hint.textContent = '';
         } else if (isRobinHood()) {
             hint.textContent = `Bulls only. Outer 100, inner 200. Highest after 10 rounds wins.`;
         }

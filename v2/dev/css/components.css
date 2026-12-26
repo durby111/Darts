@@ -2435,3 +2435,16 @@ html:not([data-menu-style]) #gameMenuModal #gameMenuUndoBtn {
 }
 .hammer-readout > b.empty { color: #a5b3b1; background: transparent; }
 @media(max-width:480px) { .hammer-turn .target-turn-label { display:none; } }
+
+/* Hammer: dart-position multipliers and hit results. */
+.hammer-readout > b {display:grid;align-content:center;justify-items:center;gap:2px;grid-template-rows:auto auto;min-height:clamp(50px,7vh,88px);}
+.hammer-readout > b .hammer-primary {font-size:inherit;line-height:1;font-weight:900;white-space:nowrap;}
+.hammer-readout > b small {display:block;font-size:clamp(.65rem,1.8vw,1rem);line-height:1.1;font-weight:700;white-space:nowrap;color:inherit;}
+.hammer-readout > b.next {color:#fff8d2;background:#263319;border-color:#dded78;box-shadow:inset 0 0 0 2px #dded78;}
+.hammer-readout > b.miss {color:#ffbd9d;background:#341f20;border-color:#f09a75;}
+
+#roundBadge[hidden], #targetHint[hidden] { display:none !important; }
+.target-game-main.hammer-target { text-align:center; justify-content:center; }
+.target-game-main.hammer-target .target-stage { font-size:clamp(1.25rem,4vw,2.25rem); text-transform:none; letter-spacing:0; font-weight:800; }
+.target-game-main.hammer-target .target-value { font-size:clamp(5rem,22vw,12rem); line-height:1; padding:0; background:none; min-width:0; }
+@media(max-height:600px) {.target-game-main.hammer-target .target-value {font-size:clamp(3rem,16vh,7rem)}}

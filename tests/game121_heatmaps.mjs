@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 for (const path of ['../v2/dev/js/game121-heatmap.mjs','../v3/game121-heatmap.mjs','../v4/js/game121-heatmap.mjs']) {
-    const {read121Dart,record121HeatVisit,render121Heatmaps}=await import(path);
+    const {read121Dart,record121HeatVisit,render121Heatmaps,build121Density,DENSITY_LEVELS}=await import(path);
     const one={n:20,m:1};
     assert.deepEqual(read121Dart({coordinate_rho:null,coordinate_theta:0},one),{miss:false,unlocated:true});
     assert.deepEqual(read121Dart({coordinate_rho:' ',coordinate_theta:0},one),{miss:false,unlocated:true});
@@ -25,6 +25,19 @@ for (const path of ['../v2/dev/js/game121-heatmap.mjs','../v3/game121-heatmap.mj
     const summary=render121Heatmaps(restored);
     assert.ok(summary.includes('data-heat121-slot="0:0"')&&summary.includes('data-heat121-slot="0:1"'));
     assert.ok(summary.includes('Team One team · Thrower 1')&&summary.includes('Team One team · Thrower 2'));
-    assert.equal((summary.match(/class="heat121-cell"/g)||[]).length,2);
+    assert.equal((summary.match(/class="heat121-density"/g)||[]).length,2);
+    assert.ok(!summary.includes('data-heat121-level="1.25"'),'isolated single throws should stay green');
+    const close=build121Density([{x:0,y:0,count:2},{x:10,y:0,count:2}]);
+    const distant=build121Density([{x:-100,y:0,count:2},{x:100,y:0,count:2}]);
+    assert.ok(close.peak>3.5 && distant.peak<=2.01, [path,close.peak,distant.peak]);
+    const mesh=(x,y)=>close.values[Math.round((y-close.min)/close.step)*close.size+Math.round((x-close.min)/close.step)];
+    assert.ok(mesh(4,0)>3.5 && mesh(4,12)>1.5 && mesh(4,32)<.25, 'smooth, overlapping kernel with taper');
+    const hot=structuredClone(restored);
+    hot.game121.heatmap['0:0'].cells={'0,0':24};
+    hot.game121.heatmap['0:1'].cells={'7,0':1};
+    const before=JSON.stringify(hot), rendered=render121Heatmaps(hot);
+    assert.equal(JSON.stringify(hot),before,'render must not mutate match state');
+    assert.ok(rendered.includes('data-heat121-level="20"')&&rendered.includes('fill="#740f2c"'));
+    assert.equal(DENSITY_LEVELS[0][0],.10); assert.equal(DENSITY_LEVELS.at(-1)[0],20);
     console.log('PASS',path,'same-name cooperative slots, invalid/missing/bounce coords, center bull, manual and unknown not plotted, serialized heatmap');
 }

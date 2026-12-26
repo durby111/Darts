@@ -17,7 +17,7 @@ import { currentThrower } from '../teams.js';
 import { hitTarget, missDart, cricketConfirm, cricketMiss, replacePendingDarts } from '../cricket.js';
 import { omniX01Dart, omniX01Count, omniX01Commit } from '../x01.js';
 import { omniTargetDart, omniTargetCount, omniTargetMissed, endTurn as commitTarget } from '../target_game.js';
-import { omniTicTacToeDart, commitTurn as commitTicTacToe } from '../tictactoe.js';
+import { omniTicTacToeDart, canCountBed as ticBedChoiceOpen, commitTurn as commitTicTacToe } from '../tictactoe.js';
 import { omniDoubleDownDart, commitTurn as commitDoubleDown } from '../doubledown.js';
 import { omniTeamCricketDart, omniTeamCricketCommit } from '../teamcricket.js';
 
@@ -120,6 +120,7 @@ const visits = createVisits({
     },
     commitTurn: () => engine().commit(),
     needsChoice: choiceOpen,
+    strictChoice: ticChoiceOpen,
     holdPlace() {
         if (!game.hammer) return false;
         omniTargetDart({ n: 0, m: 0 });
@@ -138,7 +139,8 @@ try {
 } catch { /* unreadable saved settings: use the defaults */ }
 
 const minnesotaLive = () => game.type === 'minnesota' && gameLive();
-function choiceOpen() { return minnesotaLive() && needsChoice(game.pendingDarts); }
+function ticChoiceOpen() { return game.ticTacToe?.variant === "minnesota" && gameLive() && ticBedChoiceOpen(); }
+function choiceOpen() { return ticChoiceOpen() || (minnesotaLive() && needsChoice(game.pendingDarts)); }
 
 function minnesotaContext() {
     const player = game.players[game.currentPlayer];
@@ -876,6 +878,7 @@ function freshBoard() {
 
 buildUi();
 document.addEventListener('blakeoutTurnEntered', visits.onTurnCommitted);
+document.addEventListener('blakeoutTicBedChoice', visits.onChoice);
 document.addEventListener('scorerRestored', visits.onRestored);
 document.addEventListener('blakeoutGameStarted', freshBoard);
 document.addEventListener('chicagoLegReady', freshBoard);

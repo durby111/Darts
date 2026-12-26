@@ -166,3 +166,117 @@ html[data-menu-style="neon-revamp"] :is(#gameMenuModal, #settingsModal)[data-app
     --nmr-danger-ink: color-mix(in srgb, var(--color-danger) 24%, var(--color-text));
     --nmr-focus: var(--color-primary-light);
 }
+
+/* 121 scorer: one cohesive header, with the underlying score engine untouched.
+   Side tints identify the players; text always uses the theme's readable ink. */
+.g121-scoreboard, #gameScreen[data-121-layout] {
+ --g121-surface:var(--surface,var(--panel,var(--color-surface,#20252a)));
+ --g121-raised:var(--raised,var(--soft,var(--color-surface-elevated,#2a3036)));
+ --g121-ink:var(--ink,var(--color-text,#f4f6fa));
+ --g121-line:color-mix(in srgb,var(--g121-ink) 18%,var(--g121-surface));
+ --g121-accent-0:#4d9efa; --g121-accent-1:#f0a144; --g121-accent-2:#31c6a3; --g121-accent-3:#b58af2;
+}
+#gameScreen[data-121-layout] [data-121-player="0"],.g121-scoreboard [data-121-player="0"],.g121-darts[data-121-active-side="0"]{--g121-side:var(--side,var(--g121-accent-0,#4d9efa))}
+#gameScreen[data-121-layout] [data-121-player="1"],.g121-scoreboard [data-121-player="1"],.g121-darts[data-121-active-side="1"]{--g121-side:var(--side,var(--g121-accent-1,#f0a144))}
+#gameScreen[data-121-layout] [data-121-player="2"],.g121-scoreboard [data-121-player="2"],.g121-darts[data-121-active-side="2"]{--g121-side:var(--side,var(--g121-accent-2,#31c6a3))}
+#gameScreen[data-121-layout] [data-121-player="3"],.g121-scoreboard [data-121-player="3"],.g121-darts[data-121-active-side="3"]{--g121-side:var(--side,var(--g121-accent-3,#b58af2))}
+.g121-side-meta { width:100%; min-width:0; color:inherit; }
+.g121-side-values { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:4px; }
+.g121-side-values>span { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; padding:4px 2px; background:color-mix(in srgb,currentColor 8%,transparent); border-radius:5px; }
+.g121-side-values small { display:block; color:inherit; text-transform:none; letter-spacing:0; font:700 clamp(.68rem,1.6vw,.96rem)/1.2 system-ui,sans-serif; text-align:center; white-space:nowrap; }
+.g121-side-values b { display:block; color:inherit; font:800 clamp(22px,3.6vw,38px)/1.03 system-ui,sans-serif; font-variant-numeric:tabular-nums; letter-spacing:-.035em; }
+.g121-turn-state { display:flex; align-items:center; justify-content:space-between; gap:4px; font:700 clamp(.66rem,1.65vw,.92rem)/1.3 system-ui,sans-serif; padding:2px 3px 4px; }
+.g121-turn-state span { opacity:.9; white-space:nowrap; }
+#game121Readout[hidden] {display:none !important;}
+#game121Readout.g121-readout {
+ --g121-surface:var(--surface,var(--panel,var(--color-surface,#20252a)));
+ --g121-raised:var(--raised,var(--soft,var(--color-surface-elevated,#2a3036)));
+ --g121-ink:var(--ink,var(--color-text,#f4f6fa));
+ --g121-line:color-mix(in srgb,var(--g121-ink) 18%,var(--g121-surface));
+ box-sizing:border-box; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; align-items:stretch; width:100%; max-width:none; flex:none; color:var(--g121-ink); margin:0; padding:4px 0; grid-column:1/-1;
+}
+.g121-counter { border:1px solid var(--g121-line); border-radius:9px; background:var(--g121-surface); color:var(--g121-ink); display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; padding:5px 6px 4px; line-height:1; text-align:center; font-variant-numeric:tabular-nums; }
+.g121-darts { border-top:4px solid var(--g121-side); }
+.g121-legs-count { border-top:4px solid color-mix(in srgb,var(--g121-ink) 52%,var(--g121-surface)); }
+.g121-counter strong { font:850 clamp(42px,7.8vw,70px)/.98 system-ui,sans-serif; letter-spacing:-.07em; }
+.g121-counter>span { font:800 clamp(.8rem,2.1vw,1.22rem)/1.1 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.055em; }
+.g121-counter small { display:block; color:inherit; font:600 clamp(.69rem,1.6vw,.86rem)/1.15 system-ui,sans-serif; text-transform:none; letter-spacing:0; padding-top:2px; }
+.g121-counter.is-low,.g121-counter.is-last { box-shadow:inset 0 0 0 2px var(--g121-side,var(--g121-ink)); }
+@media(max-width:520px) {
+ .g121-side-values small {font-size:.66rem;}
+ .g121-side-values b {font-size:clamp(21px,5.4vw,29px);}
+ .g121-counter strong {font-size:42px;}
+ .g121-counter {padding:3px 5px;}
+}
+@media(max-height:540px) and (orientation:landscape) {
+ .g121-counter strong {font-size:36px;}
+ .g121-side-values b {font-size:20px;}
+}
+
+/* Match-only 121 card arrangement overrides legacy skin-specific x01 layouts. */
+:root #gameScreen[data-121-layout][data-121-layout] { overflow-y:auto; }
+:root #gameScreen[data-121-layout][data-121-layout] .score-header { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; padding:0 5px; height:auto; min-height:0; flex:none; background:transparent; align-items:stretch; }
+:root #gameScreen[data-121-layout][data-121-layout] .score-header.one-player { grid-template-columns:minmax(0,1fr); }
+:root #gameScreen[data-121-layout][data-121-layout] .score-header.three-player { grid-template-columns:repeat(3,minmax(0,1fr)); }
+:root #gameScreen[data-121-layout][data-121-layout] .score-header.four-player { grid-template-columns:repeat(4,minmax(0,1fr)); }
+:root #gameScreen[data-121-layout][data-121-layout] .center-logo {
+ grid-column:1/-1; grid-row:1; order:-1; width:100%; height:auto; min-height:38px; display:flex; flex-direction:row; justify-content:flex-start; flex-wrap:wrap; gap:5px; background:none; padding:0; margin:0; min-width:0;
+}
+:root #gameScreen[data-121-layout][data-121-layout] .center-logo::before {content:none;}
+:root #gameScreen[data-121-layout][data-121-layout] .center-logo .version-text {display:none;}
+:root #gameScreen[data-121-layout][data-121-layout] #roundBadge { width:auto;height:auto;min-width:0;margin:0 auto 0 0;font:800 clamp(1rem,2.5vw,1.45rem)/1.2 system-ui,sans-serif;border:0;border-radius:0;background:none;color:var(--g121-ink);box-shadow:none;order:0; }
+:root #gameScreen[data-121-layout][data-121-layout] #roundBadge::before { content:none; }
+:root #gameScreen[data-121-layout][data-121-layout] .center-logo .end-game-btn { order:-1; min-height:34px; margin:0; }
+:root #gameScreen[data-121-layout][data-121-layout] .player-header[data-121-player] {
+ container-type:inline-size; grid-column:auto; grid-row:auto; order:0; min-width:0; height:auto; min-height:0; position:relative; display:flex; flex-direction:column; align-items:stretch; justify-content:center;
+ background:var(--g121-surface); color:var(--g121-ink); border:1px solid var(--g121-line); border-top:5px solid var(--g121-side); border-radius:9px; text-align:center; padding:4px 6px 5px; gap:2px; opacity:1; box-shadow:none;
+}
+:root #gameScreen[data-121-layout][data-121-layout] .player-header[data-121-player].active { background:color-mix(in srgb,var(--g121-side) 13%,var(--g121-surface)); color:var(--g121-ink); outline:2px solid var(--g121-side); outline-offset:-3px; }
+:root #gameScreen[data-121-layout][data-121-layout] .player-header[data-121-player]::before {content:none;}
+:root #gameScreen[data-121-layout][data-121-layout] .player-header[data-121-player]::after {content:none;}
+:root #gameScreen[data-121-layout][data-121-layout] .player-header[data-121-player] :is(.player-name,.thrower-name){ color:inherit;max-width:100%;padding:0;margin:0;font-weight:750;text-align:center;}
+:root #gameScreen[data-121-layout][data-121-layout] .player-header[data-121-player] .score-display-header { min-height:0; width:100%; display:flex; justify-content:center; align-items:center; margin:0; gap:3px; }
+:root #gameScreen[data-121-layout][data-121-layout] .player-header[data-121-player] .score-big {
+ width:auto; min-width:0; max-width:100%; font:850 clamp(34px,min(11vw,29cqi),92px)/.98 system-ui,sans-serif; letter-spacing:-.065em; color:inherit; text-align:center; background:none; border:0; box-shadow:none; padding:0; text-shadow:none; margin:0; overflow:visible; }
+:root #gameScreen[data-121-layout][data-121-layout] .player-header[data-121-player] .score-big.score-preview-bust { font-size:clamp(24px,6vw,46px); color:var(--color-danger); }
+:root #gameScreen[data-121-layout][data-121-layout] .player-header[data-121-player] .score-delta { position:static; width:auto; padding:2px; margin:0; font-size:clamp(.7rem,2vw,1.05rem); }
+:root #gameScreen[data-121-layout][data-121-layout] #game121Readout {width:calc(100% - 10px);max-width:880px;margin-inline:auto;}
+:root #gameScreen[data-121-layout][data-121-layout] #x01Main { min-height:25px; }
+@media(max-width:520px) {
+ :root #gameScreen[data-121-layout][data-121-layout] :is(.score-header.three-player,.score-header.four-player) {grid-template-columns:repeat(2,minmax(0,1fr));}
+ :root #gameScreen[data-121-layout][data-121-layout] :is(.score-header.three-player,.score-header.four-player) .score-big {font-size:clamp(30px,8vw,42px);}
+ :root #gameScreen[data-121-layout][data-121-layout] .player-header[data-121-player] {padding:3px 5px;gap:1px;}
+}
+
+/* Co-op uses two cards to identify the actual thrower. */
+#gameScreen[data-121-coop] :is(#homeThrower,#awayThrower) {display:none !important;}
+
+/* Bring the old keypad into the same restrained 121 palette. A single
+   active-side accent guides checkout/Enter; labels still distinguish actions. */
+#gameScreen[data-121-layout][data-121-turn="0"] {--g121-turn:var(--g121-accent-0)}
+#gameScreen[data-121-layout][data-121-turn="1"] {--g121-turn:var(--g121-accent-1)}
+#gameScreen[data-121-layout][data-121-turn="2"] {--g121-turn:var(--g121-accent-2)}
+#gameScreen[data-121-layout][data-121-turn="3"] {--g121-turn:var(--g121-accent-3)}
+:root #gameScreen[data-121-layout][data-121-layout] #x01Controls {padding:6px 8px;background:var(--g121-surface);border-radius:9px;gap:5px; }
+:root #gameScreen[data-121-layout][data-121-layout] #x01Controls .finish-indicator:empty {display:none;}
+:root #gameScreen[data-121-layout][data-121-layout] #checkoutSuggestion { background:color-mix(in srgb,var(--g121-turn,#4d9efa) 12%,var(--g121-surface)); color:var(--g121-ink); border:1px solid var(--g121-turn,#4d9efa); border-radius:7px; font:750 clamp(16px,3vw,27px)/1.15 system-ui,sans-serif; padding:6px 8px; margin:0; }
+:root #gameScreen[data-121-layout][data-121-layout] #x01Controls :is(.x01-num-btn,.x01-quick-btn,.btn,.checkout-quick-btn) { background:var(--g121-raised); color:var(--g121-ink); border:1px solid var(--g121-line); border-radius:7px; box-shadow:none; text-shadow:none; }
+:root #gameScreen[data-121-layout][data-121-layout] #x01Controls :is(.checkout-quick-btn,#x01EnterBtn) { background:color-mix(in srgb,var(--g121-turn,#4d9efa) 18%,var(--g121-surface)); border-color:var(--g121-turn,#4d9efa); color:var(--g121-ink); font-weight:850; }
+:root #gameScreen[data-121-layout][data-121-layout] #x01Controls :is(.checkout-quick-btn,#x01EnterBtn):focus-visible {outline:2px solid var(--g121-turn,#4d9efa);}
+:root #gameScreen[data-121-layout][data-121-layout] #x01Controls #x01BustBtn {border-color:var(--color-danger,#d88b72);}
+:root #gameScreen[data-121-layout][data-121-layout] #x01Controls .input-display { color:var(--g121-ink);background:var(--g121-raised);border:1px solid var(--g121-line); border-radius:7px; text-shadow:none; }
+@media(max-width:520px) {
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls {gap:4px;padding:4px 5px;}
+ :root #gameScreen[data-121-layout][data-121-layout] #checkoutSuggestion {font-size:16px;padding:4px;}
+ :root #gameScreen[data-121-layout][data-121-layout] #checkoutSuggestion .checkout-quick-btn {min-height:34px;padding:3px;}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .x01-input-row {gap:4px;margin:0;min-height:44px;}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .x01-input-row .input-display {min-height:44px;padding:4px;font-size:24px;}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .x01-input-row .btn {min-height:44px;padding:4px;}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .number-pad {gap:4px;flex:none;}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .pad-center {gap:4px;}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .quick-col {gap:3px;}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .x01-num-btn {min-height:44px;padding:4px;}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .x01-quick-btn {min-height:36px;padding:3px;}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .x01-bottom-row {margin:0;gap:4px;}
+ :root #gameScreen[data-121-layout][data-121-layout] #x01Controls .x01-bottom-row .btn {min-height:44px;padding:5px;font-size:17px;}
+}

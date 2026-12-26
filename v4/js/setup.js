@@ -1,4 +1,4 @@
-import { mode121 } from './game121-modes.mjs';
+import { mode121, default121WinIncrement, win121ConfigValue, win121Increment } from './game121-modes.mjs';
 import { LOCAL_TOURNAMENT } from './build-context.js';
 /* ============================================
    Setup Screen Logic
@@ -404,13 +404,25 @@ function sync121Format() {
     }
     const dartsLabel = document.querySelector('label[for="dartsPerLeg"]');
     if (dartsLabel) dartsLabel.textContent = coop ? 'Total darts shared by both players each leg' : 'Darts per player, each leg';
-    document.getElementById('game121ModeHint').textContent = coop ? 'Two named players alternate visits on one team. Share the dart limit and score; checkout raises the next start by 5; misses do not lower it.' : mode === 'split'
-        ? 'Separate targets: winner +5, other players lose the selected penalty (floor 121).'
-        : mode === 'highscore' ? 'Separate targets: winner +7, losers −4 (minimum 2).'
-        : 'VS: shared next-leg starting score.';
+    sync121WinHint();
+}
+function sync121WinHint() {
+    const mode = mode121(document.getElementById('game121Mode').value);
+    const increment = document.getElementById('legWinIncrement121');
+    const def = default121WinIncrement(mode);
+    increment.querySelector('option[value="default"]').textContent = `Default (+${def})`;
+    const up = win121Increment({ mode, legWinIncrement: increment.value });
+    document.getElementById('game121ModeHint').textContent = cooperative121Selected() ? `Two named players alternate visits on one team. Share the dart limit and score; checkout raises the next start by ${up}; misses do not lower it.` : mode === 'split'
+        ? `Separate targets: winner +${up}, other players lose the selected penalty (floor 121).`
+        : mode === 'highscore' ? `Separate targets: winner +${up}, losers −4 (minimum 2).`
+        : `Duel: shared next-leg starting score; checkout raises it by ${up}.`;
 }
 export function initSetupControls() {
-    document.getElementById('game121Mode').addEventListener('change', sync121Format);
+    document.getElementById('game121Mode').addEventListener('change', () => {
+        document.getElementById('legWinIncrement121').value = 'default';
+        sync121Format();
+    });
+    document.getElementById('legWinIncrement121').addEventListener('change', sync121WinHint);
     document.addEventListener('blakeout121ConfigRestored', sync121Format);
     sync121Format();
     initThemePickerUI();
@@ -471,6 +483,7 @@ export function initSetupControls() {
         document.querySelector('#spanishBullsOption span').textContent = 'Add the bull';
         document.getElementById('chaosOptions')?.classList.toggle('hidden', !isChaos);
         document.getElementById('game121Options').classList.toggle('hidden', !is121);
+        document.getElementById('ticTacToeOptions').classList.toggle('hidden', this.value !== 'tictactoe');
         document.getElementById('baseballOptions').classList.toggle('hidden', !isBaseball);
         document.getElementById('bermudaOptions').classList.toggle('hidden', !isBermuda);
         document.getElementById('golfOptions').classList.toggle('hidden', !isGolf);
@@ -910,6 +923,7 @@ function beginMatch(playerSeeds, teams, tournament = null, scoringRecords = null
                 startingScore: 121,
                 highestStart: 121,
                 legLossPenalty: parseInt(document.getElementById('legLossPenalty121').value) || 1,
+                legWinIncrement: win121Increment({ mode, legWinIncrement: document.getElementById('legWinIncrement121').value }),
                 soloMode: solo,
                 cooperativeTeam,
                 legResults: [],
@@ -930,7 +944,7 @@ function beginMatch(playerSeeds, teams, tournament = null, scoringRecords = null
             eliminated: playerSeeds.map(() => false),
             roundScores: playerSeeds.map(() => null)
         } : null,
-        ticTacToe: isTicTacToe ? initTicTacToeState() : null,
+        ticTacToe: isTicTacToe ? initTicTacToeState(document.getElementById('ticTacToeVariant').value) : null,
         robinHood: isRobinHood ? initRobinHoodState() : null,
         doubleDown: isDoubleDown ? initDoubleDownState(playerSeeds.length) : null,
         teamCricket: isTeamCricket && teams
@@ -1074,7 +1088,16 @@ export async function playAgain() {
         select.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
-    if (game.game121?.cooperativeTeam) { document.getElementById('game121Mode').value = 'coop'; sync121Format(); }
+    if (game.game121) {
+        const previous121 = game.game121;
+        document.getElementById('game121Mode').value = previous121.cooperativeTeam ? 'coop' : mode121(previous121);
+        document.getElementById('legWinIncrement121').value = win121ConfigValue(previous121.legWinIncrement);
+        document.getElementById('legLossPenalty121').value = String(previous121.legLossPenalty || 1);
+        document.getElementById('game121SoloMode').checked = !!previous121.soloMode;
+        document.getElementById('dartsPerLeg').value = String(previous121.dartsPerLeg);
+        document.getElementById('totalLegs121').value = String(previous121.totalLegs);
+        sync121Format();
+    }
     document.getElementById('minnesotaCutthroat').checked = game.type === 'minnesota' && game.minnesotaCutthroat === true;
     const seeds = game.players.map(p => ({ id: p.id, playerId: p.playerId, name: p.name, rosterEmail: p.rosterEmail || null, bot: p.bot }));
 

@@ -1,14 +1,14 @@
 import { read121Dart } from '../game121-heatmap.mjs';
 /* Omni -> BlakeOut V3, every game. Darts go in through each game's own input. */
 import { io } from './socket.io.esm.min.js';
-import { createVisits } from './omni-visits.js';
+import { createVisits } from './omni-visits.js?v=20261226-121-tic-polish';
 import { corkActive, handleCorkMessage, setCorkConnection } from './omni-cork.js';
 import { createSounds, SOUND_STYLES } from './omni-sounds.js';
 import { accessMessage, createAccess } from './omni-access.js';
 import { MAX_NAME, hostProblem, readBoards, removeBoard, saveBoard } from './omni-boards.js';
 import { findBoards, networkOf } from './omni-find.js';
 import { DEFAULT_SETTINGS, addDart, buildTurn, choices, needsChoice, pickBed, pickRing } from './omni-minnesota.js';
-import { currentGame as game, dartCount as pendingDartCount, engine, gameLive, blockedReason, lastDartMissed, replacePendingDarts, scorer, setMinnesotaDart } from './omni-v3.js';
+import { currentGame as game, dartCount as pendingDartCount, engine, gameLive, blockedReason, lastDartMissed, replacePendingDarts, scorer, setMinnesotaDart } from './omni-v3.js?v=20261226-121-tic-polish';
 
 const HOST_KEY = 'blakeout_omni_host';
 const ON_KEY = 'blakeout_omni_on';
@@ -52,6 +52,7 @@ const visits = createVisits({
     },
     commitTurn: () => engine().commit(),
     needsChoice: choiceOpen,
+    strictChoice: ticChoiceOpen,
     holdPlace() {
         if (!game().hammer) return false;
         engine().dart({ n: 0, m: 0 });
@@ -70,7 +71,8 @@ try {
 } catch { /* unreadable saved settings: use the defaults */ }
 
 const minnesotaLive = () => game().type === 'minnesota' && gameLive();
-function choiceOpen() { return minnesotaLive() && needsChoice(game().pendingDarts); }
+function ticChoiceOpen() { return game()?.ticTacToe?.variant === "minnesota" && gameLive() && scorer.R.tictactoe.canCountBed(); }
+function choiceOpen() { return ticChoiceOpen() || (minnesotaLive() && needsChoice(game().pendingDarts)); }
 
 function minnesotaContext() {
     const player = game().players[game().currentPlayer];
@@ -130,7 +132,7 @@ function choose({ kind, index, pick }) {
 
 // End turn can't skip an open question.
 document.addEventListener('click', event => {
-    if (!event.target.closest?.('[data-do="enter"]') || !choiceOpen()) return;
+    if (!event.target.closest?.('[data-do="enter"]') || !(minnesotaLive() && needsChoice(game().pendingDarts))) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     choicesEarly = true;
@@ -823,6 +825,7 @@ function freshBoard() {
 buildUi();
 document.addEventListener('scorerRendered', () => placeParts());
 document.addEventListener('blakeoutTurnEntered', visits.onTurnCommitted);
+document.addEventListener('blakeoutTicBedChoice', visits.onChoice);
 document.addEventListener('scorerRestored', visits.onRestored);
 document.addEventListener('blakeoutGameStarted', freshBoard);
 document.addEventListener('chicagoLegReady', freshBoard);

@@ -1,10 +1,11 @@
+import {label121, render121SideTargets, cooperative121Members, display121ActiveSide} from './game121-modes.mjs';
 import { celebrateWinner, celebrateTurn } from './score-celebrations.mjs';
 /* ============================================
    Shared UI Helpers
    Modals, SVG marks, display helpers
    ============================================ */
 
-import { game, recordingSession, canUndo, canRedo, darts121Left } from './state.js';
+import { game, recordingSession, canUndo, canRedo } from './state.js';
 import { currentThrower } from './teams.js';
 
 // --- SVG Mark Symbols ---
@@ -405,7 +406,10 @@ export function show121MatchSummary() {
 // --- Player Headers ---
 
 export function updatePlayerHeaders() {
-    const numPlayers = game.players.length;
+    const members = cooperative121Members(game);
+    const displayPlayers = members || game.players;
+    const visualActive = display121ActiveSide(game);
+    const numPlayers = displayPlayers.length;
     const scoreHeader = document.getElementById('scoreHeader');
 
     // Set header layout class (include game type for Minnesota auto-sizing)
@@ -414,6 +418,21 @@ export function updatePlayerHeaders() {
                       numPlayers === 2 ? 'score-header two-player' : 'score-header one-player';
     if (game.type === 'minnesota') headerClass += ' minnesota';
     scoreHeader.className = headerClass;
+    const screen = document.getElementById('gameScreen');
+    screen.toggleAttribute('data-121-layout', !!game.game121);
+    screen.toggleAttribute('data-121-coop', !!members);
+    if (game.game121) screen.dataset['121Turn']=String(visualActive);
+    else delete screen.dataset['121Turn'];
+    const readout = document.getElementById('game121Readout');
+    if (readout && !game.game121) readout.hidden = true;
+    ['homeHeader','awayHeader','player3Header','player4Header'].forEach((id,i)=>{
+        const header=document.getElementById(id);
+        header.querySelector('.g121-side-meta')?.remove();
+        if (game.game121 && i<numPlayers) {
+            header.setAttribute('data-121-player',String(i));
+            header.insertAdjacentHTML('beforeend',render121SideTargets(game.game121,i,i===visualActive,members));
+        } else header.removeAttribute('data-121-player');
+    });
 
     // Show/hide player headers based on count
     document.getElementById('awayHeader').style.display = numPlayers >= 2 ? '' : 'none';
@@ -421,27 +440,27 @@ export function updatePlayerHeaders() {
     document.getElementById('player4Header').style.display = numPlayers >= 4 ? '' : 'none';
 
     // Update names
-    document.getElementById('homeName').textContent = game.players[0].name;
-    if (numPlayers >= 2) document.getElementById('awayName').textContent = game.players[1].name;
-    if (numPlayers >= 3) document.getElementById('player3Name').textContent = game.players[2].name;
-    if (numPlayers >= 4) document.getElementById('player4Name').textContent = game.players[3].name;
+    document.getElementById('homeName').textContent = displayPlayers[0].name;
+    if (numPlayers >= 2) document.getElementById('awayName').textContent = displayPlayers[1].name;
+    if (numPlayers >= 3) document.getElementById('player3Name').textContent = displayPlayers[2].name;
+    if (numPlayers >= 4) document.getElementById('player4Name').textContent = displayPlayers[3].name;
 
     // Active/inactive states
     document.getElementById('homeHeader').className = 'player-header home ' +
-        (game.currentPlayer === 0 ? 'active' : 'inactive');
+        (visualActive === 0 ? 'active' : 'inactive');
 
     if (numPlayers >= 2) {
         document.getElementById('awayHeader').className = 'player-header away ' +
-            (game.currentPlayer === 1 ? 'active' : 'inactive');
+            (visualActive === 1 ? 'active' : 'inactive');
     }
 
     if (numPlayers >= 3) {
         document.getElementById('player3Header').className = 'player-header player3 ' +
-            (game.currentPlayer === 2 ? 'active' : 'inactive');
+            (visualActive === 2 ? 'active' : 'inactive');
     }
     if (numPlayers >= 4) {
         document.getElementById('player4Header').className = 'player-header player4 ' +
-            (game.currentPlayer === 3 ? 'active' : 'inactive');
+            (visualActive === 3 ? 'active' : 'inactive');
     }
 
     updateThrowerLines();
@@ -492,11 +511,12 @@ function updateThrowerLines() {
 
 export function updateRoundBadge() {
     const badge = document.getElementById('roundBadge');
+    badge.hidden = !!game.hammer;
     if (game.chicago) {
         badge.textContent = `L${game.chicago.currentLeg}`;
     } else if (game.game121) {
-        const dartsLeft = darts121Left();
-        badge.textContent = `L${game.game121.currentLeg} (${dartsLeft})`;
+        // The big live counter below the score cards owns leg/dart counts.
+        badge.textContent = label121(game.game121);
     } else if (game.countUp) {
         badge.textContent = Math.min(game.completedRounds + 1, game.countUp.totalRounds || 8);
     } else if (game.type === 'quickie') {

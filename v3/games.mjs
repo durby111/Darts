@@ -156,11 +156,11 @@ export const games=[
  },
  {
   "id": "121",
-  "label": "121 VS",
-  "sub": "VS / Split / HighScore",
+  "label": "121 Duel",
+  "sub": "Duel / Split / HighScore / Co-op",
   "engine": "special",
   "category": "x01",
-  "rules": "Check out from 121 (double out) within your dart allotment. Every player gets the full number of darts: 12 darts is 4 rounds each. Win the leg and your next start goes up; run out of darts and it drops by the penalty. Most legs won takes the match."
+  "rules": "Check out from 121 by double-out before the dart limit. Duel: either winner raises the shared next-leg start; without a checkout it drops by the selected penalty. Split: each player tracks their own starting target; the winner rises and the others fall. HighScore: independent targets with a four-point loss penalty and a minimum of 2. Co-op: two throwers alternate visits on one remaining score and shared dart allowance; a checkout raises the next start without a loss deduction. The checkout increase is adjustable. Most legs won decides competitive play; Co-op records shared team wins and individual checkouts."
  },
  {
   "id": "baseball",
@@ -230,7 +230,7 @@ export const games=[
   "category": "party",
   "minPlayers": 2,
   "maxPlayers": 2,
-  "rules": "Bull is the center of a 3×3 board; eight random numbers fill the other squares. Single = 1 mark, Double = 2, Triple = 3 (Bull = 1/2). Four marks claims a square. First to claim 3 in a row wins; a full Cats board goes to the player with more squares."
+  "rules": "In the default mode, Bull is the center of a 3×3 board; eight random numbers fill the other squares. Cricket numbers uses 15–20 and Bull, plus two distinct repeats, in random positions. Minnesota mode places Bed in the center and Bull, Doubles, Triples and five cricket numbers around it. A double or triple on a cricket number credits the normal target or one special mark, never both. Three matching cricket darts can count one Bed mark instead. Single = 1 mark, Double = 2, Triple = 3 (Bull = 1/2). Four marks claims a square. First to claim 3 in a row wins; a full Cats board goes to the player with more squares."
  },
  {
   "id": "robinhood",

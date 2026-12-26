@@ -98,8 +98,10 @@ const target = {
 const tictactoe = {
     count: dartCount, commit,
     dart({ n, m }) {
-        const g = currentGame(), cellIndex = g.ticTacToe.cells.findIndex(c => c.target === nameOf(n));
-        if (cellIndex < 0 || g.ticTacToe.cells[cellIndex].owner != null) return miss();
+        const g = currentGame();
+        if(scorer.R.tictactoe.minnesotaMode()) return scorer.dart(g=>{g.pendingDarts.push(scorer.R.tictactoe.minnesotaOmniEntry(n,m));if(scorer.R.tictactoe.canCountBed()&&g.pendingDarts.every(d=>d.miss))scorer.R.tictactoe.chooseBed();});
+        const cellIndex = scorer.R.tictactoe.omniCellIndex(nameOf(n));
+        if (cellIndex < 0 || ![1,2,3].includes(m) || (n === 25 && m === 3)) return miss();
         add({ cellIndex, multiplier: m, playerIndex: g.currentPlayer, label: `${m}×${nameOf(n)}` });
     }
 };

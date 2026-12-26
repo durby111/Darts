@@ -25,7 +25,7 @@ async def run(b,base,path):
  # Inject synthetic detector readings through game's actual pending-dart adapter.
  result=await p.evaluate("""async v3=>{
   let g, add;
-  if(v3){let omni=await import('./omni/omni-v3.js');g=omni.currentGame();add=d=>omni.engine().dart(d)}
+  if(v3){let omni=await import('./omni/omni-v3.js?v=20261226-121-tic-polish');g=omni.currentGame();add=d=>omni.engine().dart(d)}
   else{
    let state=await import('./js/state.js'),cricket=await import('./js/cricket.js'),omni=await import('./js/omni/omni-minnesota.js');g=state.game;
    add=d=>cricket.replacePendingDarts(omni.addDart(g.pendingDarts,d,{targets:g.cricketTargets,marks:Object.fromEntries(g.cricketTargets.map(t=>[t,g.players[g.currentPlayer].cricketData[t].marks])),opponentOpen:Object.fromEntries(g.cricketTargets.map(t=>[t,g.players.some((p,i)=>i!==g.currentPlayer&&!p.cricketData[t].closed)])),points:g.cricketPoints,thrower:null},omni.DEFAULT_SETTINGS));
@@ -39,7 +39,7 @@ async def run(b,base,path):
  await p.wait_for_timeout(650)
  await expect(p.get_by_role('button',name='Keep the darts')).to_have_count(0)
  await enter.click()
- posted=await p.evaluate("""async ({v3,player})=>{let g=v3?(await import('./omni/omni-v3.js')).currentGame():(await import('./js/state.js')).game;return {mark:g.players[player].cricketData.Bed.marks,score:g.players[player].score,pending:g.pendingDarts.length}}""",{'v3':v3,'player':result['player']})
+ posted=await p.evaluate("""async ({v3,player})=>{let g=v3?(await import('./omni/omni-v3.js?v=20261226-121-tic-polish')).currentGame():(await import('./js/state.js')).game;return {mark:g.players[player].cricketData.Bed.marks,score:g.players[player].score,pending:g.pendingDarts.length}}""",{'v3':v3,'player':result['player']})
  assert posted=={'mark':1,'score':result['score'],'pending':0},(path,result,posted)
  assert not errors,(path,errors)
  print('PASS',path,'both 18s closed; automatic Bed, no choice, one Bed mark, no points',flush=True)

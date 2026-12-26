@@ -27,7 +27,7 @@ async def run(base):
    async def game():return await tab.evaluate("async()=>JSON.parse(JSON.stringify((await import('./js/state.js')).game))")
    for i,n in enumerate([20,20,20]):await evt(dict(responseType='throw',dartIndex=i,fieldHit=n,multiplier=1,coordinate_rho=55,coordinate_theta=.5))
    assert await evt(dict(responseType='playerchange'))=='committed'
-   s=await game();assert [x['score'] for x in s['players']]==[61,121] and s['currentPlayer']==1 and not s['game121'].get('heatmap')
+   s=await game();assert [x['score'] for x in s['players']]==[61,121] and s['currentPlayer']==1;prior_heatmap=s['game121'].get('heatmap',{});prior_count=prior_heatmap.get('0:solo',{}).get('mapped',0)
    await tab.reload();await expect(tab.locator('#startupNotice')).to_be_hidden(timeout=15000)
    if path=='/v4/':await tab.locator('#settingsBtnSetup').click()
    state['root']=root;btn=tab.locator('#updateAppBtn');await btn.click();await expect(btn).to_have_text('Install update')
@@ -36,18 +36,18 @@ async def run(base):
    await expect(tab.locator('#startupNotice')).to_be_hidden(timeout=15000)
    await tab.wait_for_function("""async expected=>(await caches.keys()).includes(expected)""",arg=prefix+after,timeout=30000)
    await tab.locator('#resumeGameBtn').first.click();await expect(tab.locator('#game121Readout [data-121-darts-left]')).to_have_text('12')
-   s=await game();assert [x['score'] for x in s['players']]==[61,121] and s['currentPlayer']==1 and not s['game121'].get('heatmap')
+   s=await game();assert [x['score'] for x in s['players']]==[61,121] and s['currentPlayer']==1 and s['game121'].get('heatmap',{})==prior_heatmap
    await evt(dict(responseType='throw',dartIndex=0,fieldHit=20,multiplier=1,coordinate_rho=65,coordinate_theta=.5))
    assert await evt(dict(responseType='playerchange'))=='committed'
-   s=await game();assert s['game121']['heatmap']['1:solo']['detected']==1 and '0:solo' not in s['game121']['heatmap']
+   s=await game();assert s['game121']['heatmap']['1:solo']['detected']==1 and s['game121']['heatmap'].get('0:solo')==prior_heatmap.get('0:solo')
    assert [x['score'] for x in s['players']]==[61,101]
    await ctx.set_offline(True);await tab.reload();await expect(tab.locator('#startupNotice')).to_be_hidden(timeout=15000)
    await tab.locator('#resumeGameBtn').first.click();await expect(tab.locator('#game121Readout')).to_be_visible()
    s=await game();assert s['game121']['heatmap']['1:solo']['detected']==1 and [x['score'] for x in s['players']]==[61,101]
    await tab.locator('#menuBtn').click();await tab.locator('#gameMenuEnd121Btn').click()
    if path=='/v2/dev/':await tab.get_by_role('button',name='End & Show Stats').click()
-   await expect(tab.locator('.heat121-summary article')).to_have_count(2);await expect(tab.locator('[data-heat121-slot="0:solo"]')).to_contain_text('0 mapped');await expect(tab.locator('[data-heat121-slot="1:solo"]')).to_contain_text('1 mapped')
-   print('PASS',path,'actual old worker → update → preserved 121 progress → new heatmap only → offline summary',flush=True)
+   await expect(tab.locator('.heat121-summary article')).to_have_count(2);await expect(tab.locator('[data-heat121-slot="0:solo"]')).to_contain_text(f'{prior_count} mapped');await expect(tab.locator('[data-heat121-slot="1:solo"]')).to_contain_text('1 mapped')
+   print('PASS',path,'actual old worker → update → preserved 121 progress → preserved prior heatmap + new reading → offline summary',flush=True)
    await ctx.close()
   await b.close()
 with Server(('127.0.0.1',0),Dynamic) as s:

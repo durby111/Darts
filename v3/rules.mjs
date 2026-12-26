@@ -1,8 +1,8 @@
-import { record121HeatVisit } from './game121-heatmap.mjs';
-import { mode121, start121For, apply121Outcome } from './game121-modes.mjs';
+import { record121HeatVisit } from './game121-heatmap.mjs?v=20261226-121-tic-polish';
+import { mode121, start121For, win121Increment, apply121Outcome } from './game121-modes.mjs?v=20261226-121-tic-polish';
 
 import {activeBot,recordPracticeTurn} from './bot.mjs'
-import {games} from './games.mjs?v=20261224-omni'
+import {games} from './games.mjs?v=20261226-121-tic-polish'
 let game;
 export const use=g=>(game=g);
 export const def=id=>games.find(x=>x.id===id)
@@ -1182,7 +1182,30 @@ const WIN_LINES = [
 ];
 let selectedMultiplier = 1;
 let controlsInitialized = false;
-function randomTargets() {
+function randomTargets(variant) {
+    if (variant === 'minnesota') {
+        const nums = ['15','16','17','18','19','20'];
+        const shuffle = a => { for (let i=a.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]; } return a; };
+        const outside = shuffle([...shuffle(nums).slice(0,5),'Bull','Doubles','Triples']);
+        outside.splice(4,0,'Bed');
+        return outside;
+    }
+
+    if (variant === 'cricket') {
+        const numbers = ['15', '16', '17', '18', '19', '20', 'Bull'];
+        const repeats = [...numbers];
+        // Pick two distinct repeat values, then shuffle all nine cells.
+        for (let i = repeats.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [repeats[i], repeats[j]] = [repeats[j], repeats[i]];
+        }
+        const targets = [...numbers, ...repeats.slice(0, 2)];
+        for (let i = targets.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [targets[i], targets[j]] = [targets[j], targets[i]];
+        }
+        return targets;
+    }
     const numbers = Array.from({ length: 20 }, (_, index) => index + 1);
     for (let i = numbers.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -1192,13 +1215,17 @@ function randomTargets() {
     picked.splice(4, 0, 'Bull');
     return picked;
 }
-function initTicTacToeState() {
-    const targets = randomTargets();
+
+function initTicTacToeState(variant = 'standard') {
+    const targets = randomTargets(variant);
     return {
+        variant: ['cricket','minnesota'].includes(variant) ? variant : 'standard',
+        priority:'number',
         targets,
         cells: targets.map(target => ({ target, marks: [0, 0], owner: null }))
     };
 }
+
 function pendingMarksFor(cellIndex, playerIndex) {
     return game.pendingDarts.reduce((total, dart) => {
         if (dart.miss || dart.cellIndex !== cellIndex || dart.playerIndex !== playerIndex) return total;
@@ -1208,6 +1235,60 @@ function pendingMarksFor(cellIndex, playerIndex) {
 function displayMarks(cell, cellIndex, playerIndex) {
     if (cell.owner != null) return cell.marks[playerIndex];
     return Math.min(4, cell.marks[playerIndex] + pendingMarksFor(cellIndex, playerIndex));
+}
+function eligibleCell(cell, index) {
+    return !!cell && cell.owner == null && (!['cricket','minnesota'].includes(game.ticTacToe.variant) ||
+        displayMarks(cell, index, game.currentPlayer) < 4);
+}
+function omniCellIndex(target) {
+    const candidates = game.ticTacToe.cells.map((cell, index) => ({ cell, index }))
+        .filter(({ cell, index }) => cell.target === target && eligibleCell(cell, index));
+    if (game.ticTacToe.variant === 'cricket') candidates.sort((a, b) =>
+        displayMarks(b.cell, b.index, game.currentPlayer) -
+        displayMarks(a.cell, a.index, game.currentPlayer) || a.index - b.index);
+    return candidates[0]?.index ?? -1;
+}
+
+function minnesotaMode() { return game.ticTacToe.variant === 'minnesota'; }
+function cricketHit(n,m) { return (n>=15 && n<=20 || n===25) && [1,2,3].includes(m) && !(n===25&&m===3); }
+function manualCellEligible(cell,index,m) {
+    if (!eligibleCell(cell,index)) return false;
+    if (cell.target === 'Bull' && m === 3) return false;
+    if (minnesotaMode() && cell.target === 'Bed') return game.pendingDarts.length === 0;
+    if (minnesotaMode() && cell.target === 'Doubles') return m === 2;
+    if (minnesotaMode() && cell.target === 'Triples') return m === 3;
+    return true;
+}
+function minnesotaOmniEntry(n,m) {
+    const playerIndex=game.currentPlayer, omni={n,m};
+    const number=cricketHit(n,m)?omniCellIndex(n===25?'Bull':String(n)):-1;
+    const special=cricketHit(n,m)?omniCellIndex(m===3?'Triples':m===2?'Doubles':''):-1;
+    const cellIndex=special>=0&&(number<0||game.ticTacToe.priority==='special')?special:number;
+    if (cellIndex<0) return {miss:true,playerIndex,omni,label:'Miss'};
+    const target=game.ticTacToe.cells[cellIndex].target, multiplier=cellIndex===special?1:m;
+    return {cellIndex,multiplier,playerIndex,omni,label:target==='Triples'||target==='Doubles'?target+' +1':m+'×'+target};
+}
+function canCountBed() {
+    if (!minnesotaMode() || game.pendingDarts.length!==3 || game.pendingDarts.some(d=>d.bedPart||d.bedDeclined)) return false;
+    const first=game.pendingDarts[0].omni;
+    return !!first && cricketHit(first.n,first.m) && game.pendingDarts.every(d=>d.omni?.n===first.n&&d.omni?.m===first.m) && omniCellIndex('Bed')>=0;
+}
+function bedDarts(cellIndex) {
+    return Array.from({length:3},(_,i)=>({
+        ...(i===2?{cellIndex,multiplier:1,label:'Bed +1'}:{miss:true,label:'Bed dart'}),
+        playerIndex:game.currentPlayer, bedPart:true,
+        ...(game.pendingDarts[i]?.omni?{omni:game.pendingDarts[i].omni}:{})
+    }));
+}
+function keepBedDarts() {
+    if (!canCountBed()) return false;
+    game.pendingDarts[0].bedDeclined=true;
+    return true;
+}
+function chooseBed() {
+    if (!canCountBed()) return false;
+    game.pendingDarts=bedDarts(omniCellIndex('Bed'));
+    return true;
 }
 function winningPlayer() {
     for (const line of WIN_LINES) {
@@ -1259,7 +1340,7 @@ function commitTurn() {
     if (game.currentPlayer === 0) game.completedRounds++;
     selectedMultiplier = 1;
 }
-return {initTicTacToeState,displayMarks,commitTurn}
+return {initTicTacToeState,displayMarks,eligibleCell,omniCellIndex,commitTurn,minnesotaMode,manualCellEligible,minnesotaOmniEntry,canCountBed,bedDarts,chooseBed,keepBedDarts}
 })();
 
 // Count only marks that actually close a target or earn points. Keep each
@@ -1351,11 +1432,11 @@ function start(cfg,prev){
  const root=use({type,cfg,teams:teams?structuredClone(prev?.teams||teams):null,teamMode:!!teams,players:sides.map(({name,bot})=>({name,bot,score:0,throws:0,history:[],totalMarks:0})),cricketPoints:cfg.points||cfg.cut||type==='cutthroat',minnesotaCutthroat:cfg.cut,finishType:type==='121'?'double-out':cfg.finish,currentPlayer:0,pendingDarts:[],completedRounds:0,leg:1,legs:[...zeros],sets:[...zeros],event:cfg.event,log:[],input:'',count:3,mult:1})
  if(prev)Object.assign(root,{leg:prev.leg+1,legs:prev.result.newSet?[...zeros]:prev.legs,sets:prev.sets,log:prev.log,currentPlayer:prev.leg%sides.length,chicago:prev.chicago})
  if(type==='chicago'){root.chicago||={picker:0,left:['cricket','301','501']};root.currentPlayer=0;return root}
- if(type==='121')root.game121={mode:mode121(cfg.game121Mode),currentLeg:1,totalLegs:cfg.length,dartsPerLeg:cfg.darts,dartsThrown:0,startingScore:121,highestStart:121,legLossPenalty:cfg.penalty,soloMode:cooperativeTeam||mode121(cfg.game121Mode)==='vs'&&cfg.coop,cooperativeTeam,legResults:[],legsWon:zeros,roundsByPlayer:{}}
+ if(type==='121')root.game121={mode:mode121(cfg.game121Mode),currentLeg:1,totalLegs:cfg.length,dartsPerLeg:cfg.darts,dartsThrown:0,startingScore:121,highestStart:121,legLossPenalty:cfg.penalty,legWinIncrement:win121Increment({mode:cfg.game121Mode,legWinIncrement:cfg.legWinIncrement}),soloMode:cooperativeTeam||mode121(cfg.game121Mode)==='vs'&&cfg.coop,cooperativeTeam,legResults:[],legsWon:zeros,roundsByPlayer:{}}
  if(type==='countup')root.countUp={totalRounds:8}
  if(type==='gotcha')root.gotcha={target:301}
  if(type==='sharktank')root.sharkTank={round:1,bites:zeros,eliminated:zeros.map(()=>false),roundScores:zeros.map(()=>null)}
- if(type==='tictactoe')root.ticTacToe=tictactoe.initTicTacToeState()
+ if(type==='tictactoe')root.ticTacToe=tictactoe.initTicTacToeState(cfg.variant)
  if(type==='doubledown')root.doubleDown=doubledown.initDoubleDownState(sides.length)
  if(type==='teamcricket')root.teamCricket=teamcricket.initTeamCricketState(teams,cfg.variant)
  if(target())root[({teamhammer:'hammer',robinhood:'robinHood'})[type]||type]=target().init(cfg.variant)

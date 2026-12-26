@@ -1,11 +1,21 @@
-/* Legacy 121 VS keeps a shared start. Independent modes track each side's
+/* Legacy 121 Duel keeps a shared start. Independent modes track each side's
    target separately; a leg winner ends that leg as in VS. */
-export const MODES121 = [['vs','121 VS'],['split','121 Split'],['highscore','121 HighScore']];
+export const MODES121 = [['vs','121 Duel'],['split','121 Split'],['highscore','121 HighScore']];
 export function mode121(value) {
     const mode=typeof value==='object'&&value?value.mode:value;
     return MODES121.some(([key])=>key===mode)?mode:'vs';
 }
 export const label121=value=>value?.cooperativeTeam?'121 Co-op':MODES121.find(([key])=>key===mode121(value))[1];
+// Custom positive checkout increment; legacy saves use the format default.
+export const WIN121_INCREMENTS=Object.freeze([1,2,3,4,5,6,7,8,9,10,12,15,20]);
+export const default121WinIncrement=mode=>mode121(mode)==='highscore'?7:5;
+export function win121ConfigValue(value) {
+    return (typeof value==='number'||typeof value==='string')&&WIN121_INCREMENTS.includes(Number(value))?String(Number(value)):'default';
+}
+export function win121Increment(state) {
+    const selected=win121ConfigValue(state?.legWinIncrement);
+    return selected==='default'?default121WinIncrement(state):Number(selected);
+}
 export function start121For(state,index) {
     return mode121(state)==='vs'?(state.startingScore??121):(state.playerStarts?.[index]??121);
 }
@@ -17,11 +27,11 @@ export function apply121Outcome(state, sideCount, winner) {
     const before=Array.from({length:sideCount},(_,i)=>start121For(state,i));
     if(mode==='vs') {
         state.highestStart=Math.max(state.highestStart||before[0],before[0]);
-        if(winner>=0)state.startingScore=before[0]+5;
+        if(winner>=0)state.startingScore=before[0]+win121Increment(state);
         else if(!state.soloMode)state.startingScore=Math.max(121,before[0]-(state.legLossPenalty||1));
         return before.map(()=>state.startingScore);
     }
-    const increase=mode==='highscore'?7:5, penalty=mode==='highscore'?4:state.legLossPenalty||1;
+    const increase=win121Increment(state), penalty=mode==='highscore'?4:state.legLossPenalty||1;
     // Split retains the original 121 floor. HighScore subtracts four
     // below 121, stopping at a legal double-out (2).
     const floor=mode==='highscore'?2:121;
@@ -61,14 +71,57 @@ export function display121DartsLeft(game,pending=0) {
     return Math.max(0,state.dartsPerLeg-committed-Math.max(0,Math.min(3,pending)));
 }
 const escape121=value=>String(value??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Legs left includes the one currently being played. Use completed-leg
+// records as well as the current index so a final checkout reads zero.
+export function display121LegsLeft(state) {
+    const total=state.totalLegs;
+    if (total==='infinite'||total===Infinity||total===null||total===undefined) return Infinity;
+    const count=Number(total);
+    if (!Number.isFinite(count)) return Infinity;
+    const completed=Math.max(0,(Number(state.currentLeg)||1)-1,state.legResults?.length||0);
+    return Math.max(0,count-completed);
+}
+// Co-op is one scoring side. These visual slots are named throwers.
+export function cooperative121Members(game) {
+    return game.game121?.cooperativeTeam && game.teams?.[0]?.members?.length===2
+        ?game.teams[0].members:null;
+}
+export function display121ActiveSide(game) {
+    const members=cooperative121Members(game);
+    return members?(game.teams[0].rotationIndex||0)%members.length:game.currentPlayer;
+}
+export function checkout121ByMember(state,members) {
+    const counts=members.map(()=>0);
+    let unattributed=0;
+    const normalize=value=>String(value??'').trim().toLowerCase();
+    for (const leg of state.legResults||[]) {
+        if (leg?.winner!==0) continue;
+        const matches=members.map((member,i)=>({member,i})).filter(({member})=>{
+            if(leg.checkoutThrowerId!==undefined&&leg.checkoutThrowerId!==null&&leg.checkoutThrowerId!=='')
+                return member.id===leg.checkoutThrowerId;
+            return !!normalize(leg.checkoutThrower)&&normalize(member.name)===normalize(leg.checkoutThrower);
+        });
+        if(matches.length===1) counts[matches[0].i]++;
+        else unattributed++;
+    }
+    return {counts,unattributed};
+}
+export function render121SideTargets(state,index,active=false,members=null) {
+    const finished=display121LegsLeft(state)===0;
+    const side=members?0:index;
+    const count=members?checkout121ByMember(state,members).counts[index]:state.legsWon?.[side]||0;
+    return `<div class="g121-side-meta" data-121-side="${index}">
+      <div class="g121-turn-state">${finished?'Finished':active?'Throwing':'Waiting'} <span${members?' data-121-checkouts':''}>${count} ${members?'checkout':'win'}${count===1?'':'s'}</span></div>
+      <div class="g121-side-values"><span><small>Leg start</small><b data-121-start>${escape121(actual121StartFor(state,side))}</b></span>
+        <span><small>Highest start</small><b data-121-high>${escape121(reached121StartFor(state,side))}</b></span></div></div>`;
+}
 export function render121Readout(game,pending=0) {
-    const state=game.game121,left=display121DartsLeft(game,pending),shared=mode121(state)==='vs';
-    const sides=shared?[game.currentPlayer]:game.players.map((_,i)=>i);
-    return `<div class="g121-left${left<=3?' is-low':''}"><strong data-121-darts-left>${left}</strong><span>Darts left</span></div>
-      <div class="g121-targets">${sides.map(i=>`<div class="g121-side${i===game.currentPlayer?' is-active':''}" data-121-side="${i}">
-      ${shared?'':`<span class="g121-name">${escape121(game.players[i].name)}</span>`}
-      <div class="g121-values"><span><small>Leg start</small><strong data-121-start>${escape121(actual121StartFor(state,i))}</strong></span>
-      <span><small>Highest start</small><strong data-121-high>${escape121(reached121StartFor(state,i))}</strong></span></div></div>`).join('')}</div>`;
+    const state=game.game121,darts=display121DartsLeft(game,pending),legs=display121LegsLeft(state);
+    const label=legs===Infinity?'Unlimited':legs===0?'Complete':legs===1?'Last leg':`Leg ${state.currentLeg} of ${state.totalLegs}`;
+    return `<div class="g121-counter g121-darts${darts<=3?' is-low':''}" data-121-active-side="${display121ActiveSide(game)}">
+      <span>Darts left</span><strong data-121-darts-left>${legs===0?'0':darts}</strong><small>${cooperative121Members(game)?'Shared budget':'Active side'}</small></div>
+      <div class="g121-counter g121-legs-count${legs===1?' is-last':''}"><span>Legs left</span>
+      <strong data-121-legs-left aria-label="${legs===Infinity?'Unlimited':legs}">${legs===Infinity?'∞':legs}</strong><small>${escape121(label)}</small></div>`;
 }
 export function challenge121Title(state,players) {
     const legs=state.legResults||[];
@@ -79,18 +132,20 @@ export function challenge121Title(state,players) {
     const names=players.filter((_,i)=>wins[i]===top).map(p=>p.name);
     return names.join(' & ')+(names.length>1?' · tied':' wins');
 }
-export function render121LegResults(state,players) {
+export function render121LegResults(state,players,members=null) {
     const legs=Array.isArray(state.legResults)?state.legResults:[],valid=leg=>leg?.winner===-1||Number.isInteger(leg?.winner)&&leg.winner>=0&&leg.winner<players.length;
     const known=legs.filter(valid);
     const rows=players.map((p,i)=>{
         const wins=known.filter(leg=>leg.winner===i).length;
         return `<tr data-121-result-side="${i}"><th scope="row">${escape121(p.name)}</th><td data-121-wins>${wins}</td><td data-121-losses>${known.length-wins}</td><td>${escape121(reached121StartFor(state,i))}</td></tr>`;
     }).join('');
+    const attribution=state.cooperativeTeam&&Array.isArray(members)&&members.length===2?checkout121ByMember(state,members):null;
     return `<section class="g121-results" aria-label="Challenge results">
       <h3>Win / loss summary</h3>
       <table><thead><tr><th scope="col">${state.cooperativeTeam?'Team':'Player / side'}</th><th scope="col">Wins</th><th scope="col">Losses</th><th scope="col">Highest start</th></tr></thead>
       <tbody>${rows}</tbody></table>
       <p class="g121-note">Completed legs only. A leg counts as a loss for a side if it didn't win.${state.cooperativeTeam?' Co-op outcomes belong to the shared team, not the individual throwers.':''}</p>
+      ${attribution?`<h3>Individual checkouts</h3><table><thead><tr><th scope="col">Thrower</th><th scope="col">Checkouts</th></tr></thead><tbody>${members.map((member,i)=>`<tr><th scope="row">${escape121(member.name)}</th><td data-121-member-checkouts="${i}">${attribution.counts[i]}</td></tr>`).join('')}</tbody></table>${attribution.unattributed?`<p class="g121-note">Unattributed checkouts: ${attribution.unattributed}</p>`:''}`:''}
       <h3>Leg by leg · ${legs.length} completed</h3>
       ${legs.length?`<ol class="g121-legs">${legs.map((leg,i)=>{
           const starts=players.map((p,j)=>recorded121Start(state,leg,j));
