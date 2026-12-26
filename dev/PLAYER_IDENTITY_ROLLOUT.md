@@ -126,6 +126,11 @@ delivery, and offline start-up with the feature on.
 
 **Stage 1, test project** (`blakeout-darts-dev`, made-up accounts only)
 
+This project does not use `firestore.rules`. Its rules are either deny-all or a
+version of `dev/backend-setup/firestore.isolated-candidate.rules` that names one
+approved account. The new section passes all tests on top of both. It is wider
+than that named list: any account with a confirmed email could keep its own history.
+
 1. Save the published rules as `live.rules` and keep that file for rollback.
 2. Build the new file, and check that the only difference is the added section:
 ```bash
@@ -134,28 +139,33 @@ python3 dev/player-identity/compose_rules.py live.rules candidate.rules
 ```bash
 diff live.rules candidate.rules
 ```
-3. With approval, publish `candidate.rules`.
-4. On a test branch, set `project` to the test web config and `enabled` to `true`
+3. Run the sign-in and rules tests on top of those published rules:
+```bash
+BASE_RULES="$PWD/live.rules" node tests/identity/accounts_emulator.mjs
+```
+4. Publish `candidate.rules` (approved for the test project on December 26, 2026;
+   not published yet, because it needs project access and a copy of the live rules).
+5. On a test branch, set `project` to the test web config and `enabled` to `true`
    in `v4/js/identity/config.mjs`.
-5. Add `https://firestore.googleapis.com` to `connect-src` in `v2/dev/index.html`
+6. Add `https://firestore.googleapis.com` to `connect-src` in `v2/dev/index.html`
    and `v3/index.html`. V4 has no such limit.
-6. Refresh the copies and build stamps:
+7. Refresh the copies and build stamps:
 ```bash
 python3 scripts/sync_identity.py && python3 scripts/release_versions.py
 ```
-7. Serve that branch from an address the test API key allows. On a real tablet,
+8. Serve that branch from an address the test API key allows. On a real tablet,
    play one Omni 121 Co-op, one Cricket and one 501. Reload in the middle, lose
    Wi-Fi before a finish, undo a finish, and check each history from another version.
 
 **Stage 2, production** (separate approval)
 
-1. Repeat steps 1–3 with the rules from `blakeout`. The feature is still off, so
+1. Repeat steps 1–4 with the rules from `blakeout`. The feature is still off, so
    players see no change. Check that Omni sign-in, rosters and tournaments still work.
-2. Set `project` to the production web config, and make the step 4–6 changes in a
+2. Set `project` to the production web config, and make the step 5–7 changes in a
    reviewed pull request.
 3. After release, Mike and Blake play one linked game each and check both histories.
 
-**Rollback.** Set `enabled` to `false`, run step 6 and release. Scoring carries on
+**Rollback.** Set `enabled` to `false`, run step 7 and release. Scoring carries on
 and unsent results stay on the tablet. Then publish the saved `live.rules` if
 needed. Do not delete the new collections; they hold players' results.
 

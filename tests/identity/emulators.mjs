@@ -2,6 +2,7 @@
 // Needs two environment variables:
 //   BLAKEOUT_QA_MODULES    node_modules with firebase@10.13.2 and firebase-tools
 //   FIRESTORE_EMULATOR_JAR the official Firestore emulator JAR
+// Optional: BASE_RULES, the published rules of the target project, in place of firestore.rules.
 import { spawn, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -24,7 +25,7 @@ const freePort = () => new Promise(resolve => {
 export async function startEmulators() {
     const work = mkdtempSync(join(tmpdir(), 'blakeout-identity-'));
     const rules = join(work, 'candidate.rules');
-    execFileSync('python3', [join(ROOT, 'dev/player-identity/compose_rules.py'), join(ROOT, 'firestore.rules'), rules]);
+    execFileSync('python3', [join(ROOT, 'dev/player-identity/compose_rules.py'), process.env.BASE_RULES || join(ROOT, 'firestore.rules'), rules]);
     const [authPort, storePort] = [await freePort(), await freePort()];
     const { AuthEmulator, SingleProjectMode } = require('firebase-tools/lib/emulator/auth/index.js');
     const auth = new AuthEmulator({ projectId: PROJECT, host: '127.0.0.1', port: authPort, singleProjectMode: SingleProjectMode.ERROR });
